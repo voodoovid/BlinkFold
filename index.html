@@ -177,7 +177,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
 .paper ol{margin:0 0 16px;padding-left:22px} .paper li{margin:0 0 7px} .paper p{margin:0 0 14px}
 .paper .go{background:var(--ink);color:var(--bone);box-shadow:3px 4px 0 rgba(162,71,42,.9)}
 .paper .law{font-family:var(--body);font-style:italic;font-size:19px;line-height:1.3}
-#card,#ledger,#menu,#rooms,#end,#note{background:var(--veil);padding:24px 0}
+#card,#ledger,#menu,#rooms,#keeps,#end,#note{background:var(--veil);padding:24px 0}
 /* the card: written stretched, so it only reads when you sight along the screen, edge-on */
 #noteStage{height:min(40vh,300px);margin:0 0 12px;border:1.5px dashed rgba(29,23,18,.35);display:grid;place-items:center;overflow:hidden;perspective:520px}
 #noteTurn{transform-origin:50% 50%;will-change:transform}
@@ -216,7 +216,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
   #caption{bottom:calc(20px + var(--sab));left:calc(84px + var(--sal));right:auto;max-width:calc(50% - 150px);text-align:left}
   #eye{width:84px;height:84px;margin-left:-42px;bottom:calc(14px + var(--sab))} .chip,#inv{bottom:calc(20px + var(--sab))} #inv{right:calc(120px + var(--sar))}
   #dark{padding-bottom:30vh}
-  #card,#ledger,#menu,#rooms,#end,#note{padding:14px 0}
+  #card,#ledger,#menu,#rooms,#keeps,#end,#note{padding:14px 0}
 }
 @media (prefers-reduced-motion:reduce){.lid{transition-duration:.01s!important}#btnLedger.new,#fold b,#reticle.use.near::after,h1 span,.motif{animation:none!important}}
 @media (min-width:800px){#title{padding:calc(48px + var(--sat)) calc(56px + var(--sar)) calc(56px + var(--sab)) calc(56px + var(--sal))}#caption{bottom:calc(140px + var(--sab));font-size:16px}#hint{font-size:19px}}
@@ -285,6 +285,14 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
 <p id="tip"></p>
 <div id="turn"><div><b>Turn the phone upright.</b><br>BlinkFold is played in portrait. Nothing moves until you do.<br><small style="opacity:.7">To stop the screen turning at all, switch on Portrait Orientation Lock in Control Centre.</small></div></div>
 
+<section id="keeps" class="overlay">
+  <div class="paper">
+    <h2>Keepsakes</h2>
+    <p class="sub" id="keepSub"></p>
+    <div id="keepList" style="display:flex;flex-wrap:wrap;max-height:60vh;overflow-y:auto;margin:0 0 16px"></div>
+    <button class="go" data-close="keeps">Back to the house</button>
+  </div>
+</section>
 <section id="rooms" class="overlay">
   <div class="paper">
     <h2>Rooms</h2>
@@ -308,6 +316,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
     <div class="row"><span>The phone's own voice</span><button id="optVoice">Default</button></div>
     <div class="row"><span>Motion sensing <small style="opacity:.7">(lean and face-down)</small></span><button id="optTilt">Turn on</button></div>
     <div class="row"><span>This room</span><button id="optRoom">Start over</button></div>
+    <div class="row"><span>Keepsakes <small style="opacity:.7">(what you have found)</small></span><button id="optKeeps">Look</button></div>
     <div class="row"><span>Go to a room <small style="opacity:.7">(all open while the House is being built)</small></span><button id="optRooms">Choose</button></div>
     <div class="row"><span>The whole shift</span><button id="optNight">Start over</button></div>
     <div class="row" id="rowUpdate" style="display:none"><span>New version ready <small style="opacity:.7">(restarts this room)</small></span><button id="optUpdate">Update</button></div>

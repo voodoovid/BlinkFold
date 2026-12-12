@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.9';   // shown in the game; bump on every release
+  const VERSION = 'v6.0';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -3276,6 +3276,25 @@
   const SCARE = ['Something inside pushes it shut again. Firmly.', 'A paper eye, looking up at you. It folds itself shut.', 'A knock from inside. Then another, lower down.', 'It is full of hands, folded flat. One of them is warm.', 'A breath comes out of it. Not yours.'];
   const SOFT = ['A moth flies out, in no hurry.', 'The cat has been keeping something in here. It is none of your business.', 'A music box plays four notes and gives up.', 'A paper frog. It hops once, out of politeness.'];
   const keepCount = () => (G.keeps && G.keeps.n) || 0;
+  // v6.0: every keepsake is a drawn paper cut-out. Finding one stands it up on a little card, like a pop-up book; the pause menu has a gallery of all twelve.
+  const keepImg = k => art('keepsake', k).tex.image.toDataURL();
+  function prize(k) {
+    let p = $('prize'); if (!p) { p = document.createElement('div'); p.id = 'prize'; p.style.cssText = 'position:fixed;left:0;right:0;top:16%;z-index:25;display:none;justify-content:center;perspective:700px;pointer-events:none';
+      p.innerHTML = '<div id="prizeCard" style="pointer-events:auto;width:210px;padding:16px 14px 12px;background:#efe6cf;color:#1d1712;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.55);text-align:center;transform-origin:50% 100%;transition:transform .55s cubic-bezier(.2,1.5,.4,1),opacity .3s;font-family:inherit"><div style="font-size:11px;letter-spacing:.22em;opacity:.6">KEEPSAKE</div><img id="prizeImg" alt="" style="width:150px;height:150px;display:block;margin:6px auto 4px;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,1.6,.4,1) .15s"><div id="prizeName" style="font-size:17px;line-height:1.25"></div><div id="prizeN" style="font-size:12px;opacity:.65;margin-top:4px"></div></div>';
+      document.body.appendChild(p); p.firstChild.addEventListener('click', () => hidePrize()); }
+    const c = $('prizeCard'), im = $('prizeImg'); im.src = keepImg(k); $('prizeName').textContent = KEEPS[k].charAt(0).toUpperCase() + KEEPS[k].slice(1); $('prizeN').textContent = keepCount() + ' of ' + KEEPS.length + (keepCount() >= KEEPS.length ? '. That is all of them.' : '');
+    c.style.transform = 'rotateX(-80deg) scale(.6)'; c.style.opacity = '0'; im.style.transform = 'rotateX(88deg)'; p.style.display = 'flex';
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = 'rotateX(0) scale(1)'; c.style.opacity = '1'; im.style.transform = 'rotateX(0)'; })); Snd.flick(0);
+    clearTimeout(prize.t); prize.t = setTimeout(hidePrize, 4200);
+  }
+  function hidePrize() { const p = $('prize'); if (!p) return; clearTimeout(prize.t); $('prizeCard').style.opacity = '0'; setTimeout(() => { p.style.display = 'none'; }, 320); }
+  function showKeeps() {
+    const L = $('keepList'), n = Math.min(keepCount(), KEEPS.length); L.textContent = ''; $('keepSub').textContent = n + ' of ' + KEEPS.length + ' found. Try drawers, lids and cupboards.';
+    KEEPS.forEach((nm, k) => { const d = document.createElement('div'), got = k < n; d.style.cssText = 'width:31%;margin:0 1% 12px;text-align:center;font-size:12px;line-height:1.2';
+      const im = document.createElement('img'); im.src = keepImg(k); im.alt = ''; im.style.cssText = 'width:100%;display:block;' + (got ? '' : 'filter:brightness(0);opacity:.22'); d.appendChild(im);
+      const t = document.createElement('div'); t.textContent = got ? nm.charAt(0).toUpperCase() + nm.slice(1) : '?'; t.style.opacity = got ? '1' : '.5'; d.appendChild(t); L.appendChild(d); });
+    overlay('menu', false); overlay('keeps', true);
+  }
   function pokify(R) {
     const by = new Map(); Object.keys(artCache).forEach(k => { const n = k.split(':')[0]; if (POKE[n]) by.set(artCache[k], n); });
     let ix = 0;
@@ -3287,7 +3306,7 @@
         use() {
           G.keeps = G.keeps || {}; if (G.keeps[key]) { caption('You have tried that ' + what + '. Whatever was in it is not there now.', 3200); return; }
           G.keeps[key] = 1; Snd.creak(); const r = Math.random();
-          if (r < .34) { const it = KEEPS[keepCount() % KEEPS.length]; G.keeps.n = keepCount() + 1; G.keeps[key] = 2; setTimeout(() => Snd.ping(), 350); buzz(20); caption('You try the ' + what + '. Inside: ' + it + '. You keep it. (Keepsakes: ' + keepCount() + ')', 4600); }
+          if (r < .34 && keepCount() < KEEPS.length) { const kk = keepCount(), it = KEEPS[kk]; G.keeps.n = kk + 1; G.keeps[key] = 2; setTimeout(() => Snd.ping(), 350); buzz(20); caption('You try the ' + what + '. Inside: ' + it + '. You keep it.', 4600); setTimeout(() => prize(kk), 500); }
           else if (r < .67) {
             if (fright()) { const k = Math.random() * SCARE.length | 0; setTimeout(() => { Snd.sting(); buzz([120, 50, 220]); }, 300); caption('You try the ' + what + '. ' + SCARE[k], 4600);
               if (k === 1) { const e = cutMesh(art('eye'), false); e.position.set(0, (m.userData.h || 1) * .55, .03); m.add(e); setTimeout(() => { m.remove(e); }, 1700); } }
@@ -3752,6 +3771,7 @@
       const b = document.createElement('button'); b.textContent = i === G.ix ? 'Here' : 'Go'; b.addEventListener('click', () => { overlay('rooms', false); G.loop = null; G.seat = null; G.mode = 'moving'; hint(''); forceDark(1.6, () => { loadRoom(i); save(); }); }); d.appendChild(sp); d.appendChild(b); L.appendChild(d); });
     overlay('menu', false); overlay('rooms', true); if (hereRow) hereRow.scrollIntoView({ block: 'center' });
   });
+  if ($('optKeeps')) $('optKeeps').addEventListener('click', showKeeps);
   $('optRoom').addEventListener('click', () => { overlay('menu', false); G.mode = 'moving'; forceDark(1.6, () => loadRoom(G.ix)); });
   function newNight() { G.wrong = G.ledger = G.blinks = G.caught = 0; G.elapsed = 0; G.ledgerSeen = false; G.heard = []; $('btnLedger').classList.remove('new'); }
   $('optNight').addEventListener('click', () => { overlay('menu', false); newNight(); G.mode = 'moving'; forceDark(1.6, () => loadRoom(0)); });
