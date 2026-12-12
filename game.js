@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.2';   // shown in the game; bump on every release
+  const VERSION = 'v6.3';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -94,7 +94,7 @@
   // ------------------------------------------------------------------ sound (all synthesised)
   const Snd = (function () {
     const MIX = .4, DUCK = .6;   // music and effects sit permanently under the House's voice (about 8 dB down); while it speaks they only dip a little more
-    let ac = null, master, duckG, noise, ambGain, busE, busC, padGain, duckT = 0, X = null, pend = null;   // X: sound.js (room ambience, theme, foley, frights), made once the audio is
+    let ac = null, master, duckG, noise, ambGain, busE, busC, padGain, duckT = 0, duckOn = false, X = null, pend = null;   // X: sound.js (room ambience, theme, foley, frights), made once the audio is
     const bedE = () => !light() ? 1 : fright() ? .3 : 0; // at dawn the night's hum has not quite left
     // iOS stops the audio clock whenever a system sheet comes up (the motion-sensor question, a call, the app switcher) and does not always start it again
     function wakeAudio() { if (ac && ac.state !== 'running') { try { const p = ac.resume(); p && p.catch && p.catch(() => { }); } catch (e) { } } }
@@ -149,7 +149,8 @@
       // the recorded voice has its own way out: well above everything else, never ducked, with a limiter so it can be pushed hard
       voiceOut() { if (!vOut) { vOut = ac.createGain(); vOut.gain.value = 2.2; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .15; vOut.connect(lim); lim.connect(ac.destination); } return vOut; },
       // while the House is speaking, everything else drops well back so the voice carries. secs is a backstop in case the device never says it has finished.
-      duck(v, secs) { clearTimeout(duckT); if (!ac) return; duckG.gain.setTargetAtTime(v ? DUCK : 1, ac.currentTime, v ? .06 : .35); if (v) duckT = setTimeout(() => this.duck(false), (secs || 6) * 1000); },
+      ducked() { return !!duckOn; },
+      duck(v, secs) { duckOn = !!v; clearTimeout(duckT); if (!ac) return; duckG.gain.setTargetAtTime(v ? DUCK : 1, ac.currentTime, v ? .06 : .35); if (v) duckT = setTimeout(() => this.duck(false), (secs || 6) * 1000); },
       flick(pan) { nz({ dur: .14, f0: 2100, f1: 900, q: 1.2, gain: .06, pan }); },
       setOn(v) { if (ac) master.gain.setTargetAtTime(v ? MIX : 0, ac.currentTime, .05); },
       setSkin() { if (!ac) return; busE.gain.setTargetAtTime(bedE(), ac.currentTime, .4); busC.gain.setTargetAtTime(light() ? 1 : 0, ac.currentTime, .4); if (X) X.skin(); },
@@ -1258,7 +1259,7 @@
   // Room: the night nursery (night). The key is in a five-drawer tallboy and drops one drawer on every knock while your eyes are shut,
   // from the bottom back to the top. The knocks get lower as it goes down. A wrong drawer wakes something.
   function roomDrawers() {
-    const R = newRoom('drawers'), g = R.group, W = walls(g, -3, 3, -4, 3.6); R.beat = 1.5; R.noCreep = true;
+    const R = newRoom('drawers'), g = R.group, W = walls(g, -3, 3, -4, 3.6); R.beat = 1.2; R.quietBeat = true; R.noCreep = true;   // v6.3: no beat tock over the knocks, and the first knock comes as soon as the eyes are shut
     shell(g, -3, 3, -4, 3.6, Tex.wall7);
     odd(R, W.w(art('picture', 3), -2.2, 1.6), { flip: true }); W.w(art('bed'), .6, 0); W.e(art('bed'), -.9, 0); W.e(art('windowMoon'), 1.9, .95); odd(R, W.n(art('portrait', G.wrong ? 1 : 0), -2.0, 1.55), { flip: true }); odd(R, W.n(art('picture', 0), 2.0, 1.55), { flip: true });
     W.s(art('coatHooks'), -1.2, 1.0); odd(R, W.s(art('picture', 5), 1.4, 1.5), { flip: true }); deco(g, art('stool'), -2.5, 0, 2.6, .4, true); deco(g, art('candles'), -2.5, .52, 2.6, .4, true); glow(g, -2.5, 1.0, 2.6, 1.4);
@@ -1285,9 +1286,14 @@
     blocker(R, CX, CZ + .1, .62);
     const ten = thing(R, makeTenant(R, 2.3, 2.9)); R.tenant = ten; ten.node.rotation.y = -2.4; ten.step = 1.6;
     thing(R, { id: 'door', node: standing(art('door', 15), 0), x: -1.9, z: -3.5, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is somewhere in the tallboy.'); return; } Snd.creak(); nextRoom(); } });
-    R.onBeat = n => { if (G.hasKey) return; pos = (pos + 1) % 5; Snd.knock(NOTE[pos]); if (!G.opts.sound) { $('sub').textContent = 'knock: ' + ['top', 'second', 'middle', 'fourth', 'bottom'][pos]; $('sub').classList.add('on'); } R.knocks = (R.knocks || 0) + 1; };
-    R.tick = () => drawers.forEach(d => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; });
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the tall chest of drawers beside this door. Shut your eyes, then open the drawer that rattles.', 4600); return; } Snd.creak(); nextRoom(); } });
+    const NAMES = ['top', 'second', 'middle', 'fourth', 'bottom']; let heard = 0, rattle = 0;
+    R.onBeat = n => { if (G.hasKey) return; if (Snd.ducked()) { R.talked = true; return; }   // never knock under the House's voice: everything else is turned right down while it speaks, which is why the knocks could not be heard
+      pos = (pos + 1) % 5; Snd.knock(NOTE[pos]); Snd.knock(NOTE[pos] * 2); buzz(30); if (!G.opts.sound) { $('sub').textContent = 'knock: ' + NAMES[pos]; $('sub').classList.add('on'); } R.knocks = (R.knocks || 0) + 1; heard++; };
+    R.onStep = () => { heard = 0; R.talked = false; R.onBeat(0); };
+    // so the room can be done without sound: for a moment after the eyes open, the drawer the key stopped in is still rattling
+    R.onOpen = () => { if (G.hasKey) return; if (!heard) { if (R.talked) caption('The House was talking, so nothing knocked. Shut your eyes again and keep them shut a little longer.', 4600); return; } rattle = 110; Snd.rattle(); caption(heard + (heard === 1 ? ' knock' : ' knocks') + ' in the dark. One drawer of the tallboy is still rattling. The key is in that one, until you blink again.', 5200); };
+    R.tick = () => { if (rattle > 0) rattle--; drawers.forEach((d, i) => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; d.m.position.x = CX + (rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 1.9) * .022 : 0); d.m.rotation.z = rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 2.3) * .012 : 0; }); };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The night nursery. The key is in the tallboy, and it will not keep still. Each knock is the key, dropping one drawer. From the bottom, it goes back to the top.'];
@@ -3783,7 +3789,7 @@
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
-    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Find which drawer the key is in. Listen to the knocks while your eyes are shut.',
+    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',

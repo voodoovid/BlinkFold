@@ -37,6 +37,7 @@
     roomKitchen: { hum: [100, .25], ev: [['drip', 6, .5]] },
     roomParlour: { ev: [['tick', 2, .45, 'X'], ['crackle', 3, .35]] },
     roomDining: { ev: [['clink', 19, .3]] },
+    roomDrawers: { air: [600, .5], hum: [220, .2] },   // a soft held note and some air, nothing that could be taken for a knock
     roomHall: { wind: .3 },
     roomLanding: { ev: [['creak', 11, .5]] },
     roomLinen: { air: [250, .5], ev: [['rustle', 12, .35]] },

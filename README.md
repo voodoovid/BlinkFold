@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.2 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -315,6 +315,10 @@ Each room's name unfolds on a small paper card for about two and a half seconds 
 Catatonic (day, last chapter, after Pack It In): a room of paper cats that keep perfectly still, and one real cat that moves to a new place each time the eyes are shut. Pet the one that moved, three blinks running, and it gives up the key. A wrong cat falls over and the count starts again; each right answer unfolds two more paper cats (up to fifteen).
 
 The wallpaper is untouched for the first quarter of the house. After that `weird()` (0 to 3 by room index) is passed to `Art.setSkin`: a few eyes open in the second quarter, more in the third and they look sideways, and in the last quarter many lash motifs are redrawn as small seated cats. Open eyes are left out in Gentle; the cats are not.
+
+## Night Nursery fix (v6.3)
+
+Thomas could hear nothing from the tallboy and could not find the key. The likely cause: the House speaks only in the dark, everything else is turned down to about a sixth while it speaks, and the knocks only happen in the dark, so they were played under the voice. Now the key waits (no knock, no move) while the House is speaking. The room also has a soft held note and some air so it is not silent, and each knock is doubled an octave up for phone speakers. The beat tock no longer plays over the knocks (`R.quietBeat`), the first knock comes as soon as the eyes are shut and then every 1.2 s, . The room no longer depends on sound: when the eyes open, the drawer the key stopped in rattles for about two seconds and a caption says so. The goal line and the locked-door line now say plainly what to do.
 
 ## The House's voice
 
