@@ -738,6 +738,17 @@ window.Art = (function () {
     poly(g, [[30, 62], [70, 62], [84, 150], [72, 152], [66, H - 4], [52, H - 4], [50, 190], [48, H - 4], [34, H - 4], [28, 152], [16, 150]], BONE, 2.4); circ(g, 50, 34, 22, BONE, 2.4);
     g.setLineDash([5, 5]); line(g, 50, 62, 50, 186, 1.2); line(g, 30, 110, 70, 110, 1.2); g.setLineDash([]);
   }, { bw: 3, den: 420 });
+  // v4.6: a hooded figure in a paper cloak for "Eyes Narrow Shut". The face is a folded blank; k = 1 shows a glint in the hood.
+  const hood = (k) => cut(.78, 1.95, (g, H) => {
+    poly(g, [[50, 4], [70, 30], [76, 62], [94, H - 6], [6, H - 6], [24, 62], [30, 30]], '#7d3520', 2.6);
+    poly(g, [[50, 4], [70, 30], [76, 62], [50, 74], [24, 62], [30, 30]], '#8f3f26', 2.2);
+    poly(g, [[50, 20], [64, 40], [50, 62], [36, 40]], k ? '#e9bf78' : BONE, 2);
+    line(g, 50, 20, 50, 62, 1.2); line(g, 36, 40, 64, 40, 1.2);
+    if (k) { circ(g, 50, 37, 5, INK, 1); poly(g, [[47, 40], [53, 40], [55, 54], [45, 54]], INK, 1); }
+    g.setLineDash([5, 5]); line(g, 50, 74, 50, H - 10, 1.2, BONE); g.setLineDash([]);
+    line(g, 24, 62, 14, H - 30, 1.4); line(g, 76, 62, 86, H - 30, 1.4);
+    rect(g, 6, H - 16, 88, 6, BRASS, 1.5);
+  }, { bw: 3, den: 420, seed: 31 });
   // v3.4: an open eye for the wallpaper
   const eye = () => cut(.34, .18, (g, H) => {
     g.beginPath(); g.moveTo(4, H / 2); g.quadraticCurveTo(50, -10, 96, H / 2); g.quadraticCurveTo(50, H + 10, 4, H / 2); g.closePath(); g.fillStyle = BONE; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
@@ -793,5 +804,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, chair, coatStand, door, portrait, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3 };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, chair, coatStand, door, portrait, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
 })();

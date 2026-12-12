@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-four rooms, seven house rules. Current version: v4.4.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -154,6 +154,33 @@ v4.4.1 did not cure the iPhone touch offset: a screenshot showed an empty strip 
 ## v4.4.3
 
 Fold signs are now chosen by **looking** at them: aim the mark in the middle of the screen at a sign and shut your eyes. The sign lifts and glows while it is aimed at, and a caption says so. Touching a sign still works, and a second touch no longer un-chooses it. Before, a sign had to be touched from within reach, which failed on the phone and could not reach the far signs at all.
+
+## Fewer hints (v4.5)
+
+The room's aim now shows once per room, the first time you enter it, for 7 seconds. It no longer comes back after being caught, after an update reload or on a revisit. It is always in the pause menu.
+
+## The cat (v4.5)
+
+The cat can always be petted: touch it. Pet it in every room it keeps (the rooms where it roams) and the Ledger and the end screen say **Purrfect**. `catify()` in `game.js` makes every cat touchable when a room loads, so new rooms need nothing extra.
+
+## Playtest round (v4.5)
+
+From Thomas's evening playtest on the phone:
+
+- **Two fingers held** walk you backwards.
+- The pause menu names the room ("Room 14 of 54: Gate Room") above its aim.
+- Captions and hints sit on a soft backing so they can be read over bright things such as an open door.
+- **Gate Room**: a gate you look at when your eyes shut still moves on its own, but only once, so the levers are needed.
+- **Sloping Shelf**: a real red cup with a rim and a flag, a bigger yellow ball with a dark edge, a much gentler and slower shelf, and a crack that swallows a ball that dawdles (cross it briskly, then brake for the cup).
+- **Turning Room**: the four doors are alike, and every blink the furniture moves one wall clockwise while the doors stay.
+
+## Eyes Narrow Shut (v4.6)
+
+A night room where the eyes cannot close, only narrow: holding the eye leaves a slit of the room in sight, and you can look round through it. Seven hooded paper figures stand in a ring. Three carry a piece of the key, and the glint in the hood shows only to narrowed eyes. Each narrowing, a carrier that is not in the slit passes its piece one place round. Touch an empty sleeve three times and the circle closes. The way out is a door only narrowed eyes can see. `room.squint` keeps the picture drawn and the look controls live while the lids are down.
+
+## The Folded Map (v4.7)
+
+A harder Fold room at night. The floor is a sheet creased in nine and you keep the middle square. Each side has a sign; look at one and blink, and that side folds over the middle and opens again, printing whatever stood on it one square in. The key starts in the far left corner, the Tenant in the far right, and the square straight ahead is a hole. Order matters: east first (the Tenant into the hole), then north, then west. North first puts the Tenant beside you, and it needs one blink.
 
 ## The House's voice
 
