@@ -6,7 +6,7 @@ window.Art = (function () {
 
   function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // ---- skins. Every piece is drawn in the eerie (night) palette; the calm (morning) skin recolours it on the way to the paper.
-  let SK = 'eerie', FIG = 'torn', WR = 'holes', OPEN = false; // palette, who the tall figure is, how a wrong portrait looks, whether the wallpaper is watching
+  let SK = 'eerie', FIG = 'torn', WR = 'holes', OPEN = false, WEIRD = 0, EYES = true; // palette, who the tall figure is, how a wrong portrait looks, whether the wallpaper is watching
   const CALM = {
     '#1d1712': '#5a4e48', '#e6dcc3': '#fbf5e6', '#a2472a': '#e09a7c', '#9bb34a': '#9fc4a8', '#c39a45': '#e6c06a', '#8a5f3b': '#d2b089', '#6b4a2f': '#b89470',
     '#cbbd99': '#f3ebd4', '#b9b08e': '#e3ecdd', '#c2ae8e': '#f3e4d8', '#5a3924': '#c3d5bd', '#3d2718': '#a3b99d', '#6a4329': '#d6bb96', '#6f4a2e': '#ecdcbc',
@@ -114,9 +114,16 @@ window.Art = (function () {
     // motif: a small shut eye, stamped in rust
     g.strokeStyle = 'rgba(122,48,26,.55)'; g.lineWidth = 2; g.lineCap = 'round';
     for (let y = 30, row = 0; y < 330; y += 58, row++) for (let x = 48 + (row % 2) * 32; x < S; x += 64) {
-      if (OPEN && (row * 3 + Math.floor(x / 64)) % 7 === 2) { // at dawn a few of them have opened
+      const hsh = (row * 3 + Math.floor(x / 64)) * 7 + (seed || 3) * 5;
+      // later in the house the lashes are redrawn as small seated cats, in the manner of a tomb wall
+      if (WEIRD >= 2 && hsh % (WEIRD >= 3 ? 3 : 8) === 1) { g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 9, y + 1, x - 2, y - 2); g.lineTo(x + 1, y - 8); g.lineTo(x + 3, y - 4); g.lineTo(x + 6, y - 8); g.lineTo(x + 7, y - 2); g.quadraticCurveTo(x + 8, y + 2, x + 4, y + 3); g.lineTo(x + 4, y + 11); g.lineTo(x - 6, y + 11); g.stroke(); g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 13, y + 10, x - 11, y + 3); g.stroke(); g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + 4, y - 2, 1.2, 0, 7); g.fill(); continue; }
+      const wide = EYES && WEIRD >= 1 && hsh % (WEIRD >= 3 ? 4 : WEIRD === 2 ? 6 : 13) === 2;
+      if (wide || (OPEN && (row * 3 + Math.floor(x / 64)) % 7 === 2)) { // at dawn a few of them have opened; further into the house more do, and they look about
+        const look = wide && WEIRD >= 2 ? ((hsh >> 1) % 3 - 1) * 4 : 0;
         g.beginPath(); g.moveTo(x - 11, y + 3); g.quadraticCurveTo(x, y - 7, x + 11, y + 3); g.quadraticCurveTo(x, y + 12, x - 11, y + 3); g.stroke();
-        g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x, y + 3, 3.2, 0, 7); g.fill(); continue;
+        g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + look, y + 3, 3.2, 0, 7); g.fill(); continue;
+      }
+      if (false) {
       }
       g.beginPath(); g.moveTo(x - 11, y); g.quadraticCurveTo(x, y + 9, x + 11, y); g.stroke();
       for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 6, y + 5 - Math.abs(k)); g.lineTo(x + k * 8, y + 10 - Math.abs(k)); g.stroke(); }
@@ -272,6 +279,26 @@ window.Art = (function () {
     g.fillStyle = INK; g.font = '6px Georgia,serif'; g.textAlign = 'center'; g.fillText(String(num == null ? 1 : num), 50, 15.2);
     hatch(g, 10, 10, 80, H - 12, 90, r, .2);
   }, { seed: 14 + (num || 0), pad: 3, bw: 1.6 });
+
+  // an open doorway: the same frame as a door, with the next room seen through it in the colours of its time of day (v6.4)
+  const portal = (mode) => cut(1.12, 2.22, (g, H, r) => {
+    const P = mode === 'night' ? { wall: '#5b5540', stripe: 'rgba(20,16,10,.35)', dado: '#3a2a1c', floor: '#4a3523', lamp: '#f1b765', glow: 'rgba(241,183,101,.55)' }
+      : mode === 'dawn' ? { wall: '#e3c3b4', stripe: 'rgba(162,71,42,.22)', dado: '#b7c0a0', floor: '#d9c39c', lamp: '#fff0cf', glow: 'rgba(255,214,190,.6)' }
+        : { wall: '#e9dfbf', stripe: 'rgba(111,127,58,.25)', dado: '#b9c4a2', floor: '#e2cf9f', lamp: '#fff3c9', glow: 'rgba(255,240,190,.65)' };
+    rect(g, 0, 0, 100, H, '#3b2a1d', 1.6);
+    g.save(); g.beginPath(); g.rect(8, 8, 84, H - 8); g.clip();
+    g.fillStyle = P.wall; g.fillRect(8, 8, 84, H); for (let x = 12; x < 92; x += 12) { g.fillStyle = P.stripe; g.fillRect(x, 8, 4, 118); }
+    g.strokeStyle = 'rgba(122,48,26,.5)'; g.lineWidth = .8; for (let y = 30; y < 110; y += 22) for (let x = 20 + (y % 44 ? 6 : 0); x < 90; x += 12) { g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y + 2.5, x + 3, y); g.stroke(); }
+    g.fillStyle = P.dado; g.fillRect(8, 112, 84, 30); g.fillStyle = BONE; g.fillRect(8, 110, 84, 2.5);
+    g.fillStyle = P.floor; g.beginPath(); g.moveTo(8, H); g.lineTo(24, 142); g.lineTo(76, 142); g.lineTo(92, H); g.closePath(); g.fill(); g.fillStyle = P.dado; g.beginPath(); g.moveTo(8, 112); g.lineTo(24, 142); g.lineTo(8, H); g.closePath(); g.fill(); g.beginPath(); g.moveTo(92, 112); g.lineTo(76, 142); g.lineTo(92, H); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(29,23,18,.28)'; g.lineWidth = .7; for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(24 + k * 8.7, 142); g.lineTo(8 + k * 14, H); g.stroke(); }
+    rect(g, 43, 86, 14, 38, '#3b2a1d', .8); rect(g, 45, 88, 10, 36, mode === 'night' ? '#7c341e' : '#6f93a8', .6);   // the next door, a long way in
+    g.strokeStyle = INK; g.lineWidth = .8; g.beginPath(); g.moveTo(50, 8); g.lineTo(50, 34); g.stroke(); g.fillStyle = P.lamp; g.beginPath(); g.moveTo(44, 34); g.lineTo(56, 34); g.lineTo(60, 44); g.lineTo(40, 44); g.closePath(); g.fill(); g.stroke();
+    const gr = g.createRadialGradient(50, 46, 2, 50, 70, 70); gr.addColorStop(0, P.glow); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(8, 8, 84, H);
+    g.restore();
+    g.fillStyle = '#8f3f26'; g.beginPath(); g.moveTo(8, 8); g.lineTo(17, 14); g.lineTo(17, H - 4); g.lineTo(8, H); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();   // the door itself, swung back against the frame
+    circ(g, 14.5, 108, 1.6, BRASS, .6);
+  }, { seed: 77, pad: 3, bw: 1.6 });
 
   const portrait = (wrong, seed) => cut(.7, .9, (g, H) => {
     rect(g, 0, 0, 100, H, '#4a3320', 1.6); rect(g, 6, 6, 88, H - 12, BRASS, 1); rect(g, 12, 12, 76, H - 24, '#3a4032', 1.2);
@@ -862,5 +889,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; WEIRD = o.weird | 0; EYES = o.eyes !== false; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, portal, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
 })();
