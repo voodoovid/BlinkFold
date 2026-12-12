@@ -312,7 +312,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
     <div class="row"><span>Words in the dark</span><button id="optSub">On</button></div>
     <div class="row"><span>Invert looking left and right <small style="opacity:.7">(steering too)</small></span><button id="optInvX">Off</button></div>
     <div class="row"><span>Invert looking up and down</span><button id="optInvY">Off</button></div>
-    <div class="row" style="display:none"><span>House voice <small style="opacity:.7">(Natural is louder; Phone is the old one)</small></span><button id="optRec">Natural</button></div>
+    <div class="row"><span>House voice <small style="opacity:.7">(Phone is the original; Natural is a clearer recording)</small></span><button id="optRec">Phone</button></div>
     <div class="row"><span>The phone's own voice</span><button id="optVoice">Default</button></div>
     <div class="row"><span>Motion sensing <small style="opacity:.7">(lean and face-down)</small></span><button id="optTilt">Turn on</button></div>
     <div class="row"><span>This room</span><button id="optRoom">Start over</button></div>
@@ -352,6 +352,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
 <script src="three.min.js"></script>
 <script src="art.js"></script>
 <script src="sound.js"></script>
+<script src="voice/lines.js"></script>
 <script src="game.js"></script>
 <script>
 /* iPhone, as a Home Screen app: iOS can leave the page drawn about a status bar's height above where touches land (an empty strip shows along the bottom),
