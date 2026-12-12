@@ -246,6 +246,23 @@ window.SOLVE = (() => {
       if (!await Q.walk({ x: 0, z: -5.4 })) return 'could not pass gate two'; await Q.use('door');
     }
     ,
+    // Crease rooms (v7.2): touch each dotted line, then shut the eyes
+    async dotted() {
+      for (const id of ['crease1', 'crease2', 'crease3', 'crease4']) { if (!await Q.use(id, { stay: true })) return 'could not crease ' + id; await Q.sleep(150); }
+      if (R().debug().on.join() !== '1,2,3,4') return 'creases not set: ' + JSON.stringify(R().debug()); await Q.blink();
+      if (R().debug().want.join('') !== '01010') return 'holes not folded: ' + JSON.stringify(R().debug());
+      await Q.sleep(1600); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    },
+    async torn() {
+      const plan = [[1, 3], [1, 3], [3, 4], [1, 3]];
+      for (const pr of plan) {
+        for (const b of pr) { if (!await Q.use('creasec' + b, { stay: true })) return 'could not crease line ' + b; await Q.sleep(150); }
+        if (R().debug().on.join() !== pr.join()) return 'creases not set: ' + JSON.stringify(R().debug());
+        if (!await Q.gaze('tenR', { move: false })) return 'could not look at the right half'; if (R().debug().last !== 'tenR') return 'not looking at tenR: ' + JSON.stringify(R().debug());
+        await Q.blink(); await Q.sleep(900);
+      }
+      if (!R().debug().whole) return 'door not whole: ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
     // Fold rooms: touch the tab, look at it, shut the eyes
     async pleat() {
       if (!await pickTab('tab2')) return 'could not choose the tab over the hole'; await Q.blink(); if (!R().debug().want[2]) return 'hole not pleated: ' + JSON.stringify(R().debug());

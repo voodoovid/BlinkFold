@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.0';   // shown in the game; bump on every release
+  const VERSION = 'v7.2';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -12,7 +12,7 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
@@ -572,7 +572,7 @@
   // Room 1: the front desk. Teaches Approach.
   function roomDesk() {
     const R = newRoom('desk'), g = R.group;
-    shell(g, -3, 3, -4, 3.4, Tex.wall);
+    shell(g, -3, 3, -4, 3.4, Tex.wall); flap(R, -2.98, 1.5, 1.5, H2);   // v7.2: a square of wall that folds down
     const top = new T.Mesh(new T.BoxGeometry(6, .07, .8), mat(Tex.wood)); top.position.set(0, 1.05, -1.62); top.castShadow = top.receiveShadow = true; g.add(top);
     const front = new T.Mesh(new T.PlaneGeometry(6, 1.02), mat(rep(Tex.panel, 6, 1))); front.position.set(0, .51, -1.27); front.receiveShadow = true; g.add(front);
     const H = Math.PI / 2;
@@ -775,7 +775,7 @@
   // Room 2: the kitchen (day). Approach has an aim: things come straight at where you stand.
   function roomKitchen() {
     const R = newRoom('kitchen'), g = R.group, W = walls(g, -3, 3, -4, 3.5);
-    shell(g, -3, 3, -4, 3.5, Tex.wall4);
+    shell(g, -3, 3, -4, 3.5, Tex.wall4); flap(R, -2.98, 1.5, 2.6, H2);   // v7.2: a square of wall that folds down
     deco(g, art('stove'), -2.0, 0, -3.94, 0, true); glow(g, -2.22, .62, -3.8, .9, .8);
     odd(R, W.n(art('potRack'), -.3, 1.72)); W.n(art('clock'), .55, 2.0); odd(R, W.n(art('picture', 2), -.95, .95), { flip: true });
     odd(R, W.w(art('shelfJars'), -2.5, 1.5), { spots: [[-2.97, 1.5, -2.5, H2], [-2.97, 2.0, -2.5, H2]] }); W.w(art('shelfJars', 1), -1.0, 1.9); W.w(art('windowMoon'), 1.3, .95);
@@ -873,7 +873,7 @@
   // Room 6: the landing (day). Teaches Neglect: the wardrobe only stands in the doorway while somebody is looking at it.
   function roomLanding() {
     const R = newRoom('landing'), g = R.group, W = walls(g, -3, 3, -4, 3.5); R.neglect = true;
-    shell(g, -3, 3, -4, 3.5, Tex.wall6); partition(g, -3, 3, -2, Tex.wall6, .7);
+    shell(g, -3, 3, -4, 3.5, Tex.wall6); partition(g, -3, 3, -2, Tex.wall6, .7); flap(R, -2.98, 1.5, -.9, H2);   // v7.2: a square of wall that folds down
     [W.s(art('windowMoon'), -2.2, .95), W.s(art('windowMoon'), 2.2, .95), W.s(art('picture', 1), 0, 1.5), W.w(art('bookshelf'), .6, 0), W.w(art('picture', 3), 2.4, 1.55), W.e(art('mirror'), 1.2, 1.3), W.e(art('longClock', 3), -.5, 0), W.e(art('picture', 5), 2.6, 1.5),
       deco(g, art('plant'), 2.6, 0, -1.5, -.4), deco(g, art('trunk'), -2.3, 0, -1.3, .5, true), deco(g, art('umbrellas'), 2.6, 0, 3.1, -2.6, true), deco(g, art('plant', 1), -2.65, 0, 3.15, 2.6),
       deco(g, art('picture', 0), -1.9, 1.55, -1.97), deco(g, art('picture', 4), 1.9, 1.55, -1.97), lay(g, art('runner'), 0, .011, 1.0, 0)].forEach(m => ngd(R, m));
@@ -1240,7 +1240,7 @@
   // The door looks when you look: it opens if all six are straight when your eyes come open.
   function roomGallery() {
     const R = newRoom('gallery'), g = R.group, W = walls(g, -3, 3, -5, 8);
-    shell(g, -3, 3, -5, 8, Tex.wall6);
+    shell(g, -3, 3, -5, 8, Tex.wall6); flap(R, -2.98, 1.5, -1.5, H2);   // v7.2: a square of wall that folds down
     const spots = [[-1.9, 1.5, -4.97, 0], [0, 1.6, -4.97, 0], [2.42, 1.5, -4.97, 0], [-2.97, 1.55, -3.4, H2], [2.97, 1.55, -3.4, -H2], [-2.97, 1.55, -2.0, H2]];
     const pics = spots.map((q, i) => {
       const m = deco(g, art('picture', i), q[0], q[1], q[2], q[3]), t = { id: 'pic' + i, lookable: false, solid: false, reach: 2.0, moved: 0, x: q[0], z: q[2], eyeY: q[1] + .3, tilt: (i % 2 ? 1 : -1) * (.16 + i * .02), m, far: 'A picture. It hangs crooked.',
@@ -1466,7 +1466,7 @@
   // The bud only opens if it is in the strip of sun when you look. Too tall, and you must cut it back and start again.
   function roomGarden() {
     const R = newRoom('garden'), g = R.group, W = walls(g, -3, 3, -3.6, 3.5); R.beat = 1.3; R.noCreep = true;
-    shell(g, -3, 3, -3.6, 3.5, Tex.wall2);
+    shell(g, -3, 3, -3.6, 3.5, Tex.wall2); flap(R, 2.98, 1.5, .1, -H2);   // v7.2: a square of wall that folds down
     W.w(art('windowMoon'), -1.8, .95); W.w(art('windowMoon'), .6, .95); W.e(art('windowMoon'), -1.2, .95); W.e(art('windowMoon'), 1.4, .95); W.s(art('bookshelf'), -1.4, 0); odd(R, W.s(art('picture', 0), 1.3, 1.5), { flip: true });
     [[-2.6, -3.1, .4, 0], [2.6, -3.1, -.4, 1], [-2.6, 1.9, .6, 1], [2.65, 0, -.5, 0], [-2.65, -.6, .5, 0], [2.5, 3.0, -.7, 1], [-1.1, -3.2, .1, 1]].forEach(p => deco(g, art('plant', p[3]), p[0], 0, p[1], p[2]));
     deco(g, art('sofa'), 1.2, 0, 3.42, Math.PI, true); deco(g, art('stool'), -.4, 0, 2.9, .2, true); deco(g, art('teaset'), -.4, .52, 2.9, .2, true); deco(g, art('vase'), 2.5, 0, 1.4, -.4); deco(g, art('vase', 1), -2.5, 0, .7, .4);
@@ -1507,7 +1507,7 @@
   // Each valve flips its own gauge and its neighbours'. All five gauges green opens the door. Every turn, the Tenant comes a step nearer.
   function roomBoiler() {
     const R = newRoom('boiler'), g = R.group, W = walls(g, -3.5, 3.5, -4, 4);
-    shell(g, -3.5, 3.5, -4, 4, Tex.wall3);
+    shell(g, -3.5, 3.5, -4, 4, Tex.wall3); flap(R, -3.48, 1.5, .2, H2);   // v7.2: a square of wall that folds down
     W.w(art('coatHooks'), 1.6, 1.0); W.w(art('crate'), -1.2, 0); W.e(art('mop'), 2.2, 0); W.e(art('sack'), -.6, 0); odd(R, W.e(art('picture', 2), 1.0, 1.6), { flip: true }); W.s(art('trunk'), -1.6, 0); odd(R, W.s(art('portrait', G.wrong ? 1 : 0), 1.2, 1.55), { flip: true });
     deco(g, art('crate'), 2.9, 0, -3.3, -.4, true); deco(g, art('cobweb'), -3.1, 2.2, -3.97); W.s(art('cobweb'), 3.1, 2.2); lay(g, art('runner'), 0, .01, .6, 0);
     secret(R, odd(R, W.e(art('door', 9), 3.0, 0), { off: true }), 'moth', 'boiler');
@@ -2072,7 +2072,7 @@
   // Turn the dial by touching its left or right side; press the middle to set a number.
   function roomSafe() {
     const R = newRoom('safe'), g = R.group, W = walls(g, -3, 3, -3.6, 3.5); R.noCreep = true;
-    shell(g, -3, 3, -3.6, 3.5, Tex.wall5);
+    shell(g, -3, 3, -3.6, 3.5, Tex.wall5); flap(R, 2.98, 1.5, .2, -H2);   // v7.2: a square of wall that folds down
     W.w(art('bookshelf', 1), -1.4, 0); W.w(art('windowMoon'), 1.4, .95); W.e(art('pigeonholes'), -1.2, 1.2); W.e(art('windowMoon'), 1.6, .95); W.s(art('coatHooks'), 1.4, 1.0); odd(R, W.s(art('picture', 2), -1.3, 1.5), { flip: true }); odd(R, W.n(art('picture', 4), -2.2, 1.7), { flip: true });
     deco(g, art('armchair'), -2.2, 0, 2.6, .8, true); deco(g, art('plant'), 2.65, 0, 3.1, -.5); lay(g, art('rug'), 0, .008, .6, 0); pendant(g, 0, .4); table(g, 2.1, 1.2, .8, .6, .78); blocker(R, 2.1, 1.2, .5); deco(g, art('letters'), 2.1, .8, 1.2, 0); deco(g, art('deskLamp'), 2.35, .8, 1.1, -.4);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-2.2, .42, 2.6, .8], [2.3, 0, 2.4, -.8], [-1.8, 0, -1.2, .6]] });
@@ -2216,7 +2216,7 @@
   // Room: the library (day). Exchange as a sorting puzzle: four numbered ledgers on four stands, shelved 3 1 4 2. Three swaps put them right.
   function roomBooks() {
     const R = newRoom('books'), g = R.group, W = walls(g, -3, 3, -3.6, 3.5); R.exchange = true; R.noCreep = true;
-    shell(g, -3, 3, -3.6, 3.5, Tex.wall8);
+    shell(g, -3, 3, -3.6, 3.5, Tex.wall8); flap(R, .6, 1.4, -3.58, 0);   // v7.2: a square of wall that folds down
     W.w(art('bookshelf', 1), -1.8, 0); W.w(art('bookshelf', 2), .6, 0); W.w(art('windowMoon'), 2.6, .95); W.e(art('bookshelf'), -1.6, 0); W.e(art('bookshelf', 1), .8, 0); odd(R, W.e(art('picture', 2), 2.6, 1.6), { flip: true }); W.s(art('sofa'), -.6, 0); odd(R, W.s(art('picture', 4), 1.8, 1.5), { flip: true }); W.n(art('bookshelf', 2), -1.6, 0); W.n(art('sign', 'IN ORDER, PLEASE'), 2.2, 2.35);
     pendant(g, 0, .2); lay(g, art('rug'), 0, .008, 1.0, 0); deco(g, art('floorLamp'), 2.6, 0, 3.0, -.5); deco(g, art('books'), -2.5, 0, 2.2, .4, true);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-2.4, 0, .4, .8], [2.4, 0, 1.4, -.8], [-.6, .42, 3.0, 2.9]] });
@@ -3146,6 +3146,87 @@
   // ================================================================== Fold: the seventh rule
   // Creases are chosen with the eyes open (touch a FOLD tab). The House folds along the chosen one in the dark, and is allowed to finish:
   // a fold is seven-tenths done when the eyes open, and the paper is seen settling the rest of the way.
+  // ------------------------------------------------------------------ v7.2: the crease, the player's own fold
+  // A dashed line printed on a wall or on the floor. Run a finger along it (or touch it) and it is creased; do it again and it is smoothed out.
+  // Nothing folds while the eyes are open. The House folds along every creased line when the eyes shut: a room reads its lines in onStep.
+  let crDash = null;
+  function crease(R, id, a, b, o) {
+    o = o || {};
+    if (!crDash) { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#4a2c1a'; x.fillRect(4, 0, 38, 8); crDash = new T.CanvasTexture(c); crDash.wrapS = T.RepeatWrapping; }
+    const A = new T.Vector3().fromArray(a), Bv = new T.Vector3().fromArray(b), L = A.distanceTo(Bv), mid = A.clone().add(Bv).multiplyScalar(.5);
+    const X = Bv.clone().sub(A).normalize(), Z = new T.Vector3().fromArray(o.n || [0, 1, 0]).normalize(), Y = new T.Vector3().crossVectors(Z, X);
+    const n = new T.Group(), inn = new T.Group(); inn.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z)); n.add(inn);
+    const dm = crDash.clone(); dm.needsUpdate = true; dm.repeat.set(Math.max(2, Math.round(L / .22)), 1);
+    const dash = new T.Mesh(new T.PlaneGeometry(L, o.w || .06), new T.MeshBasicMaterial({ map: dm, transparent: true, depthWrite: false })); dash.position.z = .014; inn.add(dash);
+    const solid = new T.Mesh(new T.PlaneGeometry(L, (o.w || .06) * 2.2), new T.MeshBasicMaterial({ color: 0xb8401f })); solid.position.z = .015; solid.visible = false; inn.add(solid);
+    const lip = new T.Mesh(new T.PlaneGeometry(L, (o.w || .06) * .6), new T.MeshBasicMaterial({ color: 0xf6ecd4 })); lip.position.set(0, (o.w || .06) * 1.4, .0005); solid.add(lip);   // the lit edge of a pressed crease
+    const grab = new T.Mesh(new T.BoxGeometry(L, o.grab || .38, .05), new T.MeshBasicMaterial({ visible: false })); grab.position.z = .02; inn.add(grab);
+    const t = thing(R, { id: 'crease' + id, crease: id, name: 'the dashed line', node: n, x: mid.x, z: mid.z, lookable: false, solid: false, fixed: true, reach: o.reach || 40, on: false, len: L, inn,
+      far: 'A dashed line. Run a finger along it to crease it.', use() { creaseToggle(R, t); } });
+    n.position.y = mid.y;
+    t.set = v => { t.on = !!v; dash.visible = !v; solid.visible = !!v; };
+    t.show = v => { n.visible = !!v; t.gone = !v; if (!v) t.set(false); };
+    (R.cr || (R.cr = [])).push(t); return t;
+  }
+  const crSeen = () => { try { return +localStorage.getItem('blinkfold.creased') || 0; } catch (e) { return 0; } };
+  function creaseToggle(R, t) {
+    if (t.gone || G.mode !== 'play' || B.phase !== 'open') return;
+    if (R.crNo) { const why = R.crNo(t); if (why) { Snd.rattle(); caption(why, 3600); return; } }
+    t.set(!t.on); Snd.fx('fold'); Snd.tick(); buzz(t.on ? [12, 30, 12] : 10); R.crN = (R.crN || 0) + 1;
+    try { localStorage.setItem('blinkfold.creased', crSeen() + 1); } catch (e) { }
+    const say = R.crSay && R.crSay(t); caption(say || (t.on ? 'Creased. Shut your eyes and the House folds along it.' : 'Smoothed out again.'), 3200);
+  }
+  const crOn = R => (R.cr || []).filter(t => t.on && !t.gone);
+  // which crease lies under a finger, and which way it runs across the screen
+  function creaseAt(cx, cy) {
+    if (!room || !room.cr || G.mode !== 'play' || B.phase !== 'open') return null;
+    const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(v2, cam);
+    const hs = ray.intersectObjects(room.hits, false), h = hs.find(h => { const t = h.object.userData.thing; return t.use && !t.gone && shown(h.object); });
+    const t = h && h.object.userData.thing; if (!t || t.crease === undefined) return null;
+    const p0 = t.inn.localToWorld(new T.Vector3(-t.len / 2, 0, 0)).project(cam), p1 = t.inn.localToWorld(new T.Vector3(t.len / 2, 0, 0)).project(cam);
+    const dx = (p1.x - p0.x) * r.width / 2, dy = -(p1.y - p0.y) * r.height / 2, d = Math.hypot(dx, dy) || 1;
+    return { t, ux: dx / d, uy: dy / d, len: d, along: 0, across: 0, done: false };
+  }
+  // a finger moving on a crease: along it creases it; across it is only looking about
+  function creaseDrag(p, dx, dy) {
+    const c = p.cr; c.along += Math.abs(dx * c.ux + dy * c.uy); c.across += Math.abs(-dx * c.uy + dy * c.ux);
+    if (c.across > 26 && c.across > c.along * 1.4) { p.cr = null; return false; }
+    if (!c.done && c.along > Math.min(64, Math.max(22, c.len * .3))) { c.done = true; creaseToggle(room, c.t); }
+    return true;
+  }
+  // v7.2: a flap. A square of the wallpaper with a dashed line along its foot. Crease the line and blink, and the House folds the square down like a
+  // little shelf. Behind it: a keepsake, a small fright (never in Gentle or by day), or nothing much. Each flap opens once.
+  function flap(R, x, y, z, rot) {
+    const ix = (R.flaps || (R.flaps = [])).length, key = 'flap:' + R.id + ':' + ix, S = .44, n = new T.Group(); n.position.set(x, y, z); n.rotation.y = rot || 0; R.group.add(n);
+    const hole = new T.Mesh(new T.PlaneGeometry(S, S), new T.MeshBasicMaterial({ color: 0x120d0a })); hole.position.z = .004; n.add(hole);
+    const hinge = new T.Group(); hinge.position.set(0, -S / 2, .008); n.add(hinge);
+    const cover = new T.Mesh(new T.PlaneGeometry(S, S), new T.MeshPhongMaterial({ color: 0xe9dfc8, specular: 0, shininess: 0, side: T.DoubleSide })); cover.position.y = S / 2; hinge.add(cover);
+    const edge = new T.Mesh(new T.PlaneGeometry(S + .03, S + .03), new T.MeshBasicMaterial({ color: 0x8a7458 })); edge.position.z = .002; n.add(edge);
+    const s = Math.sin(rot || 0), c = Math.cos(rot || 0), hx = S / 2 * c, hz = -S / 2 * s;
+    const cr = crease(R, 'f' + ix, [x - hx + s * .012, y - S / 2, z - hz + c * .012], [x + hx + s * .012, y - S / 2, z + hz + c * .012], { n: [s, 0, c], w: .045, grab: .3 });
+    const f = { key, hinge, cr, k: 0, open: false }; cr.flap = f;
+    if (G.keeps && G.keeps[key]) { f.open = true; f.k = 1; hinge.rotation.x = 2.2; cr.show(false); }
+    R.flaps.push(f); return f;
+  }
+  function creaseStep(R) {
+    (R.flaps || []).forEach(f => {
+      if (f.open || !f.cr.on) return; f.open = true; f.cr.show(false); G.keeps = G.keeps || {}; G.keeps[f.key] = 1; R.flapN = (R.flapN || 0) + 1; const r = Math.random();
+      if (r < .5 && keepCount() < KEEPS.length) { const kk = keepCount(); G.keeps.n = kk + 1; G.keeps[f.key] = 2; R.flapMsg = 'A square of the wall has folded down. Behind it: ' + KEEPS[kk] + '. You keep it.'; R.flapPrize = kk; }
+      else if (r < .75 && fright()) { R.flapMsg = 'A square of the wall has folded down. ' + SCARE[Math.random() * SCARE.length | 0]; R.flapScare = true; }
+      else R.flapMsg = 'A square of the wall has folded down. ' + (r < .75 ? SOFT[Math.random() * SOFT.length | 0] : DULL[Math.random() * DULL.length | 0]);
+      save();
+    });
+  }
+  function creaseOpen(R) {
+    if (!R.flapMsg) return; const m = R.flapMsg, k = R.flapPrize, sc = R.flapScare; R.flapMsg = ''; R.flapPrize = null; R.flapScare = false;
+    setTimeout(() => { caption(m, 4800); if (k != null) { Snd.ping(); buzz(20); setTimeout(() => prize(k), 600); } else if (sc) { Snd.sting(); buzz([120, 50, 220]); } }, 700);
+  }
+  function creaseTick(R) {
+    if (!R.cr) return;
+    if (B.phase === 'open') (R.flaps || []).forEach(f => { if (f.open && f.k < 1) { f.k = Math.min(1, f.k + .03); const e = 1 - Math.pow(1 - f.k, 3); f.hinge.rotation.x = 2.2 * e + Math.sin(f.k * 9) * .12 * (1 - f.k); if (f.k >= 1) Snd.flick(0); } });
+    if (G.mode === 'play' && B.phase === 'open' && !R.crN && !R.crTold && crSeen() < 3) { R.crT = (R.crT || 0) + 1; if (R.crT > 620 && !$('caption').classList.contains('on')) { R.crTold = true; caption('There is a dashed line in this room. Run a finger along it to crease it. The House folds along it when you blink.', 6000); } }
+  }
+
   function folder() {
     const F = { list: [], go(id, fn, from, to) { F.list = F.list.filter(a => a.id !== id); fn(from + (to - from) * .7); F.list.push({ id, fn, from, to, k: .7 }); },
       tick() { if (B.phase === 'shut' || B.phase === 'closing' || !F.list.length) return; F.list.forEach(a => { a.k = Math.min(1, a.k + .011); a.fn(a.from + (a.to - a.from) * a.k); }); if (F.list.some(a => a.k >= 1)) Snd.flick(0); F.list = F.list.filter(a => a.k < 1); } };
@@ -3170,6 +3251,152 @@
       R.gazeTab = gz;
     }
     (R.tabs || []).forEach(t => { const on = R.pick === t.tab || (R.pick == null && R.gazeTab === t.tab), s = t.sc0 * (on ? 1.25 : 1); t.gl.visible = on; t.sign.scale.set(s, s, 1); });
+  }
+
+  // Room: on the dotted line (day, v7.2). Teaches the crease. Five strips of floor between six dotted lines; two of the strips are holes and the key
+  // hangs over the strip between them. Run a finger along two lines and blink: everything between them is tucked away. A creased seam lets its pleat out.
+  // Crease each side of each hole (four lines, one blink or two). Folding from the first hole to the second takes the key with it.
+  function roomDotted() {
+    const R = newRoom('dotted'), g = R.group, tex = Tex.wall2, W = walls(g, -2.5, 2.5, -8, 4), F = folder(); R.noCreep = true;
+    shell(g, -2.5, 2.5, -8, 4, tex);
+    W.w(art('windowMoon'), 2.4, .95); W.w(art('picture', 1), .9, 1.6); W.e(art('coatHooks'), 2.8, 1.0); W.e(art('windowMoon'), 1.2, .95); W.s(art('sofa'), -.4, 0); W.s(art('picture', 0), 1.7, 1.5);
+    pendant(g, 0, 2.4); deco(g, art('plant'), -2.1, 0, 3.6, .5); deco(g, art('stool'), 2.1, 0, 3.3, -.3, true);
+    lights(g, { spot: [.3, 2.95, 3.0, 0, 0, -2.4, 1.2, 1.15], points: [[0, 2.2, -1.5, 0xf1b765, .8, 9], [0, 2.2, -5.5, 0xf1b765, .7, 8]], amb: .64 });
+    R.start = { x: 0, z: 3.0, yaw: 0 }; R.fog = [12, 34];
+    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 0, 0, 0, 0]; let want = [0, 0, 0, 0, 0];
+    const zs = (i, ff) => { let z = Z0; for (let j = 0; j < i; j++) z -= L * (1 - ff[j]); return z; };
+    const P = [0, 1, 2, 3, 4].map(i => {
+      const pg = new T.Group(), hA = new T.Group(), hB = new T.Group(); g.add(pg); pg.add(hA); pg.add(hB);
+      const m = PITS.indexOf(i) >= 0 ? new T.MeshBasicMaterial({ color: 0x0a0806, side: T.DoubleSide }) : mat(rep(Tex.floor, 2.5, .4), i % 2 ? {} : { color: 0xe9dfc8 });
+      const a = new T.Mesh(new T.PlaneGeometry(4.96, L / 2), m); a.rotation.x = -H2; a.position.z = -L / 4; hA.add(a);
+      const b = new T.Mesh(new T.PlaneGeometry(4.96, L / 2), m); b.rotation.x = -H2; b.position.z = L / 4; hB.add(b);
+      return { pg, hA, hB };
+    });
+    const endG = new T.Group(); g.add(endG); const ef = new T.Mesh(new T.PlaneGeometry(4.96, 1), mat(rep(Tex.floor, 2.5, .3))); ef.rotation.x = -H2; ef.position.set(0, .012, .5); endG.add(ef);
+    addWall(endG, -2.5, 0, 2.5, 0, tex); endG.add(deco(endG, art('sconce'), -1.5, 1.9, .03, 0)); endG.add(deco(endG, art('sconce'), 1.5, 1.9, .03, 0));
+    const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -.9, z: -3, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging over the floor between the two holes.', use() { R.keyTaken = true; takeKey(key, 'The key to the room with the dotted lines.'); } });
+    const door = thing(R, { id: 'door', node: standing(art('door', 73), 0), x: 0, z: -7.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, beyond both holes.',
+      use() { if (!G.hasKey) { Snd.rattle(); caption(want[KEYS] ? 'Locked. The key is folded away in the floor. Crease the seam and blink to let it out.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
+    const lines = [0, 1, 2, 3, 4, 5].map(i => crease(R, i, [-2.3, .03, 0], [2.3, .03, 0], { w: .07, grab: .5 }));
+    const pose = () => {
+      P.forEach((p, i) => { const c = Math.max(.02, 1 - f[i]), th = Math.acos(c); p.pg.position.set(0, .012, zs(i, f)); p.hA.rotation.x = th; p.hB.position.z = -L * c; p.hB.rotation.x = -th; p.hA.visible = p.hB.visible = f[i] < .985; });
+      endG.position.z = zs(N, f) - 1; door.node.position.z = zs(N, f) - .55; key.node.position.z = zs(KEYS, f) - L / 2 * (1 - f[KEYS]);
+      lines.forEach((t, i) => { t.node.position.z = zs(i, f); });
+    };
+    const logic = () => {
+      R.walk = [{ x0: -2.1, x1: 2.1, z0: Z0, z1: 3.6 }]; for (let i = 0; i < N; i++) if (PITS.indexOf(i) < 0 && !want[i]) R.walk.push({ x0: -2.1, x1: 2.1, z0: zs(i + 1, want), z1: zs(i, want) });
+      R.walk.push({ x0: -2.1, x1: 2.1, z0: zs(N, want) - .5, z1: zs(N, want) });
+      door.z = zs(N, want) - .55; key.z = zs(KEYS, want) - L / 2; key.node.visible = !want[KEYS] && !R.keyTaken; if (!R.keyTaken) key.gone = !!want[KEYS];
+      lines.forEach((t, i) => { t.z = zs(i, want); t.show(!(i > 0 && want[i - 1])); t.seam = i < N && !!want[i]; });
+    };
+    const segOf = z => { if (z > Z0) return -1; for (let i = 0; i < N; i++) if (!want[i] && z > zs(i + 1, want)) return i; return N; };
+    pose(); logic();
+    R.crSay = t => t.on ? (t.seam ? 'The seam is creased. Shut your eyes and the House lets that pleat out.' : crOn(R).filter(q => !q.seam).length % 2 ? 'Creased. A pleat wants two lines: crease another.' : 'Creased. Shut your eyes and the House tucks away what lies between the lines.') : 'Smoothed out again.';
+    R.onStep = () => {
+      R.msg = ''; const on = crOn(R); if (!on.length) return;
+      const nw = want.slice(), plain = [];
+      on.forEach(t => { if (t.seam) { for (let k = t.crease; k < N && want[k]; k++) nw[k] = 0; R.outN = (R.outN || 0) + 1; } else plain.push(t.crease); });
+      plain.sort((a, b) => a - b); for (let j = 0; j + 1 < plain.length; j += 2) for (let k = plain[j]; k < plain[j + 1]; k++) nw[k] = 1;
+      lines.forEach(t => t.set(false));
+      if (plain.length % 2 && nw.join() === want.join()) { R.oneN = (R.oneN || 0) + 1; R.msg = 'Nothing folded. One crease is only a mark: the House folds what lies between two.'; return; }
+      const me = segOf(G.z);
+      if (me >= 0 && me < N && nw[me]) { R.msg = 'You were standing between the lines. The House will not fold a guest. Not this one.'; return; }
+      const d = me >= 0 ? zs(Math.min(me, N), want) - G.z : 0;
+      nw.forEach((v, i) => { if (v !== want[i]) F.go(i, x => { f[i] = x; pose(); }, f[i], v); });
+      const lost = nw[KEYS] && !want[KEYS] && !R.keyTaken; want = nw; if (me >= 0) G.z = zs(Math.min(me, N), want) - d; G.walk = null; logic(); R.folds = (R.folds || 0) + 1; Snd.slide(0, 3); buzz([20, 40, 20]);
+      R.lost = !!want[KEYS] && !R.keyTaken;
+      R.msg = lost ? 'The floor between the lines has been tucked away, and the key with it. The seam is still there to be creased.' : PITS.every(p => want[p]) ? 'Both holes are folded shut. The floor runs all the way to the door.' : PITS.some(p => want[p]) ? 'A hole has been folded shut. Everything beyond it is nearer.' : want.some(v => v) ? 'Good floor has been tucked away, and the holes are still there. Crease the seam to let it out.' : 'The pleat has been let out again.';
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 5000); };
+    R.tick = () => { F.tick(); };
+    R.debug = () => ({ want, z: +G.z.toFixed(1), walk: R.walk.length, on: crOn(R).map(t => t.crease) });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'Do you see the dotted lines on my floor? Run a finger along one and it is creased. Crease two, then rest your eyes, and I tuck away whatever lies between them. I only fold in the dark. And only where you have creased.'];
+      if (G.hasKey && !s.k) return ['k', 'The key. You did not cross the holes. You folded them shut. Remember the dotted lines. I have them everywhere.'];
+      if (R.lost && !s.l) return ['l', 'You have folded the key away with the floor. Run a finger along the seam and rest, and I will let it out.'];
+      if (R.oneN && !s.o) return ['o', 'One crease is only a mark. I need two, to fold between.'];
+      if (R.n >= 4 && !R.folds && !s.h) return ['h', 'Crease the line on each side of a hole. Then rest your eyes.'];
+      if (R.folds >= 3 && !PITS.every(p => want[p]) && !s.h2) return ['h2', 'Four lines. One each side of the first hole, one each side of the second. Leave the floor with the key alone.'];
+      return null;
+    };
+    return R;
+  }
+  // Room: the torn door (night, v7.2). Crease and blink, against the clock. The far wall is a picture in twelve strips: D...T...d..t. Crease two of the
+  // dotted lines between strips and blink: the one or two blank strips between them are tucked away. Every blink, each half of the Tenant walks one strip
+  // toward the other (stepping over half a door), except the half that was looked at last. Bring D and d together before T and t meet.
+  // One way in four blinks, always looking at the right-hand half: tuck strips 1 and 2 (beside D), again, then the one strip between T and d, then the last two.
+  function roomTorn() {
+    const R = newRoom('torn'), g = R.group, W = walls(g, -4.6, 4.6, -4, 4.4); R.noCreep = true;
+    shell(g, -4.6, 4.6, -4, 4.4, Tex.wall5);
+    W.w(art('windowMoon'), -1.2, .95); W.w(art('longClock', 4), 2.0, 0); W.e(art('windowMoon'), -1.2, .95); W.e(art('picture', 2), 2.2, 1.6); W.s(art('picture', 4), -1.8, 1.5); W.s(art('coatHooks'), 3.2, 1.0);
+    pendant(g, 0, .6); lay(g, art('runner'), 0, .009, 1.6, 0); deco(g, art('plant'), 4.1, 0, 3.8, -.5); deco(g, art('stool'), -3.9, 0, 3.4, .3, true);
+    lights(g, { spot: [0, 2.95, 1.6, 0, 1.2, -3.7, 1.2, 1.3], points: [[0, 2.2, .6, 0xf1b765, .9, 9], [-2, 2.0, -2.6, 0xf1b765, .8, 7], [2, 2.0, -2.6, 0xf1b765, .8, 7]], amb: .55 });
+    R.walk = [{ x0: -4.2, x1: 4.2, z0: -2.9, z1: 4.0 }]; R.start = { x: 0, z: 3.9, yaw: 0 }; R.fog = [12, 34];
+    const P0 = 'D...T...d..t', N = P0.length, dA = art('door', 74), tA = art('tenant'), PW = dA.W / 2, PZ = -3.74, PH = 2.6;
+    const half = (a, right) => { const geo = new T.PlaneGeometry(a.W / 2, a.H), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * .5 + (right ? .5 : 0)); geo.translate(right ? -PW / 2 + a.W / 4 : PW / 2 - a.W / 4, a.H / 2 - a.pad, .012); return new T.Mesh(geo, mat(a.tex, { transparent: true, alphaTest: .35 })); };
+    const panels = P0.split('').map((c, i) => { const n = new T.Group(), b = new T.Mesh(new T.PlaneGeometry(PW - .015, PH), new T.MeshPhongMaterial({ color: i % 2 ? 0xd8ccae : 0xe6dcc3, specular: 0, shininess: 0 })); b.position.y = PH / 2; n.add(b);
+      if (c === 'D' || c === 'd') n.add(half(dA, c === 'd')); n.position.set(0, 0, PZ); g.add(n); return { n, tx: 0, ts: 1 }; });
+    const mkHalf = (right, id) => { const n = new T.Group(), m = half(tA, right); m.position.z = .01; n.add(m); const hb = new T.Mesh(new T.BoxGeometry(PW, tA.H * .9, .06), new T.MeshBasicMaterial({ visible: false })); hb.position.set(0, tA.H * .45, .03); n.add(hb);
+      const pin = glow(n, 0, tA.H * .62, .06, .9); pin.visible = false;
+      const t = thing(R, { id, name: right ? 'the right-hand half' : 'the left-hand half', node: n, x: 0, z: PZ + .02, lookable: true, solid: false, fixed: true, reach: 0, far: 'Half of something tall, printed on the wall.' }); t.pin = pin; t.tx = 0; return t; };
+    const tl = mkHalf(false, 'tenL'), tr = mkHalf(true, 'tenR');
+    const lines = []; for (let j = 1; j < N; j++) lines.push(crease(R, 'c' + j, [0, .3, PZ + .03], [0, 2.3, PZ + .03], { n: [0, 0, 1], w: .05, grab: .26 }));
+    let vis, S, snap = true;   // vis: which original strips are still showing, in order; S: what is printed on them now
+    const step = (s, look, fold) => {
+      const v = s.split(''); if (fold) { for (let i = fold[0]; i < fold[1]; i++) if (v[i] !== '.') return null; v.splice(fold[0], fold[1] - fold[0]); }
+      let q = v.join(''); if (q.indexOf('Tt') >= 0) return { s: q, end: 'X' }; if (q.indexOf('Dd') >= 0) return { s: q, end: 'W' };
+      const mv = (ch, dir) => { const i = v.indexOf(ch); let j = i + dir; if (j < 0 || j >= v.length) return; if (v[j] === '.') { v[j] = ch; v[i] = '.'; return; }
+        if (v[j] === 'D' || v[j] === 'd') { let k = j + dir; while (k >= 0 && k < v.length && (v[k] === 'D' || v[k] === 'd')) k += dir; if (k >= 0 && k < v.length && v[k] === '.') { v[k] = ch; v[i] = '.'; } } };
+      if (look !== 'T') mv('T', 1); if (v.join('').indexOf('Tt') < 0 && look !== 't') mv('t', -1);
+      q = v.join(''); return { s: q, end: q.indexOf('Tt') >= 0 ? 'X' : q.indexOf('Dd') >= 0 ? 'W' : '' };
+    };
+    const canWin = (s, d, seen) => { if (d <= 0 || seen[s + d]) return false; seen[s + d] = 1;
+      for (const look of ['t', 'T', '-']) for (let a = 1; a < s.length; a++) for (let w = 0; w <= 2 && a + w <= s.length - 1; w++) { if (!w && a > 1) continue; const r = step(s, look, w ? [a, a + w] : null); if (!r || r.end === 'X') continue; if (r.end === 'W' || canWin(r.s, d - 1, seen)) return true; } return false; };
+    const ten = thing(R, makeTenant(R, 0, PZ + .7)); ten.lookable = false; ten.active = false; ten.fixed = true; ten.solid = false; ten.node.visible = false;
+    const dn = new T.Group(), db = new T.Mesh(new T.BoxGeometry(dA.W, dA.H, .12), new T.MeshBasicMaterial({ visible: false })); db.position.y = dA.H / 2; dn.add(db);
+    const door = thing(R, { id: 'door', name: 'the door', node: dn, x: 0, z: PZ + .08, r: .4, reach: 3.4, solid: false, fixed: true, lookable: false, far: 'A door, made of two halves.', use() { if (!R.whole) return; Snd.creak(); nextRoom(); } }); door.gone = true;
+    const lay0 = () => {
+      const n = vis.length; let edge = -n * PW / 2; panels.forEach(p => { p.ts = .001; }); const xs = [];
+      vis.forEach((pi, j) => { const p = panels[pi]; p.tx = edge + PW / 2; p.ts = 1; xs.push(p.tx); edge += PW; });
+      panels.forEach((p, i) => { if (p.ts < 1) { let k = 0; while (k < n && vis[k] < i) k++; p.tx = k < n ? xs[k] - PW / 2 : xs[n - 1] + PW / 2; } });
+      tl.tx = xs[S.indexOf('T')]; tr.tx = xs[S.indexOf('t')]; tl.x = tl.tx; tr.x = tr.tx;
+      lines.forEach((t, j) => { const b = j + 1, on = b < n && !R.whole; t.show(on); if (on) { t.x = xs[b] - PW / 2; t.node.position.x = t.x; } });
+    };
+    const reset = () => { vis = P0.split('').map((c, i) => i); S = P0; lay0(); };
+    R.crNo = t => crOn(R).length >= 2 && !t.on ? 'Two lines make one pleat, and the House makes one pleat a blink. Smooth one out first.' : '';
+    R.crSay = t => t.on ? (crOn(R).length < 2 ? 'Creased. A pleat wants two lines: crease another.' : 'Creased. Shut your eyes and the House tucks away what lies between the lines.') : 'Smoothed out again.';
+    R.onStep = t => {
+      R.msg = ''; if (R.whole) return; const on = crOn(R).map(q => lines.indexOf(q) + 1).sort((a, b) => a - b); lines.forEach(q => q.set(false));
+      const look = t === tl ? 'T' : t === tr ? 't' : '-'; let fold = null, why = '';
+      if (on.length === 1) why = 'One crease is only a mark. Nothing folded. ';
+      else if (on.length === 2) { if (on[1] - on[0] > 2) why = 'Too wide: the House tucks two strips into a pleat, no more. Nothing folded. '; else if (!step(S, look, on)) why = 'A pleat will not close over half a door, or half a guest. Nothing folded. '; else fold = on; }
+      const r = step(S, look, fold); if (fold) { vis.splice(fold[0], fold[1] - fold[0]); R.folds = (R.folds || 0) + 1; Snd.slide(0, 3); buzz([20, 40, 20, 40, 20]); }
+      const moved = r.s !== (fold ? S.slice(0, fold[0]) + S.slice(fold[1]) : S); S = r.s; if (why) R.badN = (R.badN || 0) + 1; if (moved) Snd.drag(0, 4);
+      if (r.end === 'X') {
+        if (fright()) { lay0(); snap = true; const x = (tl.tx + tr.tx) / 2; ten.x = x; ten.node.position.x = x; ten.node.visible = true; ten.active = true; tl.node.visible = tr.node.visible = false; R.tenant = ten; B.caught = true; return; }
+        R.metN = (R.metN || 0) + 1; reset(); R.msg = 'The two halves of the tall figure met and made it whole. It bowed, and the House let every fold out again.'; return; }
+      if (r.end === 'W') { R.whole = true; lay0(); const k = S.indexOf('Dd'), x = (panels[vis[k]].tx + panels[vis[k + 1]].tx) / 2; door.gone = false; door.x = x; dn.position.x = x; R.msg = 'The two halves of the door have met. It is a whole door now. Go through it.'; return; }
+      if (!canWin(S, 7, {})) { R.stuckN = (R.stuckN || 0) + 1; reset(); R.msg = 'The halves are too near each other now for any folding to keep them apart. The House lets the wall out again.'; return; }
+      lay0(); R.msg = why + (fold ? 'The strips between your creases were tucked away, and the wall closed up. ' : '') + (look === '-' ? 'Both halves of the tall figure took a step.' : moved ? 'The half you were not watching took a step.' : 'Neither half could move.');
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 5400); };
+    R.tick = () => { const k = snap ? 1 : B.phase === 'open' ? .12 : 0; snap = false; tl.pin.visible = G.last === tl && !R.whole; tr.pin.visible = G.last === tr && !R.whole; if (!k) return;
+      panels.forEach(p => { p.n.position.x += (p.tx - p.n.position.x) * k; p.n.scale.x += (p.ts - p.n.scale.x) * k; p.n.visible = p.n.scale.x > .02; }); [tl, tr].forEach(h => { h.node.position.x += (h.tx - h.node.position.x) * k; }); };
+    R.debug = () => ({ s: S, whole: !!R.whole, on: crOn(R).map(q => lines.indexOf(q) + 1), last: G.last && G.last.id });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'That wall is a picture I cut into twelve strips. Half a door at one end. The other half far along. Crease two of the dotted lines and rest, and I tuck away what is between them. Two strips at most. My guest is on that wall too, in two halves. Each time you rest they step toward each other. All but the half you looked at last.'];
+      if (R.whole && !s.k) return ['k', 'A whole door, and my guest still in two pieces. You creased. I folded. We are getting good at this.'];
+      if (R.metN && !s.l) return ['l', 'You let them meet. He was so pleased. I have let it all out again.'];
+      if (R.stuckN && !s.u) return ['u', 'Too late for folding. I have laid the wall out again. You have one pair of eyes. Choose which half deserves them.'];
+      if (R.badN >= 2 && !s.b) return ['b', 'Blank strips only. One or two between your creases. I will not fold a door. I will not fold him.'];
+      if (R.n >= 6 && !R.whole && !s.h) return ['h', 'Keep your eyes on the half at the far right. The other one is walking the way you want it to go. Fold the wall shorter behind it. And once in front.'];
+      if (R.n >= 12 && !R.whole && !s.h2) return ['h2', 'Look at the right-hand half before every rest. Tuck the two strips beside the left half of the door. Then the next two. Then the one strip between the walking half and the far half of the door. Then the last two.'];
+      return null;
+    };
+    reset();
+    return R;
   }
 
   // Room: the pleat (day). Teaches Fold. Five strips of floor; the middle one is a hole. Touch a strip's tab and blink: that strip is
@@ -3369,7 +3596,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomDotted, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomTorn, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -3600,7 +3827,7 @@
       if (moved) { if (t.isTenant) Snd.drag(pan, d); else if (t.rail) Snd.haul(pan, d); else Snd.slide(pan, d); buzz(t.isTenant ? [40, 40, 90] : 30); }
       else Snd.strain(pan);
     }
-    B.moved = moved; if (room.onStep) room.onStep(t, moved);
+    B.moved = moved; creaseStep(room); if (room.onStep) room.onStep(t, moved);
     if (room.neglect) neglectStep(room);
     fidget(room); portTick(room);
     checkCaught();
@@ -3649,7 +3876,7 @@
     if (G.mode === 'end') { showEnd(); return; }
     if (B.caught) { caughtNow(tn); return; }
     replay(B.heard);
-    if (room.onOpen) room.onOpen();
+    if (room.onOpen) room.onOpen(); creaseOpen(room);
     FX.open();
   }
 
@@ -3726,7 +3953,7 @@
     }
     const p = holdP; if (!p) return false;
     if (p.palm || G.mode !== 'play' || B.phase !== 'open') { p.walking = false; return false; }
-    if (!p.walking) { if (p.moved >= 12 || ptrs.size !== 1 || now() - p.t < HOLD) return false; p.walking = true; hint(''); }
+    if (!p.walking) { if (p.moved >= 12 || ptrs.size !== 1 || now() - p.t < (p.cr ? .7 : HOLD)) return false; p.walking = true; p.cr = null; hint(''); }   // a finger resting on a dashed line waits longer before it counts as walking
     hv.x = -Math.sin(G.yaw); hv.z = -Math.cos(G.yaw); return true;
   }
   function tap(cx, cy) {
@@ -3746,12 +3973,14 @@
   canvas.addEventListener('pointerdown', e => {
     const p = { x: e.clientX, y: e.clientY, t: now(), moved: 0, palm: false, walking: false }; ptrs.set(e.pointerId, p);
     if (ptrs.size === 1 && (e.pointerType !== 'mouse' || e.button === 0)) holdP = p;
+    if (ptrs.size === 1) p.cr = creaseAt(e.clientX, e.clientY);   // a finger put down on a dashed line may be about to crease it
     if (ptrs.size >= 3) { src.palm = true; ptrs.forEach(p => p.palm = true); }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
   });
   canvas.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+    if (p.cr && !p.walking && ptrs.size === 1 && creaseDrag(p, dx, dy)) return;
     if (G.mode === 'play' && (B.phase === 'open' || (room.squint && !B.forced)) && !p.palm && (ptrs.size === 1 || (holdP && holdP.walking && ptrs.size === 2))) { const k = .0052; G.yaw += dx * k * (G.opts.invX ? -1 : 1); G.pitch = clamp(G.pitch + dy * (p.walking ? k * .5 : k) * (G.opts.invY ? -1 : 1), -1.05, 1.05); }
   });
   function ptrEnd(e, up) {
@@ -3932,6 +4161,7 @@
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     late: 'Get the key out of the glass. Your reflection is late: it stands where you stood two blinks ago. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
+    dotted: 'Take the key and reach the door. Run a finger along two dotted lines to crease them, then shut your eyes: the House tucks away the floor between them.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
     pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
     steps: 'Get the key from the ledge, then leave by the door beside the stairs. Look straight at the FOLD sign and shut your eyes to fold the printed stairs upright, or flat again.',
@@ -3944,7 +4174,7 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], Math.min(18000, Math.max(7000, 2500 + GOALS[room.id].length * 62))); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
@@ -4117,8 +4347,8 @@
     if (G.mode === 'play') {
       G.elapsed += dt;
       if (B.phase === 'open') { moveUpdate(dt); gazeUpdate(dt); shyUpdate(dt); if (room.neglect) neglectUpdate(); }
-      goalTick(); portalTick(); if (room.tick) room.tick();
-    } else if (room && room.tick && B.phase !== 'shut') room.tick();
+      goalTick(); portalTick(); if (room.tick) room.tick(); creaseTick(room);
+    } else if (room && B.phase !== 'shut') { if (room.tick) room.tick(); creaseTick(room); }
     if (B.phase === 'shut' && !(room && room.squint && !B.forced)) return;   // narrowed eyes still see
     if (G.mode === 'title' || G.mode === 'card') { const w = STILL ? 0 : n; cam.position.set(1.2 + Math.sin(w * .16) * .22, 1.5 + Math.sin(w * .11) * .04, 2.9 + Math.cos(w * .13) * .12); cam.rotation.set(-.02 + Math.sin(w * .09) * .012, .28 + Math.sin(w * .16) * .05, 0); }
     else { G.eye = (G.eye || 1.6) + ((G.seat ? 1.12 : (room && room.eyeH) || 1.6) - (G.eye || 1.6)) * .15; cam.position.set(G.x, G.eye + Math.sin(G.bob) * .018, G.z); cam.rotation.set(G.pitch, G.yaw, 0); }
