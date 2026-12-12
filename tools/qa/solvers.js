@@ -3,6 +3,7 @@ window.SOLVE = (() => {
   const Q = window.QA, S = Q.S, G = Q.G, B = Q.B, R = () => S.room, th = Q.thing, note = Q.note;
   const sub = () => document.getElementById('sub').textContent;
   const lineUp = (board, it, k) => { const dx = board.x - it.x, dz = board.z - it.z, d = Math.hypot(dx, dz); return { x: board.x + dx / d * k, z: board.z + dz / d * k }; };
+  const pickTab = async id => { const t = th(id); if (!t) return false; if (R().pick !== t.tab) await Q.use(id); await Q.sleep(250); if (R().pick !== t.tab) { note('TAB ' + id + ' not chosen, pick is ' + R().pick); return false; } Q.face(Q.centre(t)); await Q.frames(3); await Q.sleep(350); return true; };
   const pourDir = async dir => { const n0 = (R().pours || 0) + (R().slides || 0); S.src.btn = true; await Q.until(() => B.phase === 'shut' && B.stepped, 3000, 'never shut'); await Q.sleep(700); const P = S.P; if (dir === 'right') P.sx = 1; else if (dir === 'left') P.sx = -1; else if (dir === 'away') P.sy = 1; else P.sy = -1; await Q.sleep(500); S.src.btn = false; await Q.until(() => B.phase === 'open', 4000, 'never reopened'); await Q.frames(2); };
   return {
     async desk() {
@@ -236,6 +237,31 @@ window.SOLVE = (() => {
       Q.goto({ x: -1.9, z: 2.6 }); await Q.blink(); Q.goto({ x: 0, z: .7 }); await Q.blink(); if (!R().debug().open[0]) return 'first gate shut ' + JSON.stringify(R().debug());
       if (!await Q.walk({ x: 0, z: -.4 })) return 'could not pass gate one'; Q.goto({ x: 1.9, z: -2.2 }); await Q.blink(); Q.goto({ x: 0, z: -4.3 }); await Q.blink(); if (!R().debug().open[1]) return 'second gate shut ' + JSON.stringify(R().debug());
       if (!await Q.walk({ x: 0, z: -5.4 })) return 'could not pass gate two'; await Q.use('door');
+    }
+    ,
+    // Fold rooms: touch the tab, look at it, shut the eyes
+    async pleat() {
+      if (!await pickTab('tab2')) return 'could not choose the tab over the hole'; await Q.blink(); if (!R().debug().want[2]) return 'hole not pleated: ' + JSON.stringify(R().debug());
+      await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    },
+    async half() {
+      if (!await pickTab('tab1')) return 'could not choose the middle crease'; await Q.blink(); const d = R().debug(); if (d.ten !== 'gone' || d.key < -1) return 'after fold ' + JSON.stringify(d);
+      await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    },
+    async steps() {
+      if (!await pickTab('tab0')) return 'could not choose the tab'; await Q.blink(); if (!R().debug().up) return 'stairs did not fold up';
+      Q.goto({ x: 1.8, z: -2.6 }); if (R().debug().h < 1.3) return 'could not climb, height ' + R().debug().h; await Q.sleep(1500); await Q.use('key', { stay: true }); if (!G.hasKey) return 'no key on the ledge';
+      Q.goto({ x: 0, z: 2.6 }); if (R().debug().h > 0) return 'could not come down'; await Q.sleep(1500);
+      if (!await pickTab('tab0')) return 'could not choose the tab again'; await Q.blink(); if (R().debug().up) return 'stairs did not fold flat'; await Q.use('door');
+    },
+    async origami() {
+      for (const k of ['V', 'M', 'V']) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); }
+      if (R().debug().cur !== 'key') return 'made ' + R().debug().cur; await Q.use('paper'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    }
+    ,
+    async solve() {
+      for (const d of 'RRUURUUR') { G.yaw = d === 'R' ? -Math.PI / 2 : 0; G.pitch = 0; await Q.frames(3); await Q.blink(); }
+      if (R().debug().join() !== '4,4') return 'ended on square ' + R().debug(); await Q.use('door', { stay: true });
     }
   };
 })();

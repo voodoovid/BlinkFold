@@ -35,9 +35,11 @@ window.QA = (() => {
     S.cam.position.set(G.x, S.room.eyeH || 1.6, G.z); S.cam.rotation.set(G.pitch, G.yaw, 0); S.cam.updateMatrixWorld(true);
     const box = new T3.Box3(); let n = 0; S.room.group.updateMatrixWorld(true); meshes(t).forEach(m => { if (shown(m)) { box.expandByObject(m); n++; } }); if (!n) return null;
     let x0 = 1, x1 = -1, y0 = 1, y1 = -1; for (let i = 0; i < 8; i++) { const v = new T3.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(S.cam); if (v.z > 1) continue; x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-    x0 = Math.max(x0, -.9); x1 = Math.min(x1, .9); y0 = Math.max(y0, -.8); y1 = Math.min(y1, .9); let best = null, bd = 9, cnt = 0;
-    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const nx = x0 + (x1 - x0) * i / 8, ny = y0 + (y1 - y0) * j / 8; if (tapHit(nx, ny) === t) { cnt++; const d = Math.abs(i - 4) + Math.abs(j - 4); if (d < bd) { bd = d; best = { nx, ny }; } } }
-    if (best) best.share = cnt / 81; return best;
+    x0 = Math.max(x0, -.9); x1 = Math.min(x1, .9); y0 = Math.max(y0, -.8); y1 = Math.min(y1, .9); let best = null, bd = 1e9, cnt = 0;
+    const N = 16, hit = []; for (let i = 0; i <= N; i++) { hit.push([]); for (let j = 0; j <= N; j++) { const h = tapHit(x0 + (x1 - x0) * i / N, y0 + (y1 - y0) * j / N) === t; hit[i].push(h); if (h) cnt++; } }
+    // prefer a point whose neighbours are also the thing, so a thread or an edge is not chosen when a solid part shows
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { if (!hit[i][j]) continue; let nb = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(q => { if ((hit[i + q[0]] || [])[j + q[1]]) nb++; }); const d = Math.abs(i - N / 2) + Math.abs(j - N / 2) + (4 - nb) * N; if (d < bd || best == null) { bd = d; best = { nx: x0 + (x1 - x0) * i / N, ny: y0 + (y1 - y0) * j / N }; } }
+    if (best) best.share = cnt / ((N + 1) * (N + 1)); return best;
   }
   // use a thing the way a finger would: stand within reach where it can be seen, look at it, tap it where it shows on the screen
   async function use(id, o) {
