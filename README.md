@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-four rooms, seven house rules. Current version: v4.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-five rooms, seven house rules. Current version: v4.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -173,6 +173,10 @@ From Thomas's evening playtest on the phone:
 - **Gate Room**: a gate you look at when your eyes shut still moves on its own, but only once, so the levers are needed.
 - **Sloping Shelf**: a real red cup with a rim and a flag, a bigger yellow ball with a dark edge, a much gentler and slower shelf, and a crack that swallows a ball that dawdles (cross it briskly, then brake for the cup).
 - **Turning Room**: the four doors are alike, and every blink the furniture moves one wall clockwise while the doors stay.
+
+## Eyes Narrow Shut (v4.6)
+
+A night room where the eyes cannot close, only narrow: holding the eye leaves a slit of the room in sight, and you can look round through it. Seven hooded paper figures stand in a ring. Three carry a piece of the key, and the glint in the hood shows only to narrowed eyes. Each narrowing, a carrier that is not in the slit passes its piece one place round. Touch an empty sleeve three times and the circle closes. The way out is a door only narrowed eyes can see. `room.squint` keeps the picture drawn and the look controls live while the lids are down.
 
 ## The House's voice
 

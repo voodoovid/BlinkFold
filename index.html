@@ -95,6 +95,9 @@ body.shut #said,body.veil #said{opacity:0}
 body.shut .lid{transform:none;transition:transform .16s cubic-bezier(.5,0,.9,.5)}
 #dark{position:fixed;inset:0;background:var(--lid);z-index:21;pointer-events:none;opacity:0;transition:opacity .1s;display:flex;align-items:flex-end;justify-content:center;padding:0 24px 30vh}
 body.shut #dark{opacity:1;transition:opacity .1s .13s}
+/* Eyes Narrow Shut: the lids stop short and leave a slit */
+body.narrow.shut #lidT{transform:translateY(-21vh)} body.narrow.shut #lidB{transform:translateY(21vh)}
+body.narrow.shut #dark,body.calm.narrow.shut #dark{background:none;padding-bottom:15vh}
 #sub{max-width:30em;margin:0;text-align:center;font-style:italic;font-size:19px;line-height:1.4;color:rgba(230,220,195,.5);text-wrap:balance;opacity:0;transition:opacity .5s}
 #sub.on{opacity:1}
 #tip{position:fixed;left:24px;right:24px;top:calc(20vh + var(--sat));z-index:22;margin:0;text-align:center;font-family:var(--typed);font-size:16px;line-height:1.45;color:rgba(230,220,195,.72);text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
@@ -249,7 +252,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
       <button id="gentleT" class="moodb" aria-pressed="false">Gentle<small id="gentleTS">off: a few real frights</small></button>
     </div>
     <button id="begin" class="go">Begin the day shift</button>
-    <p class="fine"><b>Headphones on, sound up.</b> On iPhone, flip the silent switch off and hold the phone upright. Fifty-four rooms so far, seven house rules, and paper moths behind the spare doors. Over an hour. <span id="ver"></span></p>
+    <p class="fine"><b>Headphones on, sound up.</b> On iPhone, flip the silent switch off and hold the phone upright. Fifty-five rooms so far, seven house rules, and paper moths behind the spare doors. Over an hour. <span id="ver"></span></p>
   </div>
 </section>
 
@@ -330,7 +333,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
     <h2>Signed, and filed.</h2>
     <p class="sub">End of the house so far &middot; <span id="endVer"></span></p>
     <div class="stats"><div><b id="stBlinks">0</b><span>Blinks</span></div><div><b id="stTime">0:00</b><span>On shift</span></div><div><b id="stCaught">0</b><span id="stCaughtL">Too close</span></div></div>
-    <p>Fifty-four rooms, for now. The House is still building, and it has kept a note of the bargain you struck.</p>
+    <p>Fifty-five rooms, for now. The House is still building, and it has kept a note of the bargain you struck.</p>
     <p id="purr" class="sub"></p>
     <button id="again" class="go">Walk it again</button>
   </div>
