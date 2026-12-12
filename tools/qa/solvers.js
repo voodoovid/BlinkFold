@@ -253,6 +253,11 @@ window.SOLVE = (() => {
       if (R().debug().want.join('') !== '01010') return 'holes not folded: ' + JSON.stringify(R().debug());
       await Q.sleep(1600); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
+    async flat() {
+      const fold = async (i, want) => { Q.goto({ x: [0, -1.4][i], z: [1.2, -3.2][i] }); await Q.frames(3); if (!await Q.use('creasem' + i, { stay: true })) return 'could not crease the figure ' + i; await Q.sleep(150); await Q.blink(); await Q.sleep(700); return R().debug().flat === want ? null : 'flat is ' + R().debug().flat + ' after figure ' + i; };
+      let f = await fold(0, true); if (f) return f; f = await fold(1, false); if (f) return f; await Q.use('key'); if (!G.hasKey) return 'no key';
+      f = await fold(1, true); if (f) return f; f = await fold(0, false); if (f) return f; await Q.use('door');
+    },
     async torn() {
       const plan = [[1, 3], [1, 3], [3, 4], [1, 3]];
       for (const pr of plan) {
