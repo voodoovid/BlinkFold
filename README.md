@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty rooms, seven house rules. Current version: v6.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.2 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -309,6 +309,12 @@ Each of the twelve keepsakes is now a drawn cut-out (`keepsake(k)` in `art.js`, 
 ## Room name cards (v6.1)
 
 Each room's name unfolds on a small paper card for about two and a half seconds when the eyes first open in it (`nameCard(ix)`). The names in `ROOM_NAMES` (also used by the pause menu and the room chooser) are plain in the first two chapters, a little off in the third and puns in the fourth. Thomas's own names (Blink Floyd, Eyes Narrow Shut, The House Solves You) are kept.
+
+## Catatonic, and wallpaper that gets stranger (v6.2)
+
+Catatonic (day, last chapter, after Pack It In): a room of paper cats that keep perfectly still, and one real cat that moves to a new place each time the eyes are shut. Pet the one that moved, three blinks running, and it gives up the key. A wrong cat falls over and the count starts again; each right answer unfolds two more paper cats (up to fifteen).
+
+The wallpaper is untouched for the first quarter of the house. After that `weird()` (0 to 3 by room index) is passed to `Art.setSkin`: a few eyes open in the second quarter, more in the third and they look sideways, and in the last quarter many lash motifs are redrawn as small seated cats. Open eyes are left out in Gentle; the cats are not.
 
 ## The House's voice
 

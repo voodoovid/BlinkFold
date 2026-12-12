@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.1';   // shown in the game; bump on every release
+  const VERSION = 'v6.2';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -12,13 +12,15 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
   const fright = () => phase() !== 'day' && !gentle();                    // stings, creeping, wrong details
   const torn = () => phase() === 'night' || (phase() === 'dawn' && !gentle()); // the tall figure is the Tenant, not the Lodger
+  const weird = () => Math.min(3, Math.floor(G.ix / 15));   // the wallpaper gets stranger a quarter of the house at a time
   const lookKey = () => phase() + (phase() === 'dawn' && gentle() ? '-gentle' : '');
+  const lookKey2 = () => lookKey() + ':' + weird() + (gentle() ? 'g' : '');   // what the textures were drawn for
   const src = { key: false, btn: false, palm: false, face: false };
   const B = { phase: 'open', t: 0, shutT: 0, target: null, stepped: false, spoke: false, creepAt: 7, forced: 0, onDark: null, line: null, caught: false, lineId: null, lineT: 0, heard: null };
   const keys = {}, RAD = Math.PI / 180;
@@ -274,9 +276,9 @@
   // put the chosen skin on everything that is drawn or lit. The room itself is rebuilt by whoever calls this.
   let curLook = null;
   function applySkin() {
-    const k = light() ? 'calm' : 'eerie', S = sk(); curLook = lookKey();
+    const k = light() ? 'calm' : 'eerie', S = sk(); curLook = lookKey2();
     if (Tex) { Object.keys(Tex).forEach(n => Tex[n].dispose()); Object.keys(artCache).forEach(n => artCache[n].tex.dispose()); }
-    A.setSkin(k, { fig: torn() ? 'torn' : 'lodger', wrong: phase() === 'night' || fright() ? 'holes' : 'asleep', open: phase() === 'dawn' && fright() }); Tex = mkTex(); artCache = {};
+    A.setSkin(k, { fig: torn() ? 'torn' : 'lodger', wrong: phase() === 'night' || fright() ? 'holes' : 'asleep', open: phase() === 'dawn' && fright(), weird: weird(), eyes: !gentle() }); Tex = mkTex(); artCache = {};
     renderer.setClearColor(S.clear); scene.fog.color.set(S.clear).convertSRGBToLinear();
     dustSkin(); document.body.dataset.phase = phase();
     document.body.classList.toggle('calm', k === 'calm'); $('themeColor').setAttribute('content', S.theme);
@@ -2690,6 +2692,43 @@
     lay0();
     return R;
   }
+  // Room: Catatonic (day). Thomas's room: cats everywhere, all of them paper and perfectly still, except one. Only the real cat moves, and only
+  // while your eyes are shut. Pet the one that moved, three blinks running, and it gives up the key it was sitting on. Each right answer adds paper cats.
+  function roomCatatonic() {
+    const R = newRoom('catatonic'), g = R.group, W = walls(g, -4, 4, -4, 4.2), CAT = art('cat'); R.noCreep = true;
+    shell(g, -4, 4, -4, 4.2, Tex.wall6);
+    W.w(art('windowMoon'), -1.4, .95); W.w(art('picture', 3), 1.8, 1.6); W.e(art('windowMoon'), 1.2, .95); W.e(art('picture', 5), -1.8, 1.6); W.n(art('sconce'), -2.6, 1.9); W.n(art('sconce'), 2.6, 1.9); W.s(art('sofa'), -1.6, 0); W.s(art('picture', 1), 2.0, 1.5);
+    pendant(g, 0, 0); lay(g, art('rug'), 0, .009, -.4, 0); deco(g, art('plant'), 3.5, 0, 3.6, -.5); deco(g, art('armchair'), -3.2, 0, 2.4, .6, true);
+    lights(g, { spot: [0, 2.95, 2.4, 0, 0, -1.2, 1.2, 1.2], points: [[0, 2.2, 0, 0xf1b765, .9, 9]], amb: .62 });
+    R.walk = [{ x0: -3.6, x1: 3.6, z0: -3.2, z1: 3.6 }]; R.start = { x: 0, z: 3.3, yaw: 0 }; R.fog = [12, 34];
+    const SPOTS = [[-3.2, -3.4], [-2.1, -3.0], [-1.0, -3.5], [.2, -3.1], [1.3, -3.5], [2.4, -3.0], [3.3, -3.4], [-3.3, -1.6], [-1.9, -1.4], [-.5, -1.8], [.9, -1.3], [2.2, -1.7], [3.3, -1.2], [-2.8, .2], [-1.2, .4], [1.4, .3], [2.9, .5]];
+    const cats = [], used = () => cats.filter(c => c.on).map(c => c.s), free = () => SPOTS.map((p, i) => i).filter(i => used().indexOf(i) < 0), pick = a => a[Math.random() * a.length | 0];
+    let real = -1, moved = -1, right = 0;
+    const put = (c, s) => { c.s = s; c.t.x = SPOTS[s][0]; c.t.z = SPOTS[s][1]; c.t.node.position.set(c.t.x, 0, c.t.z); c.m.scale.x = (s * 7 + c.i) % 2 ? -1 : 1; };
+    const add = () => { const c = cats.find(c => !c.on), f = free(); if (!c || !f.length) return; c.on = true; c.t.gone = false; c.t.node.visible = true; c.m.rotation.x = 0; put(c, pick(f)); };
+    for (let i = 0; i < 15; i++) { const n = new T.Group(), m = cutMesh(CAT); n.add(m); const c = { i, m, on: false, s: -1 };
+      c.t = thing(R, { id: 'puss' + i, name: 'a cat', node: n, x: 0, z: 9, solid: false, fixed: true, lookable: false, reach: 2.0, far: 'A cat, sitting perfectly still.',
+        use() { if (G.hasKey) { caption('It lets you. It has nothing left to hide.', 3200); return; }
+          if (i !== moved) { m.rotation.x = -1.45; right = 0; R.wrongN = (R.wrongN || 0) + 1; Snd.flick(0); caption(moved < 0 ? 'Paper. It falls over. None of them has moved yet: shut your eyes first.' : 'Paper. It falls over. That one did not move. Start again: three in a row.', 4400); return; }
+          moved = -1; right++; G.cats = G.cats || {}; G.cats.n = (G.cats.n || 0) + 1; Snd.tick(); buzz([12, 40, 12, 40, 12]);
+          if (right >= 3) { G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); caption('Warm. It purrs, stands up and stretches. It was sitting on the key.', 4600); save(); return; }
+          add(); add(); caption('Warm. That is the real one. ' + right + ' of 3. More paper cats unfold around the room.', 4400); } });
+      c.t.gone = true; n.visible = false; cats.push(c); }
+    for (let i = 0; i < 8; i++) add(); real = 3;
+    thing(R, { id: 'door', node: standing(art('door', 84), 0), x: 0, z: -3.75, r: .4, reach: 1.9, solid: false, lookable: false,
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. One of these cats is sitting on the key.', 4000); return; } Snd.creak(); nextRoom(); } });
+    R.onStep = () => { cats.forEach(c => { c.m.rotation.x = 0; }); if (G.hasKey) return; const f = free(); if (!f.length) return; put(cats[real], pick(f)); moved = real; R.movesN = (R.movesN || 0) + 1; };
+    R.debug = () => ({ real, moved, right, n: cats.filter(c => c.on).length, spot: cats[real].s });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'I made you some cats. I could not stop. They are paper and they keep perfectly still. One of them is not paper. It only moves when nobody is looking. It is sitting on your key.'];
+      if (G.hasKey && !s.k) return ['k', 'It gave you the key. It has never given me anything.'];
+      if (R.wrongN >= 2 && !s.h) return ['h', 'Look at where they all are. Rest your eyes. Look again. One of them is somewhere else. Pet that one before you blink again.'];
+      if (right && !s.p) return ['p', 'More cats. I am sorry. I am not sorry.'];
+      return null;
+    };
+    return R;
+  }
   // Room: Blink Floyd (night). Thomas's room: a paper pig on a string, a brick wall the House is still building, a prism and its rainbow, a bed
   // adrift near the ceiling. Each blink the gap in the wall gains a course and the pig drifts up a notch, except where the rainbow falls: there
   // a course comes off, or the pig comes down. Five courses seal the gap and everything starts again. Gap twice, pig three times, key, gap twice.
@@ -3229,7 +3268,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -3256,7 +3295,7 @@
     nameCard(ix);
     if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
     G.ix = ix; G.hasKey = false; document.body.classList.remove('narrow'); $('inv').classList.remove('on'); if ($('dry')) $('dry').style.display = 'none';
-    if (lookKey() !== curLook) applySkin();
+    if (lookKey2() !== curLook) applySkin();
     room = ROOMS[ix](); scene.add(room.group); Rec.keep(['common', ROOMS[ix].name].concat(ROOMS[ix + 1] ? [ROOMS[ix + 1].name] : []));
     G.x = room.start.x; G.z = room.start.z; G.yaw = room.start.yaw; G.pitch = 0; G.walk = G.pending = G.last = G.gaze = G.swA = G.swB = G.seat = null;
     scene.fog.near = room.fog[0]; scene.fog.far = room.fog[1];
@@ -3395,6 +3434,7 @@
     'Keep them shut. Something for a steady hand next. Hold the telephone as if it were full.',
     'Keep them shut. A long room next. I ran out of floor, so I used a strip of myself. It folds.',
     'Keep them shut. The packing room next. You may stay on the gallery and give orders.',
+    'Keep them shut. Do you like the cat? Good. I made more.',
     'Keep them shut. Now the clock shop. None of them agree, and all of them are mine.',
     'Keep them shut. The library. Somebody has put my ledgers back in the wrong order. It may have been me.',
     'Keep them shut. You have been at it all day. It has got dark. Down to the boiler. Mind your hands. It is hot, and it has company.',
@@ -3718,7 +3758,7 @@
   // Gentle: no stings, nothing creeps up while your eyes are shut, and at dawn the Lodger is itself again. Same rooms, same rule.
   function setGentle(v, inPlay) {
     G.opts.gentle = !!v; save(); syncGentle(); Snd.setSkin();
-    if (lookKey() === curLook) return;
+    if (lookKey2() === curLook) return;
     if (!inPlay) { applySkin(); loadRoom(G.ix); return; }
     overlay('menu', false); G.mode = 'moving'; forceDark(2.6, () => { applySkin(); loadRoom(G.ix); });
   }
@@ -3761,6 +3801,7 @@
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each blink the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes shut on their own every six seconds. On every blink the Tenant comes half the distance to you.',
+    catatonic: 'Find the real cat and pet it three times running. Every cat is paper and keeps still, except one, which moves to a new place each time your eyes are shut. Look, blink, and pet the one that is somewhere new before you blink again.',
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
     pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
@@ -3775,7 +3816,7 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);

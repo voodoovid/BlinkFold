@@ -280,6 +280,11 @@ window.SOLVE = (() => {
       for (const k of [2, 1, 0]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); }
       const d = R().debug(); if (d.pos.join() !== '0,0,0') return 'pieces at ' + d.pos; for (let i = 0; i < 3; i++) await Q.use('bit' + i); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
+    // Catatonic: blink, then pet whichever cat the room says moved, three times
+    async catatonic() {
+      for (let i = 0; i < 3; i++) { await Q.blink(); await Q.sleep(300); await Q.use('puss' + R().debug().moved); }
+      if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
     // Blink Floyd: rainbow on the gap for two blinks, on the pig for three, take the key, on the gap for two more, then through
     async floyd() {
       const aim = async k => { while (R().aim !== k) { await Q.use('prism', { stay: true }); await Q.sleep(150); } };
