@@ -177,8 +177,8 @@ window.SOLVE = (() => {
       await Q.sleep(800); if (!R().open) return 'not open ' + JSON.stringify(R().debug()); note('distances at open ' + R().debug().d); await Q.use('door');
     },
     async tide() {
-      Q.goto({ x: 0, z: 1.6 }); await Q.blink(20, () => R().debug() === 0); const t0 = performance.now();
-      if (!await Q.walk({ x: 0, z: -4.4 })) return 'did not cross, level ' + R().debug() + ' at z ' + G.z.toFixed(1); note('crossed in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s, wet ' + (R().wet || 0));
+      let ok = false, t0 = 0; for (let i = 0; i < 3 && !ok; i++) { Q.goto({ x: 0, z: 1.6 }); await Q.blink(20, () => R().debug() === 0); t0 = performance.now(); ok = await Q.walk({ x: 0, z: -4.4 }); if (!ok) { note('try ' + (i + 1) + ' missed, level ' + R().debug()); Q.log.splice(Q.log.findIndex(l => /^WALK blocked/.test(l)), 1); await Q.sleep(500); } }
+      if (!ok) return 'did not cross in three tries, level ' + R().debug() + ' at z ' + G.z.toFixed(1); note('crossed in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s, wet ' + (R().wet || 0));
       await Q.use('door');
     },
     async wax() {
@@ -263,6 +263,20 @@ window.SOLVE = (() => {
     async solve() {
       for (const d of 'RRUURUUR') { G.yaw = d === 'R' ? -Math.PI / 2 : 0; G.pitch = 0; await Q.frames(3); await Q.blink(); }
       if (R().debug().join() !== '4,4') return 'ended on square ' + R().debug(); await Q.use('door', { stay: true });
+    }
+    ,
+    // Eyes Narrow Shut: narrow once at the door to see it; then for each piece aim at a carrier, narrow, let go still aiming, and take it
+    async narrow() {
+      const door = th('door'); Q.goto({ x: 1.6, z: -2.4 }); Q.face({ x: door.x, y: 1.25, z: door.z }); await Q.frames(3); await Q.blink(2.5);
+      if (!R().debug().seen) return 'door not seen through narrowed eyes';
+      for (let i = 0; i < 3; i++) { const c = R().debug().carry[0], t = th('hood' + c); Q.goto({ x: t.x, z: t.z }, 1.0); Q.face({ x: t.x, y: 1.25, z: t.z }); await Q.frames(3); await Q.blink(2); await Q.sleep(300);
+        if (R().debug().carry.indexOf(c) < 0) return 'carrier ' + c + ' passed its piece on while watched: ' + R().debug().carry; await Q.use('hood' + c, { stay: true }); await Q.sleep(400); if (G.mode !== 'play') return 'caught'; if (R().debug().got !== i + 1) return 'piece ' + (i + 1) + ' not taken ' + JSON.stringify(R().debug()); }
+      if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
+    // The Folded Map: east drops the Tenant down the hole, then north and west bring the key in
+    async map() {
+      for (const k of ['E', 'N', 'W']) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k + ' ' + JSON.stringify(R().debug()); }
+      const d = R().debug(); if (String(d.key) !== '1,1') return 'key at ' + d.key; await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     }
   };
 })();
