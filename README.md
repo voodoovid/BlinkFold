@@ -344,15 +344,18 @@ Blink and fold now work as a pair: **you crease, the House folds.** A dashed lin
 - The first three rooms with a line in them give a caption about it after ten seconds if nothing has been creased.
 - `FX` (the fold animations) is not touched. Not tested on a real iPhone: how the swipe feels against look-about and hold-to-walk is the thing to check.
 
-## Folding everywhere (v7.0)
+## Folding everywhere (v7.0, reworked in v7.3)
 
-The House now works in creases (`FX` in `game.js`; it only draws, no rule reads it).
+The House works in creases (`FX` in `game.js`; it only draws, no rule reads it). v7.0 laid cards flat on the floor, which from eye height showed only an edge; v7.3 folds them upright and makes each fold a staged moment of about three seconds.
 
-- Anything the House moved, brought or took while the eyes were shut: the card creases across its middle, folds flat where it stood (`ghost`), pops up where it now stands (`rise`), and the crease wobbles and settles. At most eight cards a blink, nearest first; a faint crease is left on the floor for three seconds.
-- The Tenant (night and dawn, Gentle off) arrives bent forward at the waist and straightens (`bow`). With Gentle on it pops up like anything else.
-- A new room stands its cards up in turn, nearest first (`enter`); leaving through the door folds them down, farthest first, and the room closes in on the doorway (`leave`, and the squeeze in `nextRoom`).
+- A folding card is drawn as one sheet (`sheet`: four upright pleats and a crease across the middle, 32 vertices moved each frame, one draw call), shaded pleat by pleat so the creases show from any side. The real card stays in place with its material hidden, so it can still be looked at and touched.
+- Something the House moved, brought or took: the old card pleats shut, stands a beat as a strip and slips into the floor (`down`); then the strip comes up where the card now stands, holds, springs open, sways and settles, and the creases fade last (`up`). At most eight cards a blink, nearest first, one after another.
+- The Tenant (night and dawn, Gentle off) comes up folded, opens bent forward at the waist and takes two seconds to straighten (`bow`).
+- A new room brings its twelve nearest cards up the same way, nearest first (`enter`). Leaving through the door, the room closes in on the doorway (the squeeze in `nextRoom`).
+- Sounds, one per stage and panned to the card: `fold`, `foldAway`, `foldUp`, `foldOpen` in `sound.js` (levels set by ear of nobody yet).
 - Off under Reduce Motion. The Passage is left out of the blink folds (they would point at the change).
-- A card that is popping up is drawn as two half cards for about 1.6 s; they take looks and taps for the thing. `__shuteye.FX.rate` slows the folds for filming.
+- `__shuteye.FX.rate` slows the folds for filming. Timings are in `pose`, `LEN` and `CUE`.
+
 ## Pause screen (v6.9)
 
 The version number now sits beside the "Paused" heading, and the build and screen lines at the bottom of the pause screen are larger and darker (15 and 14 px, up from 12 and 10.5) so they can be read on an iPhone.
