@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty rooms, seven house rules. Current version: v6.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty rooms, seven house rules. Current version: v6.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -305,6 +305,10 @@ Thomas's room (night, last chapter, after the Boiler Room): a paper pig on a str
 ## Keepsakes as paper prizes, and a gallery (v6.0)
 
 Each of the twelve keepsakes is now a drawn cut-out (`keepsake(k)` in `art.js`, in the order of `KEEPS` in `game.js`). Finding one stands it up on a small card that unfolds like a pop-up book (`prize(k)`; tap it or wait and it goes). The pause menu has a Keepsakes row that opens a gallery of all twelve: found ones drawn and named, the rest as silhouettes. Keepsakes are found in order, so an older save shows its first N; once all twelve are found, drawers stop giving them.
+
+## Room name cards (v6.1)
+
+Each room's name unfolds on a small paper card for about two and a half seconds when the eyes first open in it (`nameCard(ix)`). The names in `ROOM_NAMES` (also used by the pause menu and the room chooser) are plain in the first two chapters, a little off in the third and puns in the fourth. Thomas's own names (Blink Floyd, Eyes Narrow Shut, The House Solves You) are kept.
 
 ## The House's voice
 

@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.0';   // shown in the game; bump on every release
+  const VERSION = 'v6.1';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -3242,7 +3242,18 @@
     });
     mats.forEach(m => { if (m.map && !keep.has(m.map)) m.map.dispose(); m.dispose(); });
   }
+  // v6.1: each room's name unfolds on a paper card when the eyes first open in it
+  function nameCard(ix) {
+    let c = $('namecard'); if (!c) { c = document.createElement('div'); c.id = 'namecard'; c.style.cssText = 'position:fixed;left:0;right:0;top:27%;z-index:8;display:none;justify-content:center;perspective:600px;pointer-events:none';
+      c.innerHTML = '<div style="background:#efe6cf;color:#1d1712;padding:12px 22px 13px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:center;max-width:78%;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .35s;font-family:inherit"><div style="font-size:10.5px;letter-spacing:.24em;opacity:.6"></div><div style="font-size:21px;line-height:1.2;margin-top:3px"></div></div>'; document.body.appendChild(c); }
+    const d = c.firstChild; clearInterval(nameCard.w); clearTimeout(nameCard.t); c.style.display = 'none'; let tries = 0;
+    nameCard.w = setInterval(() => { if (++tries > 300 || G.ix !== ix) { clearInterval(nameCard.w); return; } if (!(G.mode === 'play' && B.phase === 'open')) return; clearInterval(nameCard.w);
+      d.children[0].textContent = 'ROOM ' + (ix + 1); d.children[1].textContent = ROOM_NAMES[ix] || ''; d.style.transform = 'rotateX(-88deg)'; d.style.opacity = '0'; c.style.display = 'flex';
+      requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = 'rotateX(0)'; d.style.opacity = '1'; }));
+      nameCard.t = setTimeout(() => { d.style.transform = 'rotateX(-88deg)'; d.style.opacity = '0'; setTimeout(() => { c.style.display = 'none'; }, 400); }, 2600); }, 200);
+  }
   function loadRoom(ix) {
+    nameCard(ix);
     if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
     G.ix = ix; G.hasKey = false; document.body.classList.remove('narrow'); $('inv').classList.remove('on'); if ($('dry')) $('dry').style.display = 'none';
     if (lookKey() !== curLook) applySkin();
@@ -3764,7 +3775,7 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory', 'The Pleat', 'Pantry', 'Turning Room', 'Music Room', 'Waxed Floor', 'Folding Table', 'Safe Room', 'Small Door', 'Portrait Room', 'Twelve Doors', 'Footprints', 'Shut Like a Book', 'Lift', 'Paper Stairs', 'Tall and Small', 'Flooded Cellar', 'Looking-Glass Room', 'Gate Room', 'Lamp Room', 'Sloping Shelf', 'The Concertina', 'Packing Room', 'Clock Shop', 'Library', 'Boiler Room', 'Blink Floyd', 'The Long Stare', 'The Fold-In', 'Place Settings', 'Long Gallery', 'Eyes Narrow Shut', 'The Folded Map', 'Bridge', 'Sun Room', 'The Paper Path', 'Yesterday\'s Guest', 'The House Solves You', 'Ledger Room'];
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
