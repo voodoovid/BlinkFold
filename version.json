@@ -1,11 +1,11 @@
 {
-  "version": "de2d9f0d6b19",
-  "built": "2026-12-12T07:06:40Z",
+  "version": "d30cc8181ed1",
+  "built": "2026-12-12T07:12:58Z",
   "files": {
     "index.html": "a3db955d125fc1a42d5f401de952daf63b6f2ad09ff4a0a69fc5f3b0fc43bf06",
     "update.js": "3673559998659e70946b2a03e44fbbdca6fa0c3b64068939e5b98f3a9c2e538a",
     "sw.js": "c0c859020f7adb25ac0a34d84ce8f73341ae3c4c4d15b07087f5649b1262bfc6",
-    "game.js": "504af982dce43c1dbe940f8eea2570e2026fdccee2b5df9e5b74eae2299fada9",
+    "game.js": "d9d509d6422bd9f42f07c395d7fdb7039ff02c579fedf661e71d65a868a3404a",
     "sound.js": "2c4c6d6ea61ca680c625e18962fdc42ca879ea721ac2ad49baa4f953a7ec68b9",
     "art.js": "cd5ef7a31329ca0375bd30787832caa9decb3b646947a6daf0bfa4bbf6a3679a",
     "three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2",

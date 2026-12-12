@@ -332,6 +332,10 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
 
+## The Passage, fairer (v6.5)
+
+Thomas only noticed changes that turned out not to count. The restless portraits no longer run in this room (they changed on blinks, which the puzzle never does). The subtle changes are replaced with big ones in plain view: the portrait turns its back, the clock or the stool crosses the passage, the chair stands in the middle of the floor, the far carpet lies crossways, the boots are ahead of you and not behind. A missed change is named afterwards, and the Aim says changes only happen between doors.
+
 ## The House's voice
 
 The House speaks with the phone's own speech voice by default (a British male voice such as Daniel where the phone has one), slowed and, at night, pitched down. The pause menu row "House voice" switches to **Natural**, a clearer pre-recorded neural voice (Piper, the VCTK British set, speaker p254, a deep southern English man; no added roughness, a little room echo, made loud). Its recordings live in `voice/` (one file per room, named by hash, indexed by `voice/lines.js`) and are downloaded only when Natural is chosen; `sw.js` saves each one the first time it is fetched so it plays offline afterwards. A line with no recording, or one that cannot play, is spoken by the phone's voice. Run `node tools/voice.js` after changing any spoken line (needs ffmpeg with libmp3lame, `pip install piper-tts`, and the model files in `tools/models/`; the tool's header says where to get them; `GRAVEL=1|2` adds roughness, which Thomas rejected). A flite voice (v1.8) and the rough version of this one (v1.9 draft) were tried and rejected. Because a page cannot make the phone's speech louder, music and effects are mixed well under the voice instead (`MIX` and `DUCK` in `game.js`).

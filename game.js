@@ -1147,28 +1147,30 @@
     flat(g, 2.8, 11, 0, 0, 0, rep(Tex.floor, 1.4, 5.5)); flat(g, 2.8, 11, 0, 3, 0, rep(Tex.ceil, 2.8, 11), true);
     addWall(g, -1.4, 5.5, -1.4, -5.5, tex); addWall(g, 1.4, -5.5, 1.4, 5.5, tex); addWall(g, 1.4, 5.5, -1.4, 5.5, tex); addWall(g, -1.4, -5.5, 1.4, -5.5, tex);
     const w = (a, z, y) => deco(g, a, -1.37, y, z, H2), e = (a, z, y) => deco(g, a, 1.37, y, z, -H2);
-    w(art('portrait', an === 0 ? 1 - pw : pw), 3.6, 1.55); const p1 = e(art('picture', 1), 3.0, 1.55); if (an === 1) { p1.rotation.z = Math.PI; p1.position.y += p1.userData.h; }
-    e(art('clock', an === 2 ? 7 : 3), 1.2, 1.9); if (an !== 3) deco(g, art('chair'), -1.0, 0, 1.6, .9, true);
+    w(an === 0 ? art('sitter', 3) : art('portrait', pw), 2.7, 1.55); const p1 = e(art('picture', 1), 3.0, 1.55); if (an === 1) { p1.rotation.z = Math.PI; p1.position.y += p1.userData.h; }
+    (an === 2 ? w : e)(art('clock', 3), 1.2, 1.9); if (an !== 3) deco(g, art('chair'), an === 5 ? .15 : -1.0, 0, an === 5 ? -.9 : 1.6, an === 5 ? 0 : .9, true);
     if (an === 4) deco(g, art('tenant'), .95, 0, -5.1, -.3, true);
     if (an !== 6) w(art('windowMoon'), -.4, .95); deco(g, art('plant'), an === 7 ? 1.05 : -1.05, 0, -2.4, .4);
-    if (an !== 8) lay(g, art('runner'), 0, .01, 1.2, 0); lay(g, art('runner'), 0, .011, -2.2, 0);
+    if (an !== 8) lay(g, art('runner'), 0, .01, 1.2, 0); lay(g, art('runner'), 0, .011, -2.2, an === 13 ? H2 : 0);
     [3.0, 0, -3.0].forEach((z, i) => { if (an === 9 && i === 1) return; pendant(g, 0, z); });
     if (an === 10) e(art('door', 0), -1.4, 0); an === 11 ? w(art('portrait', pw), -3.4, 1.55) : w(art('mirror'), -3.4, 1.3);
-    e(art('picture', an === 13 ? 2 : 4), -3.2, 1.6); w(art('sconce'), 1.4, 1.7); glow(g, -1.25, 2.0, 1.4, 1.0); deco(g, art('umbrellas'), 1.05, 0, 4.9, -2.8, true); deco(g, art('stool'), 1.0, 0, -.6, -.3, true); if (an !== 12) deco(g, art('vase'), 1.0, .52, -.6, -.3, true);
-    if (an === 14) deco(g, art('cat'), -.9, 0, -4.2, .6, true); if (an === 15) deco(g, art('boots'), -1.0, 0, 4.6, .5, true); if (an === 16) e(art('picture', 1), .2, 1.55); if (an === 17) deco(g, art('trunk'), -1.0, 0, -3.7, 1.2, true);   // was a cobweb, which does not show on a daylit wall
+    e(art('picture', 4), -3.2, 1.6); w(art('sconce'), 1.4, 1.7); glow(g, -1.25, 2.0, 1.4, 1.0); deco(g, art('umbrellas'), 1.05, 0, 4.9, -2.8, true); deco(g, art('stool'), an === 12 ? -1.0 : 1.0, 0, -.6, -.3, true); deco(g, art('vase'), an === 12 ? -1.0 : 1.0, .52, -.6, -.3, true);
+    if (an === 14) deco(g, art('cat'), -.9, 0, -4.2, .6, true); if (an === 15) deco(g, art('boots'), .55, 0, .4, .5, true); if (an === 16) e(art('picture', 1), .2, 1.55); if (an === 17) deco(g, art('trunk'), -1.0, 0, -3.7, 1.2, true);   // was a cobweb, which does not show on a daylit wall
     lights(g, { spot: [0, 2.95, 2.0, 0, 0, -1.5, 1.1, 1.0], points: [[-1.1, 1.9, 1.4, 0xf1b765, .8, 7], [0, 2.2, -3.2, 0xf1b765, .6, 6]], amb: .5 });
     R.walk = [{ x0: -1.1, x1: 1.1, z0: -5.0, z1: 5.0 }]; R.start = { x: 0, z: 4.2, yaw: 0 }; R.fog = [7, 24];
     const SAY_OK = ['One. Do keep up.', 'Two. You have an eye for this. I shall have to try harder.', 'Three. One more. I would not get comfortable.'];
+    // v6.5: every change is big and in plain view from where you come in, and a missed one is named afterwards
+    const WHAT = ['The portrait had turned its back.', 'The first picture was hanging upside down.', 'The clock had crossed to the other wall.', 'The chair was gone.', 'Somebody was standing by the far door.', 'The chair was out in the middle of the floor.', 'The window was gone.', 'The plant had crossed the passage.', 'The near carpet was gone.', 'The middle lamp was gone.', 'There was a door in the wall that was never there.', 'The mirror had become a portrait.', 'The stool and its vase had crossed the passage.', 'The far carpet was lying crossways.', 'There was a cat.', 'There was a pair of boots on the floor.', 'There was one picture too many.', 'There was a trunk by the far door.'];
     function pass(on) {
       const right = (an < 0) === on; if (right) L.n++; else L.n = 0;
       if (L.n >= 4) { Snd.creak(); nextRoom(); return; }
       let next = -1; if (L.n > 0 || !right) { if (L.used.length >= LOOP_N) L.used = []; if (Math.random() < (right && an < 0 ? .75 : .55)) { do next = Math.random() * LOOP_N | 0; while (L.used.indexOf(next) >= 0 || (next === 4 && gentle())); L.used.push(next); } }
       L.an = next; Snd.creak(); const keep = G.loop; G.mode = 'moving'; hint('');
-      forceDark(5.5, () => { loadRoom(G.ix); G.loop = keep; }, right ? SAY_OK[L.n - 1] : an < 0 ? 'No. Nothing had changed. You imagined it. From the beginning.' : 'No. Something had changed, and you walked straight past it. From the beginning.');
+      forceDark(5.5, () => { loadRoom(G.ix); G.loop = keep; }, right ? SAY_OK[L.n - 1] : an < 0 ? 'No. Nothing had changed. You imagined it. From the beginning.' : 'No. ' + WHAT[an] + ' You walked straight past it. From the beginning.');
     }
     thing(R, { id: 'on', node: standing(art('door', L.n), 0), x: 0, z: -5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The far door. The number on it is how many you have got right.', use() { pass(true); } });
-    thing(R, { id: 'back', node: standing(art('door', an === 5 ? 9 : 0), Math.PI), x: 0, z: 5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door you came in by.', use() { pass(false); } });
-    R.onOpen = () => { if (!L.told) { L.told = true; hint('Same as before: the far door. Anything changed: the door behind you.', 9000); } };
+    thing(R, { id: 'back', node: standing(art('door', 0), Math.PI), x: 0, z: 5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door you came in by.', use() { pass(false); } });
+    R.onOpen = () => { if (!L.told) { L.told = true; hint('Same as before: the far door. Anything changed: the door behind you. Nothing changes while you blink in here, only between doors.', 11000); } };
     R.line = () => {
       const s = R.said;
       if (!L.a) { L.a = true; return ['a', 'The passage. Look at it well. If it is all as it was, go on through the far door. If anything has changed, go back the way you came. Four right, and I let you out.']; }
@@ -3326,7 +3328,7 @@
   // Mild poses anywhere; the freaky ones only at night or dawn with Gentle off. Rooms where a portrait is the puzzle are left alone.
   const MILD = [0, 1, 2, 3, 4], FREAK = [5, 6, 7, 8, 9, 10, 11];
   function portify(R) {
-    if (R.id === 'portraits' || R.id === 'twin') return;
+    if (R.id === 'portraits' || R.id === 'twin' || R.id === 'loop') return;   // in The Passage a portrait that changed on a blink read as the puzzle's own change
     const base = [art('portrait'), art('portrait', 0), art('portrait', 1)]; R.ports = [];
     R.group.traverse(m => { if (m.isMesh && base.indexOf(m.userData.a) >= 0 && !m.userData.thing) R.ports.push({ m, tex: m.material.map, k: -1 }); });
   }
@@ -3825,7 +3827,7 @@
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
-    turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
+    turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
