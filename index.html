@@ -43,6 +43,7 @@ body.shut #grade{display:none}
 body.calm #grain{opacity:.1}
 body.calm #title{background:linear-gradient(180deg,rgba(255,250,236,.42) 0%,rgba(255,250,236,.06) 30%,rgba(255,250,236,0) 46%,rgba(255,249,234,.8) 66%,rgba(255,249,234,.97) 100%)}
 body.calm #dark{background:radial-gradient(ellipse at 50% 40%,#6e2f19 0%,#35140c 70%)}
+body.calm{--capbg:rgba(255,249,234,.78)}
 body.calm #sub{color:rgba(255,226,192,.75)}
 body.calm .paper{box-shadow:0 18px 50px rgba(90,70,50,.3),4px 5px 0 rgba(90,70,50,.25)}
 body.calm .paper .go{box-shadow:3px 4px 0 rgba(217,138,106,.9)}
@@ -75,11 +76,11 @@ body.veil #view{filter:blur(5px) brightness(.5) saturate(.8)}
 body:not(.play) #reticle,body:not(.play) .hud{opacity:0;pointer-events:none}
 
 #caption{position:fixed;left:calc(16px + var(--sal));right:calc(16px + var(--sar));bottom:calc(132px + var(--sab));z-index:6;text-align:center;pointer-events:none;font-family:var(--typed);font-size:15px;letter-spacing:.02em;
-  color:var(--fg);text-shadow:var(--tsh);opacity:0;transition:opacity .35s}
+  color:var(--fg);text-shadow:var(--tsh);opacity:0;transition:opacity .35s;background:var(--capbg,rgba(14,11,9,.62));padding:7px 12px 5px;border-radius:4px;text-wrap:balance}
 #caption.on{opacity:1}
 #hint{position:fixed;left:calc(16px + var(--sal));right:calc(16px + var(--sar));top:calc(64px + var(--sat));z-index:6;text-align:center;pointer-events:none;font-style:italic;font-size:17px;line-height:1.35;color:var(--fg);
-  text-shadow:var(--tsh);opacity:0;transition:opacity .6s;text-wrap:balance}
-#hint.on{opacity:.9}
+  text-shadow:var(--tsh);opacity:0;transition:opacity .6s;text-wrap:balance;background:var(--capbg,rgba(14,11,9,.62));padding:8px 12px 6px;border-radius:4px}
+#hint.on{opacity:.97}
 #said{position:fixed;left:calc(18px + var(--sal));right:calc(18px + var(--sar));top:calc(58px + var(--sat));z-index:6;text-align:center;pointer-events:none;font-style:italic;font-size:18px;line-height:1.38;color:var(--fg);text-wrap:balance;opacity:0;transition:opacity .6s;padding:10px 14px;border-radius:10px;background:var(--chipbg);border:1px solid var(--chipbd)}
 #said.on{opacity:.96}
 body.shut #said,body.veil #said{opacity:0}
@@ -330,6 +331,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
     <p class="sub">End of the house so far &middot; <span id="endVer"></span></p>
     <div class="stats"><div><b id="stBlinks">0</b><span>Blinks</span></div><div><b id="stTime">0:00</b><span>On shift</span></div><div><b id="stCaught">0</b><span id="stCaughtL">Too close</span></div></div>
     <p>Fifty-four rooms, for now. The House is still building, and it has kept a note of the bargain you struck.</p>
+    <p id="purr" class="sub"></p>
     <button id="again" class="go">Walk it again</button>
   </div>
 </section>

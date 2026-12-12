@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v4.4.3';   // shown in the game; bump on every release
+  const VERSION = 'v4.5';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -25,7 +25,7 @@
   const P = { sx: 0, sy: 0, ax: 0, ay: 0 };   // which way the house is being tipped by a swipe or a key, for Pour
   let room = null;
 
-  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done })); } catch (e) { } }
+  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done, aims: G.aims, cats: G.cats })); } catch (e) { } }
   function load() { try { return JSON.parse(localStorage.getItem('shuteye.v1') || 'null'); } catch (e) { return null; } }
 
   // ------------------------------------------------------------------ how each phase is lit, and what the House says in it
@@ -1571,22 +1571,23 @@
   function roomTurn() {
     const R = newRoom('turn'), g = R.group, W = walls(g, -3.5, 3.5, -3.5, 3.5); R.noCreep = true;
     shell(g, -3.5, 3.5, -3.5, 3.5, Tex.wall4);
-    W.n(art('longClock', 3), 1.5, 0); W.n(art('picture', 0), -1.6, 1.6); W.e(art('bookshelf'), 1.6, 0); W.e(art('picture', 2), -1.6, 1.6); W.s(art('mirror'), 1.5, 1.3); W.s(art('coatHooks'), -1.6, 1.0); W.w(art('windowMoon'), 1.6, .95); W.w(art('dresser'), -1.6, 0);
+    const dg = new T.Group(); g.add(dg); const W2 = walls(dg, -3.5, 3.5, -3.5, 3.5);   // the furniture rides on its own ring: one wall on, every blink
+    W2.n(art('longClock', 3), 1.5, 0); W2.n(art('picture', 0), -1.6, 1.6); W2.e(art('bookshelf'), 1.6, 0); W2.e(art('picture', 2), -1.6, 1.6); W2.s(art('mirror'), 1.5, 1.3); W2.s(art('coatHooks'), -1.6, 1.0); W2.w(art('windowMoon'), 1.6, .95); W2.w(art('dresser'), -1.6, 0); R.rot = 0;
     [[-3.1, -3.1], [3.1, -3.1], [3.1, 3.1], [-3.1, 3.1]].forEach((p, i) => deco(g, art('plant', i % 2), p[0], 0, p[1], i));
     lay(g, art('rug'), 0, .008, 0, 0); pendant(g, 0, 0);
     lights(g, { spot: [.3, 2.95, .3, 0, 0, 0, 1.3, 1.1], points: [[0, 2.2, 0, 0xf1b765, .9, 7]], amb: .58 });
     R.walk = [{ x0: -3.0, x1: 3.0, z0: -3.0, z1: 3.0 }]; R.start = { x: 0, z: 1.2, yaw: 0 }; R.fog = [8, 26];
     const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], NAMES = ['the clock', 'the bookshelf', 'the mirror', 'the window'], ROT = [0, -H2, Math.PI, H2]; R.real = -1;
-    DIRS.forEach((d, i) => thing(R, { id: 'door' + i, node: standing(art('door', 20 + i), ROT[i]), x: d[0] * 3.42, z: d[1] * 3.42, r: .4, reach: 1.9, solid: false, lookable: false,
+    DIRS.forEach((d, i) => thing(R, { id: 'door' + i, node: standing(art('door', 20), ROT[i]), x: d[0] * 3.42, z: d[1] * 3.42, r: .4, reach: 1.9, solid: false, lookable: false,
       use() { if (R.real === i) { Snd.creak(); nextRoom(); return; } Snd.rattle(); R.wrongs = (R.wrongs || 0) + 1; caption(R.real < 0 ? 'It opens on wallpaper. No door was squarely behind you.' : 'It opens on wallpaper. Not this one. Not this time.', 4200); } }));
     R.onShut = () => { const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw); let best = -1, bd = -.8; DIRS.forEach((d, i) => { const dot = d[0] * fx + d[1] * fz; if (dot < bd) { bd = dot; best = i; } }); R.real = best; R.behind = best; };
-    R.onStep = () => { const k = 1 + (Math.random() * 3 | 0), a = k * H2, c = Math.cos(a), s = Math.sin(a), x = G.x, z = G.z; G.x = x * c + z * s; G.z = -x * s + z * c; G.yaw += a; R.spins = (R.spins || 0) + 1; Snd.slide(0, 3); };
+    R.onStep = () => { const k = 1 + (Math.random() * 3 | 0), a = k * H2, c = Math.cos(a), s = Math.sin(a), x = G.x, z = G.z; G.x = x * c + z * s; G.z = -x * s + z * c; G.yaw += a; R.spins = (R.spins || 0) + 1; R.rot = (R.rot + 1) % 4; dg.rotation.y = -R.rot * H2; Snd.slide(0, 3); };
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The turning room. Four doors. The way out is whichever one is squarely behind you when you shut your eyes. I do turn the room about in the dark. For the air.'];
+      if (!s.a) return ['a', 'The turning room. Four doors. The way out is whichever one is squarely behind you when you shut your eyes. I do turn you about in the dark. And I move the furniture one wall along, the way a clock goes. The doors stay put.'];
       if (R.wrongs && !s.w) return ['w', 'Wallpaper. You have lost track of your own back. It happens to everyone but me.'];
-      if (R.spins >= 2 && !s.b) return ['b', 'Each door keeps something beside it. The clock, the books, the mirror, the window. A door is known by the company it keeps.'];
-      if (R.n >= 5 && !s.h) return ['h', R.behind >= 0 ? 'That time, your back was to the door by ' + NAMES[R.behind] + '. Go and find it.' : 'Stand with your back square to a door. Then rest your eyes.'];
+      if (R.spins >= 2 && !s.b) return ['b', 'The clock, the books, the mirror, the window. Each has gone one wall on, clockwise. So the door you want is one wall back from the thing it stood by.'];
+      if (R.n >= 5 && !s.h) return ['h', R.behind >= 0 ? 'That time, your back was to the door that now stands by ' + NAMES[(R.behind - R.rot + 4) % 4] + '. Go and find it.' : 'Stand with your back square to a door. Then rest your eyes.'];
       return null;
     };
     return R;
@@ -1848,13 +1849,15 @@
         use() { t.dn = t.dn ? 0 : 1; pr.forEach(flip); R.pulls = (R.pulls || 0) + 1; Snd.latch(false); Snd.slide(0, 2); buzz(15); caption('Gates ' + NUM[pr[0]] + ' and ' + NUM[pr[1]] + ' move.', 2600); } }); return t;
     });
     thing(R, { id: 'door', node: standing(art('door', 29), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door is at the far end, behind three gates.', use() { Snd.creak(); nextRoom(); } });
-    R.onStep = t => { if (t && t.gate != null) { flip(t.gate); R.blinked = (R.blinked || 0) + 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); } };
+    R.msg = ''; R.onStep = t => { R.msg = ''; if (t && t.gate != null) { if (R.blinked) { R.caughtOut = (R.caughtOut || 0) + 1; R.msg = 'The House was watching the gates this time. Nothing moved. That trick works once.'; Snd.strain(0); return; } flip(t.gate); R.blinked = 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); R.msg = 'Gate ' + NUM[t.gate] + ' moved on its own while your eyes were shut. Just the once.'; } };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
     R.tick = () => { gates.forEach((t, i) => { const y = open[i] ? 2.45 : 0; t.bars.position.y += (y - t.bars.position.y) * .15; segs[i + 1].off = !open[i] && !(G.z < segs[i + 1].z1 && G.z > segs[i + 1].z0 && Math.abs(G.x) < 1.05); }); levers.forEach(t => { t.arm.rotation.x += ((t.dn ? -.6 : .6) - t.arm.rotation.x) * .2; }); };
     R.line = () => {
       const s = R.said, all = open.every(v => v);
       if (!s.a) return ['a', 'The gate room. Three gates, three levers. I had them made so that every lever moves two gates. It seemed thrifty.'];
       if (all && !s.w) return ['w', 'All three up at once. That is not supposed to be possible. Go on, before I work out what you did.'];
-      if (R.blinked && !s.b) return ['b', 'You looked at a gate and it moved, all on its own. Just the one. How odd.'];
+      if (R.blinked && !s.b) return ['b', 'You looked at a gate and it moved, all on its own. Just the one. How odd. I shall watch them now. It will not happen twice.'];
+      if (R.caughtOut && !s.c) return ['c', 'No. I said once. The levers are yours. The odd one was mine, and you have had it.'];
       if (R.pulls >= 4 && !R.blinked && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. I do odd ones. Look at a gate last of all, and rest your eyes.'];
       if (R.pulls >= 9 && !all && !s.h2) return ['h2', 'Put them all down. Look at gate one, and rest your eyes. Then pull the lever for two and three.'];
       return null;
@@ -1873,35 +1876,43 @@
     secret(R, odd(R, W.w(art('door', 2), 2.9, 0), { off: true }), 'cat', 'shelf');
     lights(g, { spot: [.4, 2.95, 1.8, 0, 0, -1.6, 1.2, 1.1], points: [[0, 2.2, -2.4, 0xf1b765, .9, 7]], amb: .58 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.0, z1: 3.1 }]; R.start = { x: 0, z: 1.2, yaw: 0 }; R.fog = [8, 26];
-    const SY = 1.25, SZ = -3.42, HALF = 2.0, CUP = .5, piv = new T.Group(); piv.position.set(0, SY, SZ); g.add(piv);
+    const SY = 1.25, SZ = -3.42, HALF = 2.0, CUP = 1.0, TRAP = -.45, piv = new T.Group(); piv.position.set(0, SY, SZ); g.add(piv);
     const board = new T.Mesh(new T.BoxGeometry(HALF * 2 + .1, .06, .32), mat(Tex.wood)); board.castShadow = true; piv.add(board);
     [-HALF - .03, HALF + .03].forEach(x => { const e = new T.Mesh(new T.BoxGeometry(.04, .14, .22), mat(Tex.wood)); e.position.set(x, .06, 0); piv.add(e); });
-    const cup = new T.Mesh(new T.BoxGeometry(.24, .07, .3), new T.MeshBasicMaterial({ color: 0x1d1712 })); cup.position.set(CUP, .0, .02); piv.add(cup);
-    const ball = new T.Mesh(new T.SphereGeometry(.1, 16, 12), new T.MeshBasicMaterial({ color: 0xc39a45 })); piv.add(ball);
+    const cup = new T.Group(); cup.position.set(CUP, 0, .02); piv.add(cup);
+    { const body = new T.Mesh(new T.CylinderGeometry(.17, .12, .26, 20, 1, true), new T.MeshBasicMaterial({ color: 0xa2472a, side: T.DoubleSide })); body.position.y = -.1; cup.add(body);
+      const rim = new T.Mesh(new T.TorusGeometry(.17, .022, 8, 24), new T.MeshBasicMaterial({ color: 0xe6dcc3 })); rim.rotation.x = H2; rim.position.y = .035; cup.add(rim);
+      const inside = new T.Mesh(new T.CircleGeometry(.16, 20), new T.MeshBasicMaterial({ color: 0x1d1712 })); inside.rotation.x = -H2; inside.position.y = .034; cup.add(inside);
+      const base = new T.Mesh(new T.CircleGeometry(.12, 16), new T.MeshBasicMaterial({ color: 0x7a3520, side: T.DoubleSide })); base.rotation.x = H2; base.position.y = -.23; cup.add(base);
+      const flag = cutMesh(art('sign', 'CUP'), false); flag.scale.set(.55, .8, 1); flag.position.set(0, .5, -.1); cup.add(flag); }
+    const crack = new T.Mesh(new T.BoxGeometry(.2, .065, .33), new T.MeshBasicMaterial({ color: 0x0a0806 })); crack.position.set(TRAP, 0, 0); piv.add(crack);
+    const ball = new T.Group(); piv.add(ball); { const b0 = new T.Mesh(new T.SphereGeometry(.135, 18, 14), new T.MeshBasicMaterial({ color: 0x1d1712 })); ball.add(b0); const b1 = new T.Mesh(new T.SphereGeometry(.12, 18, 14), new T.MeshBasicMaterial({ color: 0xf2c33d })); b1.position.z = .03; ball.add(b1); const b2 = new T.Mesh(new T.SphereGeometry(.045, 10, 8), new T.MeshBasicMaterial({ color: 0xfff6d8 })); b2.position.set(-.04, .05, .13); ball.add(b2); }
     const peg = new T.Mesh(new T.BoxGeometry(.06, SY, .06), mat(Tex.wood)); peg.position.set(0, SY / 2, SZ - .05); g.add(peg);
     let bx = -1.8, bv = 0, notch = 0, ang = 0, lastT = now();
     const end = sd => { const m = new T.Mesh(new T.BoxGeometry(.9, .7, .5), new T.MeshBasicMaterial({ visible: false })); m.position.set(sd * 1.6, SY, SZ + .1); g.add(m);
-      const t = { id: sd < 0 ? 'endL' : 'endR', lookable: false, solid: false, reach: 2.6, moved: 0, x: sd * 1.6, z: SZ, far: 'A long shelf, on a pivot.', use() { if (R.open) { caption('The ball is in the cup. Leave it.'); return; } notch = Math.max(-2, Math.min(2, notch + sd)); R.pushes = (R.pushes || 0) + 1; Snd.tick(); buzz(10); } }; m.userData.thing = t; R.hits.push(m); return t; };
+      const t = { id: sd < 0 ? 'endL' : 'endR', lookable: false, solid: false, reach: 2.6, moved: 0, x: sd * 1.6, z: SZ, far: 'A long shelf, on a pivot.', use() { if (R.open) { caption('The ball is in the cup. Leave it.'); return; } notch = Math.max(-3, Math.min(3, notch + sd)); R.pushes = (R.pushes || 0) + 1; Snd.tick(); buzz(10); } }; m.userData.thing = t; R.hits.push(m); return t; };
     end(-1); end(1);
     thing(R, { id: 'door', node: standing(art('door', 30), 0), x: 2.2, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. A thread runs from the lock to the cup in the shelf.', 4000); return; } Snd.creak(); nextRoom(); } });
     R.tick = () => {
       const t = now(), dt = Math.min(.05, t - lastT); lastT = t;
       // held upright, the phone's left-right lean is its roll in the plane of the screen (gamma swings wildly there); lying flat, gamma is the lean
-      let sens = 0; if (G.sensor && !G.opts.noTilt && G.gamma != null && B.phase === 'open') { const ab = Math.abs(G.beta); if (G.beta > 35 && G.beta < 145) { const r = leanNow().roll / RAD; sens = (Math.abs(r) < 3 ? 0 : r) / 25; } else sens = (Math.abs(G.gamma) < 4 ? 0 : G.gamma) / 30; sens = Math.max(-1, Math.min(1, sens)); } if (sens) R.leaned = true;
-      const want = Math.max(-.2, Math.min(.2, notch * .05 + sens * .16)); ang += (want - ang) * .1; piv.rotation.z = -ang;
+      let sens = 0; if (G.sensor && !G.opts.noTilt && G.gamma != null && B.phase === 'open') { const ab = Math.abs(G.beta); if (G.beta > 35 && G.beta < 145) { const r = leanNow().roll / RAD; sens = (Math.abs(r) < 2.5 ? 0 : r - Math.sign(r) * 2.5) / 40; } else sens = (Math.abs(G.gamma) < 3 ? 0 : G.gamma - Math.sign(G.gamma) * 3) / 45; sens = Math.max(-1, Math.min(1, sens)); } if (sens) R.leaned = true;
+      const want = Math.max(-.13, Math.min(.13, notch * .04 + sens * .13)); ang += (want - ang) * .06; piv.rotation.z = -ang;   // gentle: a big lean gives a small slope, and the shelf follows slowly
       if (!R.open && G.mode === 'play') {
-        bv += 4.2 * Math.sin(ang) * dt; bv *= Math.pow(.6, dt); bx += bv * dt;
+        bv += 2.4 * Math.sin(ang) * dt; bv *= Math.pow(.42, dt); bx += bv * dt;
         if (bx > HALF - .08) { bx = HALF - .08; if (Math.abs(bv) > .25) Snd.tick(); bv = -bv * .3; } if (bx < -HALF + .08) { bx = -HALF + .08; if (Math.abs(bv) > .25) Snd.tick(); bv = -bv * .3; }
-        if (Math.abs(bx - CUP) < .07) { if (Math.abs(bv) < .45) { R.open = true; bx = CUP; bv = 0; Snd.latch(true); Snd.ping(); buzz([20, 40, 60]); caption('The ball drops into the cup. The lock lets go.', 4200); } else if (!R.overT || t - R.overT > 1) { R.overT = t; R.over = (R.over || 0) + 1; } }
+        if (Math.abs(bx - TRAP) < .08 && Math.abs(bv) < .3) { bx = -1.8; bv = 0; R.fell = (R.fell || 0) + 1; Snd.tick(); buzz(30); caption('The ball dropped through the crack. Too slow there. It is back at the start.', 4200); }
+        if (Math.abs(bx - CUP) < .1) { if (Math.abs(bv) < .42) { R.open = true; bx = CUP; bv = 0; Snd.latch(true); Snd.ping(); buzz([20, 40, 60]); caption('The ball drops into the cup. The lock lets go.', 4200); } else if (!R.overT || t - R.overT > 1) { R.overT = t; R.over = (R.over || 0) + 1; } }
       }
-      ball.position.set(bx, R.open ? .07 : .13, .02);
+      ball.position.set(bx, R.open ? .06 : .165, .02);
     };
     R.debug = () => ({ bx, bv, ang, notch });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'A ball, a shelf, and a cup. Lean the telephone to one side or the other and the shelf leans with you. Or press an end down. Gently. The cup does not catch what comes in a hurry.'];
+      if (!s.a) return ['a', 'A ball, a shelf, and a cup. Lean the telephone to one side or the other and the shelf leans with you. Or press an end down. The cup does not catch what comes in a hurry. The crack catches what dawdles.'];
       if (R.open && !s.w) return ['w', 'In. A steady hand. I have none of my own, so I notice.'];
+      if (R.fell && !s.f) return ['f', 'Through the crack. Go over that part briskly. Then slow down for the cup.'];
       if (R.over >= 2 && !s.o) return ['o', 'Straight over the top. Slow it down before it gets there. Lean the other way.'];
       if (R.n >= 3 && !R.open && !s.b) return ['b', 'This one is not about your eyes. I do nothing in here while they are shut. I only watch.'];
       return null;
@@ -2867,7 +2878,28 @@
     G.x = room.start.x; G.z = room.start.z; G.yaw = room.start.yaw; G.pitch = 0; G.walk = G.pending = G.last = G.gaze = G.swA = G.swB = G.seat = null;
     scene.fog.near = room.fog[0]; scene.fog.far = room.fog[1];
     Snd.fx('room', ROOMS[ix].name, !!room.beat, ix);
+    catify(room);
     save();
+  }
+  // the cat can always be petted, wherever it turns up. Pet it in every room it lives in for "Purrfect".
+  const PET = ['The cat allows it.', 'It leans into your hand. Paper, but warm.', 'It purrs. The whole room hums a little.', 'It pretends not to notice. It noticed.', 'It shuts its eyes. Nothing moves.'];
+  let CAT_N = 0;
+  const catRooms = () => CAT_N || (CAT_N = ROOMS.filter(f => /art\('cat'\)[^;]*roam/.test(f.toString())).length);
+  const catCount = () => Object.keys(G.cats || {}).filter(k => k !== 'n').length;
+  const purrfect = () => catCount() >= catRooms();
+  function catify(R) {
+    const ca = art('cat'), lives = /art\('cat'\)[^;]*roam/.test(ROOMS[G.ix].toString());
+    R.group.traverse(m => {
+      if (!m.isMesh || m.userData.a !== ca || m.userData.thing) return;
+      const t = { id: 'cat', name: 'the cat', node: m, lookable: false, solid: false, fixed: true, hang: false, r: .3, reach: 1.7, step: 0, min: 0, moved: 0, far: 'The cat. It can be petted.',
+        get x() { return m.position.x; }, set x(v) { }, get z() { return m.position.z; }, set z(v) { },
+        use() {
+          G.cats = G.cats || {}; G.cats.n = (G.cats.n || 0) + 1; const was = purrfect(); if (lives) G.cats[R.id] = 1; save();
+          Snd.tick(); buzz([12, 40, 12, 40, 12]);
+          caption(!was && purrfect() ? 'Purrfect. You have petted the cat in every room it keeps.' : PET[(G.cats.n - 1) % PET.length] + (lives && !purrfect() ? ' (' + catCount() + ' of ' + catRooms() + ' rooms)' : ''), 4200);
+        } };
+      m.userData.thing = t; R.hits.push(m); R.things.push(t);
+    });
   }
   function forceDark(dur, fn, line) { B.forced = now() + dur; B.onDark = fn; B.line = line || null; }
   const BETWEEN = ['Keep them shut while I fold the next room. The kitchen. Mind the cat.', 'Keep them shut while I fold the next room. Oh. You rested a long while. It has got dark.', 'Keep them shut. Dinner is served. It has gone on ahead of you.', 'Keep them shut. It is nearly morning. There. Good as new.',
@@ -2883,6 +2915,7 @@
   }
   function showEnd() {
     $('stBlinks').textContent = G.blinks; const s = Math.floor(G.elapsed); $('stTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); $('stCaught').textContent = G.caught;
+    if ($('purr')) $('purr').textContent = purrfect() ? 'Purrfect: you petted the cat in every room it keeps.' : 'Cat petted in ' + catCount() + ' of ' + catRooms() + ' rooms. Pet it in all of them for a Purrfect.';
     document.body.classList.remove('play'); document.body.classList.add('veil'); $('end').classList.add('on'); Snd.fx('play', false); Snd.fx('theme');
     G.ix = 0; save();
     if (Upd) Upd.safe();
@@ -3019,6 +3052,12 @@
   const HOLD = .22, hv = { x: 0, z: 0 };
   let holdP = null;
   function holdDir() {
+    if (ptrs.size === 2 && !(holdP && holdP.walking)) {   // two fingers held still: walk backwards
+      const a = Array.from(ptrs.values());
+      if (G.mode !== 'play' || B.phase !== 'open' || a.some(q => q.palm)) return false;
+      if (!a.every(q => q.back) && !a.every(q => q.moved < 14 && now() - q.t >= HOLD)) return false;
+      a.forEach(q => { q.back = true; }); hint(''); hv.x = Math.sin(G.yaw); hv.z = Math.cos(G.yaw); return true;
+    }
     const p = holdP; if (!p) return false;
     if (p.palm || G.mode !== 'play' || B.phase !== 'open') { p.walking = false; return false; }
     if (!p.walking) { if (p.moved >= 12 || ptrs.size !== 1 || now() - p.t < HOLD) return false; p.walking = true; hint(''); }
@@ -3052,7 +3091,7 @@
   function ptrEnd(e, up) {
     const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
     if (p === holdP) holdP = null;
-    if (up && !p.palm && p.moved < 12 && now() - p.t < .45) tap(e.clientX, e.clientY);
+    if (up && !p.palm && !p.back && p.moved < 12 && now() - p.t < .45) tap(e.clientX, e.clientY);
     if (ptrs.size === 0) src.palm = false;
   }
   canvas.addEventListener('pointerup', e => ptrEnd(e, true)); canvas.addEventListener('pointercancel', e => ptrEnd(e, false));
@@ -3120,16 +3159,16 @@
   // ------------------------------------------------------------------ screens
   function overlay(id, on) { $(id).classList.toggle('on', on); }
   function syncUpdate() { $('rowUpdate').style.display = Upd && Upd.ready ? '' : 'none'; $('build').textContent = 'BlinkFold ' + VERSION + (Upd && Upd.current ? ' \u00B7 build ' + Upd.current : ''); }
-  function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); $('aim').textContent = room && GOALS[room.id] ? (ROOM_NAMES[G.ix] || 'This room') + ': ' + GOALS[room.id] : ''; overlay('menu', true); }
+  function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
   function drawLedger() {
     const s = $('slots'); s.textContent = '';
-    $('moths').textContent = 'Paper moths found: ' + mothCount() + ' of ' + MOTHS.length; const h = $('heard'); h.textContent = ''; G.heard.slice(-8).forEach(t => { const p = document.createElement('p'); p.textContent = t; h.appendChild(p); }); $('heardH').style.display = G.heard.length ? '' : 'none';
+    $('moths').textContent = 'Paper moths found: ' + mothCount() + ' of ' + MOTHS.length + '. Cat petted in ' + catCount() + ' of ' + catRooms() + ' rooms' + (purrfect() ? ': Purrfect.' : '.'); const h = $('heard'); h.textContent = ''; G.heard.slice(-8).forEach(t => { const p = document.createElement('p'); p.textContent = t; h.appendChild(p); }); $('heardH').style.display = G.heard.length ? '' : 'none';
     for (let i = 0; i < 6; i++) { const d = document.createElement('div'); if (i < G.ledger) { if (i === 0) { const c = document.createElement('canvas'); c.width = 300; c.height = 200; A.approachGlyph(c); d.appendChild(c); } else { d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[i][0]; const m = document.createElement('small'); m.textContent = RULES[i][1]; d.appendChild(b); d.appendChild(m); } } s.appendChild(d); }
     if (G.done && G.done.pleat) { const d = document.createElement('div'); d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[6][0]; const m = document.createElement('small'); m.textContent = RULES[6][1]; d.appendChild(b); d.appendChild(m); s.appendChild(d); }
   }
   function startPlay() {
     document.body.classList.remove('veil'); document.body.classList.add('play'); G.mode = 'play'; Snd.fx('title', false); Snd.fx('play', true);
-    if (G.ix === 0) { hint(TOUCH ? 'Drag to look around. Hold down to walk, slide to look.' : 'Drag to look around. Hold the mouse down to walk.', 7000); setTimeout(() => { if (G.mode === 'play' && room.id === 'desk' && room.n === 0) hint(!TOUCH ? 'Hold Space to shut your eyes.' : 'Hold the eye button to shut your eyes. Let go to open them.'); }, 9000); }
+    if (G.ix === 0) { hint(TOUCH ? 'Drag to look around. Hold down to walk, slide to look. Hold two fingers to back up.' : 'Drag to look around. Hold the mouse down to walk.', 7000); setTimeout(() => { if (G.mode === 'play' && room.id === 'desk' && room.n === 0) hint(!TOUCH ? 'Hold Space to shut your eyes.' : 'Hold the eye button to shut your eyes. Let go to open them.'); }, 9000); }
   }
   // the title music starts with the first finished touch anywhere on the title screen: no page may make a sound before that
   ['pointerup', 'touchend'].forEach(ev => $('title').addEventListener(ev, () => { if (G.mode === 'title' || !G.mode) { Snd.init(); Snd.fx('title', true); } }));
@@ -3196,9 +3235,9 @@
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all three lamps hang level with the rail.', scales: 'Make the scales balance. Nine is owed on the left pan.',
-    gates: 'Raise all three gates at once and reach the door.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the ball gently into the cup. Lean the phone a little, or tap an end of the shelf.',
+    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then slow down: the cup only catches a slow ball.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
-    turn: 'Leave by the door that was behind you when you shut your eyes.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
+    turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Find which drawer the key is in. Listen to the knocks while your eyes are shut.',
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fourth floor. It moves only while your eyes are shut.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
@@ -3224,7 +3263,7 @@
     solve: 'You are the piece. Each blink the House slides you one square the way you are facing. Reach the red square. Squares with an eye send you back.',
     twin: 'Touch the one thing that does not match its twin. Three times.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
   };
-  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 11000); }
+  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
   const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Parlour', 'Dining Room', 'Long Hall', 'Landing', 'Linen Room', 'Room Nine', 'Stairwell', 'Attic', 'Box Room', 'Lamp Room', 'The Pleat', 'Pantry', 'Gate Room', 'Music Room', 'Sloping Shelf', 'Waxed Floor', 'Clock Shop', 'Safe Room', 'Library', 'Folding Table', 'Packing Room', 'Gallery', 'Conservatory', 'Hide and Seek', 'Turning Room', 'Lost Property', 'The Passage', 'Twelve Doors', 'Night Nursery', 'Counting Room', 'Shut Like a Book', 'Boiler Room', 'Lift', 'Dark Room', 'Small Door', 'Portrait Room', 'Long Gallery', 'Footprints', 'The Long Stare', 'Place Settings', 'The Long View', 'Paper Stairs', 'Sun Room', 'Tall and Small', 'Bridge', 'Flooded Cellar', "Yesterday's Guest", 'Wallpaper Room', 'Looking-Glass Room', 'Twin Room', 'The House Solves You', 'Ledger Room'];
   $('optRooms').addEventListener('click', () => {
@@ -3299,7 +3338,7 @@
   function boot(d) {
     let s = load() || {}; if (s.v !== 2) s = { opts: s.opts };   // rooms were renumbered in v1.7
     $('ver').textContent = VERSION; $('endVer').textContent = VERSION;
-    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {};
+    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {};
     const from = d && d.ix != null ? d : s;
     G.wrong = from.wrong || 0; G.ledger = from.ledger || 0; G.ledgerSeen = !!G.ledger;
     G.ix = clamp(from.ix || 0, 0, ROOMS.length - 1);

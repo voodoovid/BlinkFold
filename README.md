@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-four rooms, seven house rules. Current version: v4.4.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-four rooms, seven house rules. Current version: v4.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -154,6 +154,25 @@ v4.4.1 did not cure the iPhone touch offset: a screenshot showed an empty strip 
 ## v4.4.3
 
 Fold signs are now chosen by **looking** at them: aim the mark in the middle of the screen at a sign and shut your eyes. The sign lifts and glows while it is aimed at, and a caption says so. Touching a sign still works, and a second touch no longer un-chooses it. Before, a sign had to be touched from within reach, which failed on the phone and could not reach the far signs at all.
+
+## Fewer hints (v4.5)
+
+The room's aim now shows once per room, the first time you enter it, for 7 seconds. It no longer comes back after being caught, after an update reload or on a revisit. It is always in the pause menu.
+
+## The cat (v4.5)
+
+The cat can always be petted: touch it. Pet it in every room it keeps (the rooms where it roams) and the Ledger and the end screen say **Purrfect**. `catify()` in `game.js` makes every cat touchable when a room loads, so new rooms need nothing extra.
+
+## Playtest round (v4.5)
+
+From Thomas's evening playtest on the phone:
+
+- **Two fingers held** walk you backwards.
+- The pause menu names the room ("Room 14 of 54: Gate Room") above its aim.
+- Captions and hints sit on a soft backing so they can be read over bright things such as an open door.
+- **Gate Room**: a gate you look at when your eyes shut still moves on its own, but only once, so the levers are needed.
+- **Sloping Shelf**: a real red cup with a rim and a flag, a bigger yellow ball with a dark edge, a much gentler and slower shelf, and a crack that swallows a ball that dawdles (cross it briskly, then brake for the cup).
+- **Turning Room**: the four doors are alike, and every blink the furniture moves one wall clockwise while the doors stay.
 
 ## The House's voice
 
