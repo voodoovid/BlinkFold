@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -222,3 +222,7 @@ All sound is synthesised in the browser; there are no audio files. `sound.js` ho
 - **Frights**: at most one per night or dawn room, on a set blink, and every fourth room is left alone. None by day or with Gentle on.
 - **Mix**: everything goes through the game's master gain, under the House's voice. Levels are in `LEVEL`. `node tools/qa/sound.js` renders the sounds offline and prints their levels, and plays through a few rooms to check what fired.
 - The House's voice is still the phone's own; nothing here touches speech or the audio session.
+
+## v4.5: offline play
+
+`sw.js` (a service worker, registered by `update.js`) saves a complete copy of the game on the device after one online visit, so the Home Screen app starts and plays with no signal. Each build is downloaded whole into its own cache, every file checked against `version.json`, and only then used, so files from two builds are never mixed. `version.json` itself is never cached: online, the 15-second check still notices a new build, the worker downloads it, and the page reloads at a safe moment as before; offline, the check fails quietly. The Google web fonts are saved too. The pause menu's build line says "saved for offline play" once the copy is complete. `tools/qa/offline.js` tests it.
