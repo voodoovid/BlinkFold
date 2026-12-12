@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v7.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -332,7 +332,7 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
 
-## Folding everywhere (v6.8)
+## Folding everywhere (v7.0)
 
 The House now works in creases (`FX` in `game.js`; it only draws, no rule reads it).
 
@@ -341,6 +341,9 @@ The House now works in creases (`FX` in `game.js`; it only draws, no rule reads 
 - A new room stands its cards up in turn, nearest first (`enter`); leaving through the door folds them down, farthest first, and the room closes in on the doorway (`leave`, and the squeeze in `nextRoom`).
 - Off under Reduce Motion. The Passage is left out of the blink folds (they would point at the change).
 - A card that is popping up is drawn as two half cards for about 1.6 s; they take looks and taps for the thing. `__shuteye.FX.rate` slows the folds for filming.
+## Pause screen (v6.9)
+
+The version number now sits beside the "Paused" heading, and the build and screen lines at the bottom of the pause screen are larger and darker (15 and 14 px, up from 12 and 10.5) so they can be read on an iPhone.
 
 ## The Late Reflection (v6.7)
 

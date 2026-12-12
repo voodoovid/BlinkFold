@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.8';   // shown in the game; bump on every release
+  const VERSION = 'v7.0';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -3961,7 +3961,7 @@
   (function () { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = 90 + Math.random() * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); $('grain').style.backgroundImage = 'url(' + c.toDataURL() + ')'; })();
 
   const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // ------------------------------------------------------------------ v6.8 folding: the House works in creases
+  // ------------------------------------------------------------------ v7.0 folding: the House works in creases
   // Whatever the House moved, brought or took while the eyes were shut is shown doing it as paper does: the card creases across its middle,
   // folds flat where it stood and pops up where it now stands, and the crease takes a moment to settle. A new room stands its things up
   // like a page in a pop-up book, and folds them down again as you leave. Nothing here changes a rule: it only draws.
@@ -4128,7 +4128,7 @@
 
   function boot(d) {
     let s = load() || {}; if (s.v !== 2) s = { opts: s.opts };   // rooms were renumbered in v1.7
-    $('ver').textContent = VERSION; $('endVer').textContent = VERSION;
+    $('ver').textContent = VERSION; $('endVer').textContent = VERSION; $('menuVer').textContent = VERSION;
     if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {}; G.keeps = (load() || {}).keeps || {};
     const from = d && d.ix != null ? d : s;
     G.wrong = from.wrong || 0; G.ledger = from.ledger || 0; G.ledgerSeen = !!G.ledger;
