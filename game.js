@@ -2235,9 +2235,9 @@
     lights(g, { spot: [.3, 2.95, 1.6, 0, 0, -1.4, 1.1, 1.15], points: [[0, 1.6, -1.6, 0xf1b765, .9, 6], [0, 1.6, 3.2, 0xf1b765, .5, 4]], amb: .5 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.2, z1: 3.4 }]; R.start = { x: 0, z: 1.6, yaw: 0 }; R.fog = [8, 26];
     table(g, 0, -1.6, 2.8, .6, .8); [-1, 0, 1].forEach(x => blocker(R, x, -1.6, .55)); table(g, 0, 3.3, 1.2, .45, .8); blocker(R, 0, 3.3, .5);
-    const SPOTS = [0, 1, 2, 3, 4, 5, 6].map(i => [-.84 + i * .28, -1.6]).concat([[-.3, 3.3], [.3, 3.3]]), SETS = [[0, 2, 4, 6], [0, 1, 2, 3, 4, 5, 6], [1, 3, 5, 7, 8]];
-    const cs = SPOTS.map(p => ({ m: deco(g, art('candle'), p[0], .83, p[1], 0), gl: glow(g, p[0], 1.1, p[1], .55) }));
-    let round = 0; const show = () => cs.forEach((c, i) => { c.m.visible = c.gl.visible = SETS[Math.min(round, 2)].indexOf(i) >= 0; }); show();
+    const SPOTS = [0, 1, 2, 3, 4, 5, 6].map(i => [-.84 + i * .28, -1.6]).concat([[-.3, 3.3], [.3, 3.3]]), SETS = [[0, 2, 4, 6], [0, 2, 3, 5, 6], [1, 3, 5, 7, 8]], DEAD = [[], [1, 4], [0, 6]];   // v5.5: from the second tumbler some candles stand snuffed, and only flames count
+    const cs = SPOTS.map(p => { const out = deco(g, art('candle', 1), p[0], .83, p[1], 0); out.visible = false; return { m: deco(g, art('candle'), p[0], .83, p[1], 0), out, gl: glow(g, p[0], 1.1, p[1], .55) }; });
+    let round = 0; const show = () => cs.forEach((c, i) => { c.m.visible = c.gl.visible = SETS[Math.min(round, 2)].indexOf(i) >= 0; c.out.visible = DEAD[Math.min(round, 2)].indexOf(i) >= 0; }); show();
     thing(R, { id: 'door', node: standing(art('door', 39), 0), x: 2.0, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. Three tumblers, ' + round + ' set. Rest your eyes for as many beats as there are candles burning.', 4600); return; } Snd.creak(); nextRoom(); } });
     R.onBeat = n => { if (!G.opts.sound) { $('sub').textContent = '· '.repeat(n); $('sub').classList.add('on'); } };
@@ -2251,7 +2251,7 @@
       const s = R.said;
       if (!s.a) return ['a', 'The counting room. The lock on that door listens. Rest your eyes for as many beats as there are candles burning. No more. No fewer.'];
       if (R.open && !s.w) return ['w', 'Five. You looked behind you. Nobody takes my word any more.'];
-      if (round === 1 && !s.r1) return ['r1', 'One tumbler. I have lit some more. Count them again.'];
+      if (round === 1 && !s.r1) return ['r1', 'One tumbler. I have lit some, and snuffed some. Seven candles on the table. Count them again.'];
       if (round === 2 && !s.r2) return ['r2', 'Two. Now there are three candles. Only three. There is no need to look behind you.'];
       if (round === 2 && R.late >= 3 && !s.h2) return ['h2', 'Oh, very well. There are two more on the table behind you.'];
       if (R.tries >= 2 && !s.h) return ['h', 'Count the flames before you rest. Then count the ticks. Open your eyes on the last one, not after it.'];
@@ -3481,7 +3481,7 @@
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
-    count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
+    count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times. Snuffed candles do not count, and not every candle is in front of you.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. For a few seconds after you open your eyes, that wall has its eyes open. Touch it before they close.',
     prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
