@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.3';   // shown in the game; bump on every release
+  const VERSION = 'v7.5';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1708,7 +1708,7 @@
     add(W.w(art('picture', 1), -2.2, 1.6), W.e(art('picture', 1), -2.2, 1.6)); add(deco(g, art('plant'), -2.9, 0, -3.5, .4), deco(g, art('plant'), 2.9, 0, -3.5, -.4)); add(deco(g, art('stool'), -2.4, 0, 1.0, .3, true), deco(g, art('stool'), 2.4, 0, 1.0, -.3, true));
     add(W.w(art('windowMoon'), .4, .95), W.e(art('windowMoon'), .4, .95)); add(deco(g, art('vase'), -2.4, .52, 1.0, .3), deco(g, art('vase'), 2.4, .52, 1.0, -.3)); add(W.w(art('longClock', 5), 2.4, 0), W.e(art('longClock', 5), 2.4, 0)); add(W.n(art('portrait', 0), -2.2, 1.55), W.n(art('portrait', 0), 2.2, 1.55));
     let odd1 = -1, kind = 0, right = 0, side = 0, lv = 0;
-    const AMT = [[.28, 1.35, .3], [.15, 1.2, .16], [.09, 1.12, .09]];
+    const AMT = [[.42, 1.5, .42], [.32, 1.36, .32], [.24, 1.27, .24]];   // v7.5: v5.0's .15 and .09 rad (about 5 degrees) could not be seen on a phone, where you only ever see one twin at a time
     const apply = () => pairs.forEach((p, i) => { const on = i === odd1, A = AMT[lv];
       [[p.r, p.y, p.sr, 0], [p.l, p.yl, p.sl, 1]].forEach(q => { const m = q[0], me = on && side === q[3], k = me && kind === 2 ? A[1] : 1; m.visible = !(me && kind === 0); m.rotation.z = me && kind === 1 ? A[0] : 0; m.scale.set(q[2].x * k, q[2].y * k, q[2].z); m.position.y = q[1] + (me && kind === 3 ? A[2] : 0); }); });
     const roll = () => { let n; do { n = Math.random() * pairs.length | 0; } while (n === R.lastOdd); odd1 = R.lastOdd = n; lv = Math.min(2, right); kind = lv ? 1 + (Math.random() * 3 | 0) : Math.random() * 4 | 0; side = lv ? Math.random() * 2 | 0 : 0; apply(); };
@@ -1721,7 +1721,7 @@
     thing(R, { id: 'door', node: standing(art('door', 25), 0), x: 0, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. It opens when both sides of the room agree, three times over.', 4200); return; } Snd.creak(); nextRoom(); } });
     R.onStep = () => { if (!R.open && odd1 < 0) roll(); };
-    R.debug = () => odd1; R.debug2 = () => ({ odd1, kind, side, lv }); roll();
+    R.debug = () => odd1; R.debug2 = () => ({ odd1, kind, side, lv }); R.debugSet = (o, k, s, l) => { odd1 = o; kind = k; side = s; lv = l; apply(); }; roll();
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The twin room. I made it the same on both sides. Nearly. Touch the one thing that has no proper twin. Three times, and I will let you through.'];
