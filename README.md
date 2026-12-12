@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.4 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -275,6 +275,12 @@ Thomas: the hotter-colder room is basic and should come much earlier. The rooms 
 54. Yesterday's Guest (dawn)
 55. The House Solves You (dawn)
 56. Ledger Room (dawn)
+
+## Small Door and Counting Room, harder (v5.5)
+
+**Counting Room**: the second tumbler shows seven candles of which two are snuffed (answer five, the House says seven); the third has two snuffed in front, three lit, and two more lit behind you (answer five).
+
+The door starts at its smallest (four unwatched blinks needed) and the figure stands nearer and strides 1.5 m. Turning your back on both from the start gets you caught on the third blink. The way through is to walk past the figure and stand with the door behind you and the figure in front.
 
 ## The House's voice
 

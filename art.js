@@ -787,8 +787,8 @@ window.Art = (function () {
     rect(g, 6, 2, 88, H - 4, RUST, 4); rect(g, 6, 14, 88, 8, BRASS, 2); rect(g, 6, H - 24, 88, 8, BRASS, 2); rect(g, 22, 40, 56, 56, BONE, 3);
     g.fillStyle = INK; g.font = 'bold 44px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 50, 70);
   }, { bw: 5, den: 700 });
-  const candle = () => cut(.08, .3, (g, H) => {
-    rect(g, 24, 112, 52, H - 114, BONE, 5); line(g, 50, 112, 50, 96, 5); poly(g, [[50, 16], [74, 76], [50, 104], [26, 76]], '#e9bf78', 4);
+  const candle = (out) => cut(.08, .3, (g, H) => {
+    rect(g, 24, 112, 52, H - 114, BONE, 5); line(g, 50, 112, 50, 96, 5); if (!out) poly(g, [[50, 16], [74, 76], [50, 104], [26, 76]], '#e9bf78', 4); else { g.beginPath(); g.moveTo(50, 92); g.quadraticCurveTo(62, 70, 48, 52); g.quadraticCurveTo(40, 38, 52, 20); g.strokeStyle = 'rgba(29,23,18,.45)'; g.lineWidth = 3; g.stroke(); }   // v5.5: snuffed, a thread of smoke
   }, { bw: 5, den: 900 });
   // v2.2: jars with a number on the label, the lump that is owed, vine pieces, a valve wheel, a pair of feet
   const jar = (n) => cut(.2, .3, (g, H) => {

@@ -195,7 +195,8 @@ window.SOLVE = (() => {
       if (!R().open) return 'not open'; await Q.use('door');
     },
     async small() {
-      Q.face({ x: 0, y: 1.6, z: 9 }); for (let i = 0; i < 3; i++) { await Q.frames(3); await Q.blink(); if (G.mode !== 'play') return 'caught'; }
+      // v5.5: door starts at its smallest and the figure is near. Stand at the far end with the door behind and the figure in front.
+      Q.goto({ x: -1.5, z: -4.6 }); for (let i = 0; i < 4; i++) { Q.face({ x: 1.9, y: 1.2, z: -1.4 }); await Q.frames(3); await Q.blink(); if (G.mode !== 'play') return 'caught'; }
       await Q.sleep(900); if (!R().open) return 'door level ' + JSON.stringify(R().debug()); note('fig ended ' + R().debug().d + ' m away'); await Q.use('door');
     },
     async sun() {
