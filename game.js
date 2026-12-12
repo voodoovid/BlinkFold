@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.1';   // shown in the game; bump on every release
+  const VERSION = 'v5.2';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -25,7 +25,7 @@
   const P = { sx: 0, sy: 0, ax: 0, ay: 0 };   // which way the house is being tipped by a swipe or a key, for Pour
   let room = null;
 
-  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done, aims: G.aims, cats: G.cats })); } catch (e) { } }
+  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done, aims: G.aims, cats: G.cats, keeps: G.keeps })); } catch (e) { } }
   function load() { try { return JSON.parse(localStorage.getItem('shuteye.v1') || 'null'); } catch (e) { return null; } }
 
   // ------------------------------------------------------------------ how each phase is lit, and what the House says in it
@@ -2054,7 +2054,10 @@
     const da = art('dial'), dm = cutMesh(da, false); dm.geometry.translate(0, -(da.H / 2 - da.pad), 0); dm.position.set(SX, SY, SZ + .16); g.add(dm);
     const ptr = new T.Mesh(new T.ConeGeometry(.05, .1, 3), new T.MeshBasicMaterial({ color: 0xa2472a })); ptr.rotation.z = Math.PI; ptr.position.set(SX, SY + .36, SZ + .17); g.add(ptr);
     const code = []; while (code.length < 3) { const n = 1 + (Math.random() * 9 | 0); if (code.indexOf(n) < 0) code.push(n); }
-    let val = 0, at = 0; const WORDS = ['nought', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], ORD = ['first', 'second', 'third'];
+    let val = 0, at = 0; const WORDS = ['nought', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen'], ORD = ['first', 'second', 'third'];
+    // v5.2: only the first number is said outright. The second is given from the first, the third from the first two.
+    const d2 = code[1] - code[0], d3 = code[2] - code[0] - code[1];
+    const TELL = ['The first number is ' + WORDS[code[0]] + '.', 'The second number is the first, ' + (d2 > 0 ? 'and ' + WORDS[d2] + ' more.' : 'less ' + WORDS[-d2] + '.'), 'The third number is the first two added together' + (d3 > 0 ? ', and ' + WORDS[d3] + ' more.' : d3 < 0 ? ', less ' + WORDS[-d3] + '.' : '. Nothing more.')];
     const zone = (id, dx, w, use) => { const m = new T.Mesh(new T.BoxGeometry(w, .9, .3), new T.MeshBasicMaterial({ visible: false })); m.position.set(SX + dx, SY, SZ + .2); g.add(m); m.userData.thing = { id, lookable: false, solid: false, reach: 2.2, moved: 0, x: SX + dx, z: SZ, far: 'A safe, with a dial.', use }; R.hits.push(m); };
     const turn = d => { if (R.open) return; val = (val + d + 10) % 10; R.turns = (R.turns || 0) + 1; Snd.tick(); buzz(8); caption('The dial points to ' + val + '.', 1800); };
     zone('dialL', -.4, .42, () => turn(-1)); zone('dialR', .4, .42, () => turn(1));
@@ -2065,9 +2068,9 @@
     R.debug = () => ({ code, val, at });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The safe. I keep the bolt of that door in it. Three numbers. I shall tell you one each time you rest your eyes. Touch the dial on its left or right to turn it. Press the middle to set a number.'];
+      if (!s.a) return ['a', 'The safe. I keep the bolt of that door in it. Three numbers. I shall tell you about one each time you rest your eyes. I never said I would make it easy. Touch the dial on its left or right to turn it. Press the middle to set a number.'];
       if (R.open && !s.w) return ['w', 'Open. And I told you how. I must be going soft in the plaster.'];
-      const k = (R.n - 2 + 300) % 3; return ['d' + R.n, 'The ' + ORD[k] + ' number is ' + WORDS[code[k]] + '.'];
+      const k = (R.n - 2 + 300) % 3; return ['d' + R.n, TELL[k]];
     };
     return R;
   }
@@ -3009,8 +3012,54 @@
     G.x = room.start.x; G.z = room.start.z; G.yaw = room.start.yaw; G.pitch = 0; G.walk = G.pending = G.last = G.gaze = G.swA = G.swB = G.seat = null;
     scene.fog.near = room.fog[0]; scene.fog.far = room.fog[1];
     Snd.fx('room', ROOMS[ix].name, !!room.beat, ix);
-    catify(room);
+    catify(room); portify(room); pokify(room);
     save();
+  }
+  // v5.2: the family portraits do not hold a pose. Some blinks, one of them is caught doing something else; some drift back.
+  // Mild poses anywhere; the freaky ones only at night or dawn with Gentle off. Rooms where a portrait is the puzzle are left alone.
+  const MILD = [0, 1, 2, 3, 4], FREAK = [5, 6, 7, 8, 9, 10, 11];
+  function portify(R) {
+    if (R.id === 'portraits' || R.id === 'twin') return;
+    const base = [art('portrait'), art('portrait', 0), art('portrait', 1)]; R.ports = [];
+    R.group.traverse(m => { if (m.isMesh && base.indexOf(m.userData.a) >= 0 && !m.userData.thing) R.ports.push({ m, tex: m.material.map, k: -1 }); });
+  }
+  function portSet(p, k) { const tex = k < 0 ? p.tex : art('sitter', k).tex; p.m.material.map = tex; if (p.m.customDepthMaterial) p.m.customDepthMaterial.map = tex; p.k = k; }
+  function portTick(R) {
+    const L = R.ports; if (!L || !L.length || R.n < 2) return;
+    const day = phase() === 'day', fr = fright();
+    L.forEach(p => { if (p.k >= 0 && Math.random() < .45) portSet(p, -1); });
+    let n = Math.random() < (day ? .6 : .9) ? 1 : 0; if (n && !day && L.length > 1 && Math.random() < .4) n = 2; if (n && L.length >= 5) n++;
+    for (let i = 0; i < n; i++) { const p = L[Math.random() * L.length | 0], set = fr && Math.random() < .55 ? FREAK : MILD; let k; do { k = set[Math.random() * set.length | 0]; } while (k === p.k); portSet(p, k); R.portN = (R.portN || 0) + 1; }
+  }
+  // v5.2: drawers, lids and cupboard doors can be tried, once each. A keepsake, a small fright (never in Gentle or by day), or nothing much.
+  const POKE = { sideboard: 'drawer', dresser: 'drawer', trunk: 'lid', crate: 'lid', wardrobe: 'door', hatbox: 'lid', pigeonholes: 'pigeonhole', linen: 'cupboard', bed: 'space under the bed', bookshelf: 'gap behind the books' };
+  const KEEPS = ['a brass button', 'a pressed flower', 'a paper star', 'a glass marble', 'a tram ticket', 'a tiny key that fits nothing', 'a sugar mouse', 'a thimble', 'a wound-down watch', 'a folded paper boat', 'a single chess pawn', 'a wishbone'];
+  const DULL = ['Dust, and a dead match.', 'Napkins, each folded into a little house.', 'Candle ends.', 'A note: NOT IN HERE.', 'String. A great deal of string.', 'Empty. It smells of lavender.', 'A list of names, all crossed out but one. Yours is not on it.', 'Old keys. None of them the right shape.'];
+  const SCARE = ['Something inside pushes it shut again. Firmly.', 'A paper eye, looking up at you. It folds itself shut.', 'A knock from inside. Then another, lower down.', 'It is full of hands, folded flat. One of them is warm.', 'A breath comes out of it. Not yours.'];
+  const SOFT = ['A moth flies out, in no hurry.', 'The cat has been keeping something in here. It is none of your business.', 'A music box plays four notes and gives up.', 'A paper frog. It hops once, out of politeness.'];
+  const keepCount = () => (G.keeps && G.keeps.n) || 0;
+  function pokify(R) {
+    const by = new Map(); Object.keys(artCache).forEach(k => { const n = k.split(':')[0]; if (POKE[n]) by.set(artCache[k], n); });
+    let ix = 0;
+    R.group.traverse(m => {
+      if (!m.isMesh || !by.has(m.userData.a) || m.userData.thing) return;
+      const what = POKE[by.get(m.userData.a)], key = R.id + ':' + (ix++);
+      const t = { id: 'poke', name: 'the ' + what, node: m, lookable: false, solid: false, fixed: true, hang: false, r: .3, reach: 2.0, step: 0, min: 0, moved: 0, far: 'A ' + what + '. It might open.',
+        get x() { return m.position.x; }, set x(v) { }, get z() { return m.position.z; }, set z(v) { },
+        use() {
+          G.keeps = G.keeps || {}; if (G.keeps[key]) { caption('You have tried that ' + what + '. Whatever was in it is not there now.', 3200); return; }
+          G.keeps[key] = 1; Snd.creak(); const r = Math.random();
+          if (r < .34) { const it = KEEPS[keepCount() % KEEPS.length]; G.keeps.n = keepCount() + 1; G.keeps[key] = 2; setTimeout(() => Snd.ping(), 350); buzz(20); caption('You try the ' + what + '. Inside: ' + it + '. You keep it. (Keepsakes: ' + keepCount() + ')', 4600); }
+          else if (r < .67) {
+            if (fright()) { const k = Math.random() * SCARE.length | 0; setTimeout(() => { Snd.sting(); buzz([120, 50, 220]); }, 300); caption('You try the ' + what + '. ' + SCARE[k], 4600);
+              if (k === 1) { const e = cutMesh(art('eye'), false); e.position.set(0, (m.userData.h || 1) * .55, .03); m.add(e); setTimeout(() => { m.remove(e); }, 1700); } }
+            else { Snd.tick(); caption('You try the ' + what + '. ' + SOFT[Math.random() * SOFT.length | 0], 4600); }
+          }
+          else caption('You try the ' + what + '. ' + DULL[Math.random() * DULL.length | 0], 4200);
+          R.poked = (R.poked || 0) + 1; save();
+        } };
+      m.userData.thing = t; R.hits.push(m); R.things.push(t);
+    });
   }
   // the cat can always be petted, wherever it turns up. Pet it in every room it lives in for "Purrfect".
   const PET = ['The cat allows it.', 'It leans into your hand. Paper, but warm.', 'It purrs. The whole room hums a little.', 'It pretends not to notice. It noticed.', 'It shuts its eyes. Nothing moves.'];
@@ -3119,7 +3168,7 @@
     }
     B.moved = moved; if (room.onStep) room.onStep(t, moved);
     if (room.neglect) neglectStep(room);
-    fidget(room);
+    fidget(room); portTick(room);
     checkCaught();
   }
   function blinkUpdate(dt) {
@@ -3344,7 +3393,7 @@
   function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
   function drawLedger() {
     const s = $('slots'); s.textContent = '';
-    $('moths').textContent = 'Paper moths found: ' + mothCount() + ' of ' + MOTHS.length + '. Cat petted in ' + catCount() + ' of ' + catRooms() + ' rooms' + (purrfect() ? ': Purrfect.' : '.'); const h = $('heard'); h.textContent = ''; G.heard.slice(-8).forEach(t => { const p = document.createElement('p'); p.textContent = t; h.appendChild(p); }); $('heardH').style.display = G.heard.length ? '' : 'none';
+    $('moths').textContent = 'Paper moths found: ' + mothCount() + ' of ' + MOTHS.length + '. Cat petted in ' + catCount() + ' of ' + catRooms() + ' rooms' + (purrfect() ? ': Purrfect.' : '.') + ' Keepsakes: ' + keepCount() + '.'; const h = $('heard'); h.textContent = ''; G.heard.slice(-8).forEach(t => { const p = document.createElement('p'); p.textContent = t; h.appendChild(p); }); $('heardH').style.display = G.heard.length ? '' : 'none';
     for (let i = 0; i < 6; i++) { const d = document.createElement('div'); if (i < G.ledger) { if (i === 0) { const c = document.createElement('canvas'); c.width = 300; c.height = 200; A.approachGlyph(c); d.appendChild(c); } else { d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[i][0]; const m = document.createElement('small'); m.textContent = RULES[i][1]; d.appendChild(b); d.appendChild(m); } } s.appendChild(d); }
     if (G.done && G.done.pleat) { const d = document.createElement('div'); d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[6][0]; const m = document.createElement('small'); m.textContent = RULES[6][1]; d.appendChild(b); d.appendChild(m); s.appendChild(d); }
   }
@@ -3425,7 +3474,7 @@
     dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
-    safe: 'Open the safe. The House tells you one number each time you shut your eyes. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
+    safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
     count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is.',
@@ -3522,7 +3571,7 @@
   function boot(d) {
     let s = load() || {}; if (s.v !== 2) s = { opts: s.opts };   // rooms were renumbered in v1.7
     $('ver').textContent = VERSION; $('endVer').textContent = VERSION;
-    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {};
+    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {}; G.keeps = (load() || {}).keeps || {};
     const from = d && d.ix != null ? d : s;
     G.wrong = from.wrong || 0; G.ledger = from.ledger || 0; G.ledgerSeen = !!G.ledger;
     G.ix = clamp(from.ix || 0, 0, ROOMS.length - 1);
