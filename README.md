@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-nine rooms, seven house rules. Current version: v5.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty rooms, seven house rules. Current version: v5.9 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -297,6 +297,10 @@ A second new folding room (dawn, last chapter, after the Sun Room), and the firs
 ## The Fold-In (v5.8)
 
 A third new folding room (night, last chapter, after The Long Stare), folded on a wall instead of the floor. The far wall is a picture in ten strips: `D.T..tTd.t` (D d the two halves of a door, T t left and right halves of the Tenant). Six signs FOLD A to F each tuck two neighbouring strips out of sight (strips 1-2, 2-3, 3-4, 4-5, 5-6, 7-8) and the rest closes up; the same sign lets them out again; two folds cannot share a strip, so a sign that cannot fold just now is put away. Each sign stands under the strips it folds and moves with them. Door halves side by side make a door you can use. A left half of the Tenant beside a right half makes it whole: caught at night, or everything let out again in Gentle. The door needs A, C and E, and C must not be the first of them; C alone and F alone are both traps.
+
+## Blink Floyd (v5.9)
+
+Thomas's room (night, last chapter, after the Boiler Room): a paper pig on a string with the key tied under it, a brick wall the House is still building across the room, a prism with a lamp and a rainbow, a bed adrift near the ceiling, clocks and moons. All drawn for this game; no album art, logos, lyrics, recordings or tunes are used. The room has its own music in `sound.js` (`fheart`, `fpad`, `flead`): a slow two-beat pulse, four long chords in D minor and a sliding lead with echoes that picks its notes by chance, so it never repeats a line. Touch the prism to turn the rainbow onto the far wall, the gap in the bricks or the pig. Each blink the gap gains a course (two at the start, five seals it and resets the room) and the pig drifts up a notch (three notches), except where the rainbow falls: there a course comes off or the pig comes down. The gap can be stepped through at one course or none. Calling the pig straight down seals the wall on the third blink. Solve: gap twice, pig three times, take the key, gap twice, through to the door.
 
 ## The House's voice
 

@@ -77,7 +77,9 @@
     roomView: { wind: .35 },
     roomSizes: { hum: [70, .15], ev: [['creak', 12, .45]] },
     roomEcho: { air: [1200, .2] },
-    roomTwin: { ev: [['tick', 1.2, .35, 'X']] }
+    roomTwin: { ev: [['tick', 1.2, .35, 'X']] },
+    // Blink Floyd has music of its own: a slow pulse, long chords, a sliding lead that never plays the same line twice (all written here, nothing borrowed)
+    roomFloyd: { air: [500, .2], ev: [['fheart', .96, .5, 'X', 1], ['fpad', 9.6, .6, 'X', .3], ['flead', 19.2, .5, 'X', 10.2], ['tick', 1.92, .3, 'X', 5]] }
   };
   // rooms whose puzzle is counted or listened to (room.beat) keep only sounds that cannot be mistaken for a count
   const PERCUSSIVE = { tick: 1, drip: 1, pipe: 1, clink: 1, thump: 1, stepfar: 1, crackle: 1 };
@@ -113,7 +115,16 @@
     // ---- the small sounds a house makes. Each takes a time, a level, a place between the ears and where to send it.
     let tk = 0;
     const birdSong = [[2650, 1.25], [3100, 1.2], [2650, 1.25], [2380, 1.3]];   // the dawn bird sings exactly this, every time
+    // Blink Floyd's music. Four slow chords in D minor, a two-beat pulse, and a lead that wanders the pentatonic by chance with a slide into each note and two echoes.
+    const FCH = [[73.42, 146.83, 174.61, 220, 261.63, 329.63], [58.27, 116.54, 146.83, 174.61, 220], [49, 98, 233.08, 293.66, 349.23], [55, 110, 220, 293.66, 329.63]], FPEN = [293.66, 349.23, 392, 440, 523.25, 587.33, 698.46];
+    let fch = 0, fpos = 3;
     const EV = {
+      fheart(t, g, p, d) { tone(t, { f: 56, f1: 40, dur: .2, gain: g * .16, att: .006 }, d); tone(t + .27, { f: 50, f1: 38, dur: .17, gain: g * .1, att: .006 }, d); },
+      fpad(t, g, p, d) { const c = FCH[fch++ % FCH.length]; c.forEach((f, i) => { if (!i) { tone(t, { f, dur: 9.4, gain: g * .09, att: 1.2, lp: 300 }, d); return; }
+        [-1, 1].forEach(sd => tone(t + i * .12, { type: i % 2 ? 'triangle' : 'sawtooth', f: f * (1 + sd * .0035), dur: 9.8, gain: g * (i % 2 ? .016 : .006), att: 3.2, lp: 900, pan: sd * (.35 + i * .1) }, d)); }); },
+      flead(t, g, p, d) { const n = 3 + (Math.random() * 3 | 0); let a = t; for (let k = 0; k < n; k++) { fpos = Math.max(0, Math.min(FPEN.length - 1, fpos + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0])); const f = FPEN[fpos], dur = k === n - 1 ? 3.4 : rnd(1.1, 2.1), from = f * (Math.random() < .6 ? .891 : 1.06);
+          [[0, 1, -.25], [.48, .4, .6], [.96, .18, -.7]].forEach(e => { tone(a + e[0], { type: 'sawtooth', f: from, f1: f, dur: .22, gain: g * .028 * e[1], att: .03, lp: 1500, pan: e[2] }, d); tone(a + e[0] + .2, { type: 'sawtooth', f, f1: f * 1.004, dur, gain: g * .03 * e[1], att: .04, lp: 1300, pan: e[2] }, d); });
+          a += dur * .8; } },
       tick(t, g, p, d) { tk ^= 1; tone(t, { f: tk ? 1250 : 950, dur: .045, gain: g * .05, att: .002, pan: p }, d); nz(t, { dur: .025, type: 'highpass', f0: 3000, gain: g * .05, pan: p }, d); },
       drip(t, g, p, d) { const f = rnd(800, 1300); tone(t, { f, f1: f * 1.7, dur: .07, gain: g * .08, att: .003, pan: p }, d); tone(t + .05, { f: f * .62, dur: .22, gain: g * .03, pan: p }, d); },
       creak(t, g, p, d) { const f = rnd(70, 120), dur = rnd(.5, .95); tone(t, { type: 'triangle', f, f1: f * rnd(1.15, 1.5), dur, gain: g * .06, att: .08, lp: 600, pan: p }, d); nz(t, { dur, f0: rnd(480, 800), f1: rnd(800, 1100), q: 6, gain: g * .05, att: .1, pan: p }, d); },
@@ -152,7 +163,7 @@
       if (R.wind) { const w = loop(g, 'bandpass', 420, 3); w.g.gain.value = R.wind * .11; live.push(w.s, lfo(.07, 150, w.fl.frequency), lfo(.113, R.wind * .06, w.g.gain)); }
       if (R.water) { const w = loop(g, 'bandpass', 700, .7); w.g.gain.value = R.water * .035; live.push(w.s, lfo(.31, R.water * .02, w.g.gain)); }
       if (R.rumble) { const w = loop(g, 'lowpass', 90); w.g.gain.value = R.rumble * .5; live.push(w.s, lfo(.19, R.rumble * .15, w.g.gain)); }
-      const gens = R.ev.map(e => ({ kind: e[0], every: e[1], gain: e[2], exact: e[3] === 'X', next: t + (e[3] === 'X' ? e[1] : e[1] * rnd(.3, 1)) }));
+      const gens = R.ev.map(e => ({ kind: e[0], every: e[1], gain: e[2], exact: e[3] === 'X', next: t + (e[4] != null ? e[4] : e[3] === 'X' ? e[1] : e[1] * rnd(.3, 1)) }));
       return { name, g, live, gens, end(at) { try { g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at); g.gain.linearRampToValueAtTime(.0001, at + 2); } catch (e) { } live.forEach(n => { try { n.stop(at + 2.1); } catch (e) { } }); this.gens = []; } };
     }
     function setScene(name, beat) { const t = ac.currentTime; if (scene) scene.end(t); scene = makeScene(name, beat, t); curName = name; curBeat = !!beat; log.push(['scene', name, mode()]); }

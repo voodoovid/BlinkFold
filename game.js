@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.8';   // shown in the game; bump on every release
+  const VERSION = 'v5.9';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -12,7 +12,7 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
@@ -2690,6 +2690,69 @@
     lay0();
     return R;
   }
+  // Room: Blink Floyd (night). Thomas's room: a paper pig on a string, a brick wall the House is still building, a prism and its rainbow, a bed
+  // adrift near the ceiling. Each blink the gap in the wall gains a course and the pig drifts up a notch, except where the rainbow falls: there
+  // a course comes off, or the pig comes down. Five courses seal the gap and everything starts again. Gap twice, pig three times, key, gap twice.
+  function roomFloyd() {
+    const R = newRoom('floyd'), g = R.group, tex = Tex.wall3, W = walls(g, -3.5, 3.5, -6, 4.4); R.noCreep = true;
+    shell(g, -3.5, 3.5, -6, 4.4, tex);
+    W.e(art('windowMoon'), 2.6, .95); W.e(art('windowMoon'), -3.8, .95); W.w(art('windowMoon'), -3.8, .95); W.e(art('longClock', 3), .2, 0); W.s(art('longClock', 7), -2.4, 0); W.s(art('longClock', 11), 2.4, 0); W.s(art('picture', 2), 0, 1.6); W.n(art('sconce'), -2.0, 1.9); W.n(art('sconce'), 2.0, 1.9);
+    pendant(g, 0, 1.4); lay(g, art('runner'), 0, .009, 2.2, 0); deco(g, art('crate'), 2.9, 0, 3.7, -.3, true); deco(g, art('sack'), -3.0, 0, -.9, .3, true);
+    lights(g, { spot: [0, 2.95, 2.6, 0, 0, -1.6, 1.15, 1.2], points: [[0, 2.2, 1.4, 0xf1b765, .9, 8], [0, 2.2, -4.2, 0xf1b765, .8, 7], [-3.0, 1.2, 1.0, 0xffffff, .5, 4]], amb: .5 });
+    const WZ = -1.6, CH = .36, gap = { x0: -.45, x1: .45, z0: WZ - .45, z1: WZ + .45, off: true };
+    R.walk = [{ x0: -3.1, x1: 3.1, z0: WZ + .4, z1: 4.0 }, gap, { x0: -3.1, x1: 3.1, z0: -5.5, z1: WZ - .4 }]; R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [12, 34];
+    const bm = [0x9c4a34, 0xa9553a, 0x8f432f].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0xcfc3a6, specular: 0, shininess: 0 });
+    const brick = (x, c, w) => { const m = new T.Mesh(new T.BoxGeometry(w - .03, CH - .04, .24), bm[(Math.round(x * 7) + c * 2 + 30) % 3]); m.position.set(x, c * CH + CH / 2, WZ); m.castShadow = true; g.add(m); return m; };
+    // the wall either side of the gap, left unfinished: the top steps down towards the middle
+    [-1, 1].forEach(sd => { for (let c = 0; c < 7; c++) { const off = c % 2 ? .3 : 0; for (let x = .6 + off; x < 3.5; x += .6) { const top = sd < 0 ? (x > 2.2 ? 7 : x > 1.3 ? 6 : 4) : (x > 2.6 ? 6 : x > 1.5 ? 5 : 3); if (c >= top) continue; const w = Math.min(.6, 3.5 - x); brick(sd * (x + w / 2), c, w); } if (off) brick(sd * .75, c, .3); }
+      const bed = new T.Mesh(new T.BoxGeometry(2.9, .03, .26), mortar); bed.position.set(sd * 2.05, .015, WZ); g.add(bed); });
+    deco(g, art('crate'), -2.6, 0, WZ + .7, .2, true); const spare = [[-1.9, .1], [-1.75, .46], [2.2, .1]].map(p => { const m = new T.Mesh(new T.BoxGeometry(.57, .3, .22), bm[1]); m.position.set(p[0], p[1] > .2 ? .47 : .16, WZ + 1.0 + p[1] * .3); m.rotation.y = p[0] * .3; g.add(m); return m; });
+    const courses = []; for (let c = 0; c < 5; c++) { const a = brick(-.3, c, .6), b = brick(.3, c, .6); if (c % 2) { a.position.x = -.15; b.position.x = .45; } courses.push([a, b]); }
+    // the lamp, the prism and the colours
+    const PX = -1.3, PZ0 = .2, PY = 1.08, stand = new T.Mesh(new T.BoxGeometry(.2, .9, .2), mat(Tex.wood)); stand.position.y = .45;
+    const pn = new T.Group(); pn.add(stand); const pr = new T.Mesh(new T.CylinderGeometry(.17, .17, .3, 3), new T.MeshBasicMaterial({ color: 0xf4f1e6, transparent: true, opacity: .82 })); pr.position.y = PY; pn.add(pr);
+    const beam = new T.Mesh(new T.BoxGeometry(PX + 3.45, .03, .03), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 })); beam.position.set((PX - 3.45) / 2, PY, PZ0); g.add(beam); W.w(art('sconce'), PZ0, PY - .25);
+    const rain = new T.Group(); [0xd64541, 0xe98b39, 0xe9d24a, 0x58a55c, 0x4a78c2, 0x7a55a8].forEach((c, i) => { const b = new T.Mesh(new T.BoxGeometry(.035, .028, 1), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .85 })); b.geometry.translate(0, 0, .5); b.rotation.x = (i - 2.5) * .011; b.position.y = (2.5 - i) * .012; rain.add(b); }); rain.position.set(PX, PY, PZ0); g.add(rain);
+    const AIM = ['the far wall', 'the gap in the bricks', 'the pig']; R.aim = 0;
+    thing(R, { id: 'prism', name: 'the prism', node: pn, x: PX, z: PZ0, solid: false, fixed: true, lookable: false, reach: 2.6, far: 'A glass prism on a stand, with a lamp shining through it.',
+      use() { R.aim = (R.aim + 1) % 3; R.turns = (R.turns || 0) + 1; Snd.tick(); buzz(10); caption('You turn the prism. The colours fall on ' + AIM[R.aim] + ' now.', 3400); } });
+    // the pig, and the key on its string
+    const PGX = 1.25, PGZ = -.4, HY = [.95, 1.35, 1.7, 2.02], pgn = new T.Group(), pm = cutMesh(art('pig')); pm.scale.x = -1; pgn.add(pm);
+    const km = cutMesh(art('key'), false); km.scale.set(.75, .75, 1); km.position.set(0, -.52, .01); pgn.add(km); const str = new T.Mesh(new T.BoxGeometry(.012, .2, .012), new T.MeshBasicMaterial({ color: 0x1d1712 })); str.position.y = -.05; pgn.add(str);
+    let n = 2, h = 3;
+    const pig = thing(R, { id: 'pig', name: 'the pig', node: pgn, x: PGX, z: PGZ, solid: false, fixed: true, lookable: false, reach: 2.2, far: 'A paper pig, full of air, with a key tied under it.',
+      use() { if (G.hasKey) { caption('A paper pig. It seems lighter without the key.', 3200); return; } if (h > 0) { caption('The key hangs under the pig, out of reach. The pig comes down for the colours.', 4200); return; }
+        km.visible = false; str.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key, untied from the pig. The door is beyond the wall.', 4200); } });
+    pgn.position.y = HY[h];
+    const bed = cutMesh(art('bed')); bed.position.set(-1.9, 1.75, -4.4); bed.rotation.z = .12; g.add(bed);
+    thing(R, { id: 'door', node: standing(art('door', 77), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, on the far side of the bricks.',
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is tied under the pig.', 4000); return; } Snd.creak(); nextRoom(); } });
+    const lay0 = () => { courses.forEach((p, c) => { p[0].visible = p[1].visible = c < n; }); gap.off = n > 1; };
+    R.onStep = () => {
+      const out = [];
+      if (R.aim === 1) { if (n > 0) { n--; out.push('A course came off the gap.'); } } else { n++; Snd.latch(true); out.push('The House laid another course in the gap.'); }
+      if (!G.hasKey) { if (R.aim === 2) { if (h > 0) { h--; out.push(h ? 'The pig came down a little.' : 'The pig came right down. The key is in reach.'); } } else if (h < 3) { h++; out.push('The pig drifted up.'); } }
+      if (n >= 5) { R.sealed = (R.sealed || 0) + 1; n = 2; if (!G.hasKey) h = 3; out.length = 0; out.push('The gap was bricked right up. The House took it down to two courses to build it again' + (G.hasKey ? '.' : ', and the pig went back to the ceiling.')); }
+      lay0(); if (n > 1 && Math.abs(G.z - WZ) < .5) G.z = WZ + (G.z < WZ ? -.6 : .6);
+      R.msg = out.join(' ') + (n <= 1 ? ' The gap is low enough to step through.' : '');
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 5200); };
+    let t0 = 0;
+    R.tick = () => { t0 += .016; const ty = HY[h] + Math.sin(t0 * 1.3) * .035; pgn.position.y += (ty - pgn.position.y) * .06; pgn.rotation.z = Math.sin(t0 * .9) * .04; bed.position.y = 1.75 + Math.sin(t0 * .7) * .06;
+      const tg = R.aim === 0 ? [3.45, 1.5, .4] : R.aim === 1 ? [0, Math.max(.2, n * CH - .1), WZ + .13] : [PGX - .2, pgn.position.y + .35, PGZ]; v3.set(tg[0], tg[1], tg[2]); rain.lookAt(v3); rain.scale.z = Math.hypot(tg[0] - PX, tg[1] - PY, tg[2] - PZ0); };
+    R.debug = () => ({ n, h, aim: R.aim, sealed: R.sealed || 0 });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'I am building a wall in here. One course every time you rest your eyes. The door is beyond it, and the key is tied to the pig. I do not lay bricks in coloured light. The pig, on the other hand, comes down for it.'];
+      if (G.hasKey && !s.k) return ['k', 'You have the key. The pig may keep the string. Now mind my wall.'];
+      if (R.sealed && !s.l) return ['l', 'Finished. A whole wall, and you on the wrong side of it. I have taken it down to do again. I enjoy the work.'];
+      if (R.n >= 3 && !s.b) return ['b', 'The pig is not mine. Nor is the bed. Things drift in at night. There is a great deal of room on the dark side of the ceiling.'];
+      if ((R.sealed || 0) >= 2 && !s.h) return ['h', 'The colours cannot be in two places. Clear the gap first. Then call the pig down. Then clear the gap again. Count the courses.'];
+      return null;
+    };
+    lay0();
+    return R;
+  }
   // Room: the fold-in (night). Fold, on a wall. The far wall is a picture cut into ten strips: half a door at one end, the other half seven strips
   // along, and two halves of the Tenant in between (twice over). Each sign tucks two strips out of sight, or lets them out again. Bring the door
   // halves together (A, C and E) without ever letting a left half of the Tenant meet a right half: C must not be the first of the three.
@@ -3166,7 +3229,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomClocks, roomBooks, roomBoiler, roomDry, roomFoldin, roomSettings, roomWatchers, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -3305,6 +3368,7 @@
     'Keep them shut. Now the clock shop. None of them agree, and all of them are mine.',
     'Keep them shut. The library. Somebody has put my ledgers back in the wrong order. It may have been me.',
     'Keep them shut. You have been at it all day. It has got dark. Down to the boiler. Mind your hands. It is hot, and it has company.',
+    'Keep them shut. The next room came with a pig. I did not ask for it. I have started a wall.',
     'Keep them shut. The air is dry in the long room. You will see.',
     'Keep them shut. Next door I have cut a picture into strips. Some of it is a door. Some of it is not.',
     'Keep them shut. Dinner is served again. You are on the wrong side of it.',
@@ -3665,6 +3729,7 @@
     warm: 'Find the key under the floor. Walk somewhere, blink, and the House says warmer or colder. Blink while standing on the spot and the board lifts.',
     hide: 'Find the Lodger three times. He hides behind a different piece of furniture each time you shut your eyes. Walk round it and touch him.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
+    floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each blink the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes shut on their own every six seconds. On every blink the Tenant comes half the distance to you.',
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
@@ -3680,7 +3745,7 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory', 'The Pleat', 'Pantry', 'Turning Room', 'Music Room', 'Waxed Floor', 'Folding Table', 'Safe Room', 'Small Door', 'Portrait Room', 'Twelve Doors', 'Footprints', 'Shut Like a Book', 'Lift', 'Paper Stairs', 'Tall and Small', 'Flooded Cellar', 'Looking-Glass Room', 'Gate Room', 'Lamp Room', 'Sloping Shelf', 'The Concertina', 'Packing Room', 'Clock Shop', 'Library', 'Boiler Room', 'The Long Stare', 'The Fold-In', 'Place Settings', 'Long Gallery', 'Eyes Narrow Shut', 'The Folded Map', 'Bridge', 'Sun Room', 'The Paper Path', 'Yesterday\'s Guest', 'The House Solves You', 'Ledger Room'];
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory', 'The Pleat', 'Pantry', 'Turning Room', 'Music Room', 'Waxed Floor', 'Folding Table', 'Safe Room', 'Small Door', 'Portrait Room', 'Twelve Doors', 'Footprints', 'Shut Like a Book', 'Lift', 'Paper Stairs', 'Tall and Small', 'Flooded Cellar', 'Looking-Glass Room', 'Gate Room', 'Lamp Room', 'Sloping Shelf', 'The Concertina', 'Packing Room', 'Clock Shop', 'Library', 'Boiler Room', 'Blink Floyd', 'The Long Stare', 'The Fold-In', 'Place Settings', 'Long Gallery', 'Eyes Narrow Shut', 'The Folded Map', 'Bridge', 'Sun Room', 'The Paper Path', 'Yesterday\'s Guest', 'The House Solves You', 'Ledger Room'];
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
