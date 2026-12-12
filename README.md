@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-four rooms, seven house rules. Current version: v7.2 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-four rooms, seven house rules. Current version: v7.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -371,9 +371,9 @@ Thomas only noticed changes that turned out not to count. The restless portraits
 
 ## The House's voice
 
-The House speaks with the phone's own speech voice by default (a British male voice such as Daniel where the phone has one), slowed and, at night, pitched down. The pause menu row "House voice" switches to **Natural**, a clearer pre-recorded neural voice (Piper, the VCTK British set, speaker p254, a deep southern English man; no added roughness, a little room echo, made loud). Its recordings live in `voice/` (one file per room, named by hash, indexed by `voice/lines.js`) and are downloaded only when Natural is chosen; `sw.js` saves each one the first time it is fetched so it plays offline afterwards. A line with no recording, or one that cannot play, is spoken by the phone's voice. Run `node tools/voice.js` after changing any spoken line (needs ffmpeg with libmp3lame, `pip install piper-tts`, and the model files in `tools/models/`; the tool's header says where to get them; `GRAVEL=1|2` adds roughness, which Thomas rejected). A flite voice (v1.8) and the rough version of this one (v1.9 draft) were tried and rejected. Because a page cannot make the phone's speech louder, music and effects are mixed well under the voice instead (`MIX` and `DUCK` in `game.js`).
+The House speaks with the phone's own speech voice by default (a British male voice such as Daniel where the phone has one), slowed and, at night, pitched down. The pause menu row "House voice" switches to **Natural**, a clearer pre-recorded neural voice (since v7.6: Kokoro, British female voice `bf_isabella`, Thomas's pick; no effects at all, only levelled). Its recordings live in `voice/` (one file per room, named by hash, indexed by `voice/lines.js`) and are downloaded only when Natural is chosen; `sw.js` saves each one the first time it is fetched so it plays offline afterwards. A line with no recording, or one that cannot play, is spoken by the phone's voice. Run `node tools/voice.js` after changing any spoken line (needs ffmpeg with libmp3lame, `pip install kokoro-onnx soundfile`, and the model files in `tools/models/`; the tool's header says where to get them). Rejected along the way: flite (v1.8), Piper voices with added gravel (v1.9 draft), the Piper VCTK man p254 used in v6.6 to v7.5 (hard to understand, and its baked-in echo), and effects (pitch, rasp, whisper) laid over a plain voice. Because a page cannot make the phone's speech louder, music and effects are mixed well under the voice instead (`MIX` and `DUCK` in `game.js`).
 
-Voice credit: built with Piper from the CSTR VCTK Corpus (University of Edinburgh, CC BY 4.0), modified.
+Voice credit: Kokoro-82M (hexgrad, Apache 2.0).
 
 Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Lay the phone face-down to shut your eyes. iPad and desktop also work.
 
