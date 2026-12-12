@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v7.9 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v8.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 

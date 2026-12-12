@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.9';   // shown in the game; bump on every release
+  const VERSION = 'v8.0';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -212,7 +212,7 @@
     }
     function stop() { if (cur) { const s = cur; cur = null; try { s.stop(); } catch (e) { } } }
     return {
-      ok: !!I, stop, has: t => !!(I && I.lines[t]), missed: [], played: 0, stalled: 0,
+      ok: !!I, stop, get busy() { return !!cur; }, has: t => !!(I && I.lines[t]), missed: [], played: 0, stalled: 0,
       keep(list) { if (list) want = list; Object.keys(bufs).forEach(g => { if (want.indexOf(g) < 0) delete bufs[g]; }); want.forEach(need); },
       play(text, onend, stalled) {
         const L = I && I.lines[text], ac = Snd.ctx; if (!L) this.missed.push(text);
@@ -239,31 +239,55 @@
     }
     function chosen() { const v = list(); return v.find(x => x.name === G.opts.sysVoice) || v[0] || null; }
     if (SS) { try { SS.getVoices(); SS.addEventListener && SS.addEventListener('voiceschanged', () => { if (window.__syncVoice) window.__syncVoice(); }); } catch (e) { } }
+    // v8.0: a line is never cut off by the eyes opening, a room loading or the next line. One line speaks at a time; the newest line waits
+    // for it (an older waiting line is dropped, and a line that has waited 12 s is stale and dropped too). Only stop() cuts: a new build, the voice switch.
+    let pend = null, gen = 0, poll = null, keep = null;
+    const est = t => 1.4 + t.length * .085;   // seconds a line takes at the House's slow rate: the fallback when the device never says it has finished
+    function finished(g) {
+      if (g !== gen) return; gen++; cur = null; clearInterval(poll); poll = null; Snd.duck(false); if (B.phase === 'shut') Snd.done();
+      const p = pend; pend = null; if (p && performance.now() - p.t < 12000 && G.opts.sound) play(p.text);
+    }
+    function busy() { return !!cur || Rec.busy; }
     function speak(text, vol) {
       try {
-        if (SS.speaking || SS.pending) SS.cancel();
-        const u = new SpeechSynthesisUtterance(text), v = chosen();
+        if (vol === 0) { const u = new SpeechSynthesisUtterance(text); u.volume = 0; keep = u; SS.speak(u); return; }   // the silent unlock: not a line
+        if (SS.speaking || SS.pending) SS.cancel();   // only something of ours that already finished (or a stuck engine) can be left here
+        const u = new SpeechSynthesisUtterance(text), v = chosen(), g = ++gen;
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
         u.rate = light() ? .8 : .82; u.pitch = !light() ? .6 : fright() ? .86 : 1; u.volume = vol == null ? 1 : vol; cur = u; // keep a reference: Safari drops utterances that get collected
-        if (u.volume > 0) { Snd.duck(true, 2.5 + text.length * .11); u.onend = u.onerror = () => { if (cur === u) { Snd.duck(false); if (B.phase === 'shut') Snd.done(); } }; }
+        Snd.duck(true, 2.5 + text.length * .11); u.onend = u.onerror = () => { if (cur === u) finished(g); };
+        // iOS Safari does not always send onend: watch the engine, and give up well past the line's own length
+        const t0 = performance.now(), lim = est(text) * 2000 + 3000; let heard = false; clearInterval(poll);
+        poll = setInterval(() => { if (cur !== u) { clearInterval(poll); return; } const on = SS.speaking || SS.pending; if (on) heard = true; const el = performance.now() - t0; if ((heard && !on && el > 600) || (!heard && el > 2500) || el > lim) finished(g); }, 300);
         SS.speak(u);
-      } catch (e) { }
+      } catch (e) { finished(gen); }
+    }
+    function play(text) {
+      sub.textContent = text; sub.classList.toggle('on', document.body.classList.contains('shut'));   // a line that waited into open eyes is shown again in the room, not in the dark
+      if (G.opts.natural === true) {
+        const g = ++gen; cur = { rec: text };
+        if (Rec.play(text, () => finished(g), t => { if (g !== gen) return; if (!tts && !waiting && SS) { cur = null; speak(t); } else finished(g); })) { Snd.duck(true, 30); return; }
+        cur = null; gen++;
+      }
+      if (tts) { const g = ++gen; cur = { tts: text }; Snd.duck(true, 2 + text.length * .09); try { const p = tts.speak(text, { voice: G.opts.voice, rate: light() ? .85 : .9, language: 'en' }); p && p.then ? p.then(() => finished(g), () => finished(g)) : setTimeout(() => finished(g), est(text) * 1000); } catch (e) { finished(g); } }
+      else if (!waiting && SS) speak(text);
     }
     return {
       get system() { return !tts && !waiting && !!SS; },
       get claude() { return !!tts || waiting; },
+      get busy() { return busy(); }, get waiting() { return pend ? pend.text : null; },
       list, chosen,
       unlock() { if (unlocked || !this.system) return; unlocked = true; speak(' ', 0); }, // iOS only lets a page speak after a tap has started it once
-      sample(rec) { if (!G.opts.sound) return; const t = tr('I am the house.'); if (rec) { Rec.play(t, () => { }); return; } if (this.system) speak(t); },
+      sample(rec) { if (!G.opts.sound) return; this.stop(); const t = tr('I am the house.'); if (rec) { Rec.play(t, () => { }); return; } if (this.system) speak(t); },
       say(text) {
-        text = tr(text); sub.textContent = text; sub.classList.add('on');
-        if (!G.opts.sound) return;
-        if (G.opts.natural === true && Rec.play(text, () => { Snd.duck(false); if (B.phase === 'shut') Snd.done(); }, t => { if (!tts && !waiting && SS && sub.classList.contains('on')) speak(t); })) { Snd.duck(true, 30); return; }
-        if (tts) { Snd.duck(true, 2 + text.length * .09); try { const p = tts.speak(text, { voice: G.opts.voice, rate: light() ? .85 : .9, language: 'en' }); p && p.catch && p.catch(() => { }); } catch (e) { } }
-        else if (!waiting && SS) speak(text);
+        text = tr(text);
+        if (!G.opts.sound) { sub.textContent = text; sub.classList.add('on'); return; }
+        if (busy()) { pend = { text, t: performance.now() }; return; }   // wait for the line being spoken; only the newest waits
+        play(text);
       },
+      release() { sub.classList.remove('on'); },   // eyes open: the dark's subtitle goes (the words are shown again in the room), the voice carries on
       stop() {
-        sub.classList.remove('on'); cur = null; Snd.duck(false); Rec.stop();
+        sub.classList.remove('on'); pend = null; gen++; cur = null; clearInterval(poll); poll = null; Snd.duck(false); Rec.stop();
         try { if (tts) { const p = tts.stop(); p && p.catch && p.catch(() => { }); } } catch (e) { }
         try { SS && SS.cancel(); } catch (e) { }
       }
@@ -3926,7 +3950,7 @@
   function onOpen(ts) {
     document.body.classList.remove('folding');
     if (G.mode === 'moving' && Upd && Upd.ready) { Voice.stop(); Upd.apply(); return; }   // a new build is waiting: take it now, in the dark, with the room just saved
-    document.body.classList.remove('shut'); Voice.stop(); Snd.dark(false);
+    document.body.classList.remove('shut'); Voice.release(); Snd.dark(false);
     if (B.lineId) room.said[B.lineId] = true;   // it counts as said even on a short blink: the words are shown again now
     const tn = room.tenant; if (tn && tn.active) faceMe(tn);
     if (G.mode === 'moving') G.mode = 'play';
