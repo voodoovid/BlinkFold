@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.8';   // shown in the game; bump on every release
+  const VERSION = 'v7.9';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1697,7 +1697,7 @@
   // Room: the twin room (dawn). The room is the same on both sides, but for one thing. Touch the thing that does not match.
   // Three right and the door unlocks. After each, the House changes something else in the dark.
   function roomTwin() {
-    const R = newRoom('twin'), g = R.group, W = walls(g, -3.5, 3.5, -4, 3.5); R.noCreep = true;
+    const R = newRoom('twin'), g = R.group, W = walls(g, -3.5, 3.5, -4, 3.5); R.noCreep = true; R.noFold = true;   // v7.9: a fold where a card moved pointed straight at the answer
     shell(g, -3.5, 3.5, -4, 3.5, Tex.wall7);
     lay(g, art('runner'), 0, .01, -1.6, 0); lay(g, art('runner'), 0, .01, 1.6, 0); pendant(g, 0, -1.2); pendant(g, 0, 1.6);
     lights(g, { spot: [0, 2.95, 2.4, 0, 0, -1.6, 1.25, 1.1], points: [[0, 2.0, -1.4, 0xf1b765, .8, 7]], amb: .58 });
@@ -1708,10 +1708,20 @@
     add(W.w(art('picture', 1), -2.2, 1.6), W.e(art('picture', 1), -2.2, 1.6)); add(deco(g, art('plant'), -2.9, 0, -3.5, .4), deco(g, art('plant'), 2.9, 0, -3.5, -.4)); add(deco(g, art('stool'), -2.4, 0, 1.0, .3, true), deco(g, art('stool'), 2.4, 0, 1.0, -.3, true));
     add(W.w(art('windowMoon'), .4, .95), W.e(art('windowMoon'), .4, .95)); add(deco(g, art('vase'), -2.4, .52, 1.0, .3), deco(g, art('vase'), 2.4, .52, 1.0, -.3)); add(W.w(art('longClock', 5), 2.4, 0), W.e(art('longClock', 5), 2.4, 0)); add(W.n(art('portrait', 0), -2.2, 1.55), W.n(art('portrait', 0), 2.2, 1.55));
     let odd1 = -1, kind = 0, right = 0, side = 0, lv = 0;
-    const AMT = [[.42, 1.5, .42], [.32, 1.36, .32], [.24, 1.27, .24]];   // v7.5: v5.0's .15 and .09 rad (about 5 degrees) could not be seen on a phone, where you only ever see one twin at a time
+    // v7.9 more kinds: 0 gone (first find only), 1 crooked, 2 swollen, 3 lifted, 4 a different picture (ALT), 5 slid along (not stools or vases: the vase would float), 6 off colour, 7 mirrored (clocks only: the rest are near symmetric).
+    // Every amount still shrinks each round (v7.5 set them big enough to see on a phone, where you only see one twin at a time).
+    const AMT = [[.42, 1.5, .42, 0, .55, .75], [.32, 1.36, .32, 0, .42, .65], [.24, 1.27, .24, 0, .32, .56]];   // tilt, swell, lift, -, slide m, tint strength
+    const ALT = [() => art('picture', 2), null, null, null, () => art('vase', 1), () => art('longClock', 11), () => art('sitter', 9)];   // pictures, plants, stools, windows, vases, clocks, portraits
+    const FLIP = [0, 0, 0, 0, 0, 1, 0], TINT = new T.Color(0x4f78ff), SLIDE = [1, 1, 0, 1, 0, 1, 1], WHITE = new T.Color(0xffffff);
+    const kinds = (i, first) => [first ? 0 : -1, 1, 2, 3, ALT[i] ? 4 : -1, SLIDE[i] ? 5 : -1, 6, FLIP[i] ? 7 : -1].filter(k => k >= 0);
+    pairs.forEach((p, i) => [p.l, p.r].forEach(m => { m.userData.tex0 = m.material.map; m.userData.x0 = m.position.x; m.userData.z0 = m.position.z; }));
+    const setTex = (m, tex) => { if (m.material.map === tex) return; m.material.map = tex; if (m.customDepthMaterial) m.customDepthMaterial.map = tex; };
     const apply = () => pairs.forEach((p, i) => { const on = i === odd1, A = AMT[lv];
-      [[p.r, p.y, p.sr, 0], [p.l, p.yl, p.sl, 1]].forEach(q => { const m = q[0], me = on && side === q[3], k = me && kind === 2 ? A[1] : 1; m.visible = !(me && kind === 0); m.rotation.z = me && kind === 1 ? A[0] : 0; m.scale.set(q[2].x * k, q[2].y * k, q[2].z); m.position.y = q[1] + (me && kind === 3 ? A[2] : 0); }); });
-    const roll = () => { let n; do { n = Math.random() * pairs.length | 0; } while (n === R.lastOdd); odd1 = R.lastOdd = n; lv = Math.min(2, right); kind = lv ? 1 + (Math.random() * 3 | 0) : Math.random() * 4 | 0; side = lv ? Math.random() * 2 | 0 : 0; apply(); };
+      [[p.r, p.y, p.sr, 0], [p.l, p.yl, p.sl, 1]].forEach(q => { const m = q[0], u = m.userData, me = on && side === q[3], k = me && kind === 2 ? A[1] : 1, d = me && kind === 5 ? A[4] : 0;
+        m.visible = !(me && kind === 0); m.rotation.z = me && kind === 1 ? A[0] : 0; m.scale.set(q[2].x * k * (me && kind === 7 ? -1 : 1), q[2].y * k, q[2].z); m.position.y = q[1] + (me && kind === 3 ? A[2] : 0);
+        m.position.x = u.x0 + Math.cos(m.rotation.y) * d; m.position.z = u.z0 - Math.sin(m.rotation.y) * d;
+        m.material.color.copy(WHITE).lerp(TINT, me && kind === 6 ? A[5] : 0); setTex(m, me && kind === 4 ? ALT[i]().tex : u.tex0); }); });
+    const roll = () => { let n; do { n = Math.random() * pairs.length | 0; } while (n === R.lastOdd); odd1 = R.lastOdd = n; lv = Math.min(2, right); const K = kinds(n, !lv); let k; do { k = K[Math.random() * K.length | 0]; } while (K.length > 1 && k === R.lastKind); kind = R.lastKind = k; side = lv ? Math.random() * 2 | 0 : 0; apply(); };
     function pick(i) {
       if (R.open) { caption('They match. Everything matches. Go on.'); return; }
       if (odd1 < 0) { caption('Everything matches, for the moment. Rest your eyes.', 3600); return; }
