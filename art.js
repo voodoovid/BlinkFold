@@ -203,6 +203,20 @@ window.Art = (function () {
   }
 
   // ---- props
+  // a paper pig, inflated: seams, a patch and a tether ring (Blink Floyd)
+  const pig = () => cut(1.5, .95, (g, h) => {
+    const pk = '#e8a7a0', dk = '#c97f7c', ln = '#7a4a48';
+    g.fillStyle = dk; [[30, h * .78], [42, h * .82], [62, h * .82], [74, h * .78]].forEach(p => { g.beginPath(); g.moveTo(p[0] - 4, h * .6); g.lineTo(p[0] + 4, h * .6); g.lineTo(p[0] + 3, p[1] + 8); g.lineTo(p[0] - 3, p[1] + 8); g.closePath(); g.fill(); });
+    g.fillStyle = pk; g.beginPath(); g.ellipse(50, h * .48, 36, h * .33, 0, 0, 6.2832); g.fill();
+    g.beginPath(); g.ellipse(84, h * .44, 13, h * .2, 0, 0, 6.2832); g.fill();
+    g.fillStyle = dk; g.beginPath(); g.ellipse(96, h * .47, 4.5, h * .09, 0, 0, 6.2832); g.fill();
+    g.fillStyle = pk; g.beginPath(); g.moveTo(78, h * .28); g.lineTo(82, h * .08); g.lineTo(88, h * .27); g.closePath(); g.fill(); g.fillStyle = dk; g.beginPath(); g.moveTo(84, h * .28); g.lineTo(90, h * .12); g.lineTo(92, h * .3); g.closePath(); g.fill();
+    g.fillStyle = '#2a1d1b'; g.beginPath(); g.arc(87, h * .4, 1.3, 0, 6.2832); g.fill(); g.beginPath(); g.arc(95, h * .45, .7, 0, 6.2832); g.arc(97, h * .49, .7, 0, 6.2832); g.fill();
+    g.strokeStyle = ln; g.lineWidth = .7; g.setLineDash([2, 2]); [34, 50, 66].forEach(x => { g.beginPath(); g.ellipse(x, h * .48, 5, h * .32, 0, -1.4, 1.4); g.stroke(); }); g.setLineDash([]);
+    g.fillStyle = '#d9c9a4'; g.fillRect(40, h * .3, 9, 8); g.strokeRect(40, h * .3, 9, 8);
+    g.lineWidth = 1.3; g.strokeStyle = dk; g.beginPath(); g.moveTo(14, h * .42); g.bezierCurveTo(6, h * .3, 4, h * .5, 9, h * .46); g.bezierCurveTo(12, h * .42, 6, h * .36, 3, h * .44); g.stroke();
+    g.strokeStyle = '#3a2c22'; g.lineWidth = 1; g.beginPath(); g.arc(50, h * .84, 2.2, 0, 6.2832); g.stroke();
+  }, { seed: 31 });
   const key = () => cut(.26, .54, (g) => {
     circ(g, 50, 40, 32, BRASS, 2.4);
     hole(g, () => circ(g, 50, 40, 15, '#000', 0)); circ(g, 50, 40, 15, null, 2);
@@ -832,5 +846,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
 })();

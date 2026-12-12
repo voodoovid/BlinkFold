@@ -123,7 +123,7 @@ window.SOLVE = (() => {
       if (!R().open) return 'gauges not green'; await Q.sleep(900); await Q.use('door');
     },
     async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 1); await Q.blink(20, () => B.beats >= 2); if (!R().there) return 'not at five'; await Q.use('door'); },
-    async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door'); },
+    async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.blink(); if (!R().shifted) return 'door did not move'; await Q.use('door'); },   // v5.6: the door moves on the first blink after the key is taken
     async settings() {
       await Q.use('mine'); await Q.sleep(400); if (!G.seat) return 'did not sit'; await Q.gaze('far'); await Q.blink();
       if (G.z > -1.5) return 'did not cross'; G.seat = null; await Q.frames(3); await Q.use('door');
@@ -274,6 +274,27 @@ window.SOLVE = (() => {
       for (let i = 0; i < 3; i++) { const c = R().debug().carry[0], t = th('hood' + c); Q.goto({ x: t.x, z: t.z }, 1.0); Q.face({ x: t.x, y: 1.25, z: t.z }); await Q.frames(3); await Q.blink(2); await Q.sleep(300);
         if (R().debug().carry.indexOf(c) < 0) return 'carrier ' + c + ' passed its piece on while watched: ' + R().debug().carry; await Q.use('hood' + c, { stay: true }); await Q.sleep(400); if (G.mode !== 'play') return 'caught'; if (R().debug().got !== i + 1) return 'piece ' + (i + 1) + ' not taken ' + JSON.stringify(R().debug()); }
       if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
+    // The Concertina: fold C, B, A, then take the three pieces from the nearest square
+    async fan() {
+      for (const k of [2, 1, 0]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); }
+      const d = R().debug(); if (d.pos.join() !== '0,0,0') return 'pieces at ' + d.pos; for (let i = 0; i < 3; i++) await Q.use('bit' + i); if (!G.hasKey) return 'no key'; await Q.use('door');
+    },
+    // Blink Floyd: rainbow on the gap for two blinks, on the pig for three, take the key, on the gap for two more, then through
+    async floyd() {
+      const aim = async k => { while (R().aim !== k) { await Q.use('prism', { stay: true }); await Q.sleep(150); } };
+      await aim(1); await Q.blink(); await Q.blink(); await aim(2); await Q.blink(); await Q.blink(); await Q.blink(); await Q.use('pig'); if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug());
+      await aim(1); await Q.blink(); await Q.blink(); if (R().debug().n > 1) return 'gap still shut ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
+    // The Fold-In: tuck away A, then C, then E (C first would make the Tenant whole)
+    async foldin() {
+      for (const k of [0, 2, 4]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k; }
+      if (!R().debug().whole) return 'no door ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
+    // The Paper Path: fold D, C, B; the door lands on the nearest square with the Tenant behind it
+    async path() {
+      for (const k of [3, 2, 1]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k; }
+      if (!R().debug().won) return 'not whole ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     // The Folded Map: east drops the Tenant down the hole, then north and west bring the key in
     async map() {

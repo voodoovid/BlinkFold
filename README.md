@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty rooms, seven house rules. Current version: v5.9 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -281,6 +281,26 @@ Thomas: the hotter-colder room is basic and should come much earlier. The rooms 
 **Counting Room**: the second tumbler shows seven candles of which two are snuffed (answer five, the House says seven); the third has two snuffed in front, three lit, and two more lit behind you (answer five).
 
 The door starts at its smallest (four unwatched blinks needed) and the figure stands nearer and strides 1.5 m. Turning your back on both from the start gets you caught on the third blink. The way through is to walk past the figure and stand with the door behind you and the figure in front.
+
+## Dark Room, harder (v5.6)
+
+The House says the door has not moved. On the first blink after you take the key it goes to the middle of the wall you came in by, and has to be found again in the dark.
+
+## The Concertina (v5.6)
+
+A new folding room (day, last chapter, after the Sloping Shelf). A strip of ten squares over a drop, three pieces of one key on squares 3, 6 and 8, black squares at 2 and 4, creases after squares 0, 1, 4, 5 and 7 with signs FOLD A to E. Look at a sign and blink: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond, and the strip ends there. A piece on a black square is lost and everything is laid out again; so is a strip folded right up with a piece left out of reach. Pieces can be taken from the nearest square. Of the thirty possible fold orders exactly one works: C, then B, then A.
+
+## The Paper Path (v5.7)
+
+A second new folding room (dawn, last chapter, after the Sun Room), and the first where you walk on what you folded. A strip of ten squares over a drop with squares 0, 3 and 6 missing; the door stands on square 9 and the Tenant on square 8. Creases after squares 1, 2, 5, 7 and 8 carry signs FOLD A to E. A fold lays everything beyond the crease back over this side: paper landing on a hole mends it, and the door and the Tenant ride their squares, so each fold swaps their order. The far part may not be longer than the near part. The door must end nearer than the Tenant with no hole before it. A dead end (a hole no crease can mend, or the Tenant stuck in front of the door) lays the strip out again. Exactly one order works: D, then C, then B.
+
+## The Fold-In (v5.8)
+
+A third new folding room (night, last chapter, after The Long Stare), folded on a wall instead of the floor. The far wall is a picture in ten strips: `D.T..tTd.t` (D d the two halves of a door, T t left and right halves of the Tenant). Six signs FOLD A to F each tuck two neighbouring strips out of sight (strips 1-2, 2-3, 3-4, 4-5, 5-6, 7-8) and the rest closes up; the same sign lets them out again; two folds cannot share a strip, so a sign that cannot fold just now is put away. Each sign stands under the strips it folds and moves with them. Door halves side by side make a door you can use. A left half of the Tenant beside a right half makes it whole: caught at night, or everything let out again in Gentle. The door needs A, C and E, and C must not be the first of them; C alone and F alone are both traps.
+
+## Blink Floyd (v5.9)
+
+Thomas's room (night, last chapter, after the Boiler Room): a paper pig on a string with the key tied under it, a brick wall the House is still building across the room, a prism with a lamp and a rainbow, a bed adrift near the ceiling, clocks and moons. All drawn for this game; no album art, logos, lyrics, recordings or tunes are used. The room has its own music in `sound.js` (`fheart`, `fpad`, `flead`): a slow two-beat pulse, four long chords in D minor and a sliding lead with echoes that picks its notes by chance, so it never repeats a line. Touch the prism to turn the rainbow onto the far wall, the gap in the bricks or the pig. Each blink the gap gains a course (two at the start, five seals it and resets the room) and the pig drifts up a notch (three notches), except where the rainbow falls: there a course comes off or the pig comes down. The gap can be stepped through at one course or none. Calling the pig straight down seals the wall on the third blink. Solve: gap twice, pig three times, take the key, gap twice, through to the door.
 
 ## The House's voice
 
