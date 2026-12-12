@@ -276,6 +276,10 @@ window.SOLVE = (() => {
       if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     // The Folded Map: east drops the Tenant down the hole, then north and west bring the key in
+    async fan() {
+      for (const k of [2, 1, 0]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); }
+      const d = R().debug(); if (d.pos.join() !== '0,0,0') return 'pieces at ' + d.pos; for (let i = 0; i < 3; i++) await Q.use('bit' + i); if (!G.hasKey) return 'no key'; await Q.use('door');
+    },
     async map() {
       for (const k of ['E', 'N', 'W']) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k + ' ' + JSON.stringify(R().debug()); }
       const d = R().debug(); if (String(d.key) !== '1,1') return 'key at ' + d.key; await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');

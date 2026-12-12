@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-seven rooms, seven house rules. Current version: v5.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -281,6 +281,10 @@ Thomas: the hotter-colder room is basic and should come much earlier. The rooms 
 **Counting Room**: the second tumbler shows seven candles of which two are snuffed (answer five, the House says seven); the third has two snuffed in front, three lit, and two more lit behind you (answer five).
 
 The door starts at its smallest (four unwatched blinks needed) and the figure stands nearer and strides 1.5 m. Turning your back on both from the start gets you caught on the third blink. The way through is to walk past the figure and stand with the door behind you and the figure in front.
+
+## The Concertina (v5.6)
+
+A new folding room (day, last chapter, after the Sloping Shelf). A strip of ten squares over a drop, three pieces of one key on squares 3, 6 and 8, black squares at 2 and 4, creases after squares 0, 1, 4, 5 and 7 with signs FOLD A to E. Look at a sign and blink: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond, and the strip ends there. A piece on a black square is lost and everything is laid out again; so is a strip folded right up with a piece left out of reach. Pieces can be taken from the nearest square. Of the thirty possible fold orders exactly one works: C, then B, then A.
 
 ## The House's voice
 
