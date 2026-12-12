@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.4';   // shown in the game; bump on every release
+  const VERSION = 'v5.5';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -2271,10 +2271,10 @@
     lights(g, { spot: [0, 2.95, 3.4, 0, 0, -1.6, 1.1, 1.2], points: [[0, 2.0, -4.6, 0xf1b765, .9, 7], [0, 2.2, 2.6, 0xf1b765, .7, 7]], amb: .5 });
     R.walk = [{ x0: -3.1, x1: 3.1, z0: -5.5, z1: 4.4 }]; R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [10, 30];
     const S = [.18, .38, .58, .78, 1], SIZE = ['The door is the size of a mouse hole.', 'The door is the size of a cat flap. You will not fit.', 'The door comes up to your knee.', 'The door comes up to your chest. Nearly.'];
-    let level = 1, seen = true, keep = true;
+    let level = 0, seen = true, keep = true;   // v5.5: starts at its smallest, and its friend stands nearer and strides further
     const dn = standing(art('door', 40), 0), door = thing(R, { id: 'door', node: dn, x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, eyeY: .4, far: 'The door, at the far end. It looks small from here. It is small.',
       use() { if (level < 4) { Snd.rattle(); caption(SIZE[level] + ' It grows when it is not in view as your eyes shut.', 4600); return; } Snd.creak(); nextRoom(); } });
-    const fig = thing(R, makeTenant(R, 1.9, -4.6)); fig.id = 'fig'; fig.isTenant = false; fig.active = false; fig.lookable = false; fig.step = 1.3; fig.eyeY = 1.2; fig.r = .45;
+    const fig = thing(R, makeTenant(R, 1.9, -1.4)); fig.id = 'fig'; fig.isTenant = false; fig.active = false; fig.lookable = false; fig.step = 1.5; fig.eyeY = 1.2; fig.r = .45;
     R.onShut = () => { seen = inView(door); keep = inView(fig); };
     R.onStep = () => {
       if (!R.open) { if (seen) { if (level > 0) level--; R.shrank = (R.shrank || 0) + 1; } else { level++; R.grew = (R.grew || 0) + 1; if (level >= 4) { R.open = true; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 600); } } }
@@ -2290,7 +2290,7 @@
       if (R.open && !s.w) return ['w', 'Full height, and too proud to stoop again. Go through. Mind its friend.'];
       if (R.grew && !s.g) return ['g', 'It grew. Nobody was looking at it. But nobody was looking at its friend, either.'];
       if (R.shrank >= 2 && !R.grew && !s.s) return ['s', 'Smaller again. It was in front of you when your eyes went. It felt that.'];
-      if (R.n >= 8 && !R.open && !s.h) return ['h', 'Turn your back on the door and rest. It needs four of those. Keep count of the footsteps behind you.'];
+      if (R.n >= 8 && !R.open && !s.h) return ['h', 'You cannot turn your back on both of them from there. Walk past its friend. Put the door behind you and the friend in front of you. Then rest, four times.'];
       return null;
     };
     return R;
@@ -3481,7 +3481,7 @@
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
-    count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is.',
+    count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. For a few seconds after you open your eyes, that wall has its eyes open. Touch it before they close.',
     prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
