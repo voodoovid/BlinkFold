@@ -243,7 +243,10 @@
       locked() { const t = ac.currentTime + .05; tone(t, { type: 'triangle', f: 392, f1: 370, dur: .14, gain: .05, lp: 1200 }); tone(t + .15, { type: 'triangle', f: 330, f1: 300, dur: .22, gain: .05, lp: 1200 }); },
       page() { const t = ac.currentTime; nz(t, { dur: .32, f0: 2600, f1: 1300, q: 1, gain: .18, rough: 12, pan: -.2 }); nz(t + .27, { dur: .07, f0: 1500, q: 1.4, gain: .12, pan: .2 }); },
       // a door: the latch, and a moment later it closing behind you
-      fold() { const t = ac.currentTime + .04; nz(t, { dur: .13, type: 'bandpass', f0: 2600, gain: .045 }); nz(t + .17, { dur: .09, type: 'highpass', f0: 3400, gain: .035 }); nz(t + .3, { dur: .05, type: 'bandpass', f0: 1800, gain: .03 }); },
+      fold(p) { const t = ac.currentTime + .02; nz(t, { dur: .5, type: 'bandpass', f0: 1500, f1: 3600, q: 1.4, gain: .055, pan: p }); for (let k = 0; k < 4; k++) nz(t + .1 + k * .12, { dur: .05, type: 'highpass', f0: 2800 + k * 400, gain: .04, pan: p }); },
+      foldAway(p) { const t = ac.currentTime + .02; nz(t, { dur: .3, type: 'bandpass', f0: 2400, f1: 700, q: 2, gain: .05, pan: p }); tone(t + .26, { f: 120, f1: 80, dur: .12, gain: .03, pan: p }); },
+      foldUp(p) { const t = ac.currentTime + .02; nz(t, { dur: .42, type: 'bandpass', f0: 600, f1: 3000, q: 2.2, gain: .06, pan: p }); },
+      foldOpen(p) { const t = ac.currentTime + .02; nz(t, { dur: .09, type: 'highpass', f0: 1800, gain: .09, pan: p }); tone(t, { f: 210, f1: 130, dur: .16, gain: .05, pan: p }); nz(t + .1, { dur: .5, type: 'bandpass', f0: 3200, f1: 1400, q: 1.2, gain: .04, pan: p }); for (let k = 0; k < 3; k++) nz(t + .42 + k * .3, { dur: .1, type: 'bandpass', f0: 2400 - k * 300, gain: .028 - k * .007, pan: p }); },
       doorShut() { const t = ac.currentTime + .95; nz(t, { dur: .2, type: 'lowpass', f0: 170, gain: .16 }); tone(t, { f: 72, f1: 52, dur: .25, gain: .07 }); nz(t + .07, { dur: .04, type: 'highpass', f0: 2400, gain: .05 }); tone(t + .08, { f: 410, f1: 300, dur: .09, gain: .04 }); },
       step() {
         const t = ac.currentTime, k = FLOOR[curName], v = rnd(.85, 1.15), p = (tk ^= 1) ? .08 : -.08;
