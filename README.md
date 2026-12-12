@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.9 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -190,6 +190,13 @@ Thomas found most rooms too easy. Four are deeper now:
 - **Lift**: it gathers speed, one floor on the first beat of a blink, two on the second, three on the third. The way on is now the fifth floor, which one ride from the first floor cannot reach: ride one beat, then two (or overshoot to the roof and come down one).
 - **Long Gallery**: a fourth figure stands behind you. All four cannot be kept in view, so you choose who walks. Watching the three in front loses in two blinks; standing in the corner farthest from the fourth and staring at it lets the other three come, and they stop short.
 - **The House Solves You**: the House's eye squares are hidden until you stand beside one.
+
+## Harder rooms, second batch (v5.0)
+
+- **Twin Room**: each right answer makes the next difference smaller (tilt .28, .15, .09; swell 1.35, 1.2, 1.12; lift 30, 16, 9 cm). From the second on, nothing simply vanishes, and the spoiled twin can be on either side.
+- **Sloping Shelf**: small leans count now (full slope at about 14 degrees of lean, not 45). The crack swallows anything slower than .38 m/s and the cup refuses anything faster than .42, so no single setting wins: go briskly over the crack, then ease off. A fast ball that passes the cup goes off the end and starts again. By taps: right four times, then left once after the crack.
+- **Eyes Narrow Shut**: the pieces now pass on as the eyes open wide (not in the dark), so one squint no longer shows where all three are; only the figure held in the slit keeps its piece.
+- **Music Room**: from the second tune the bells change places in the dark, so they must be read by size (the bigger the bell, the lower the note). The third tune has to be played back to front.
 
 ## The House's voice
 
