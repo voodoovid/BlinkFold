@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.4 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -214,6 +214,67 @@ Thomas asked for portraits that change while the eyes are shut, and for drawers 
 
 - **Portraits**: every family portrait that is not part of a puzzle (31 of them, in twelve rooms; the Dining Room has seven) may be caught in another pose after a blink, from the third blink on, and may drift back later. Five mild poses (glancing aside, dozing, amused, back turned) show anywhere. Seven freaky ones (staring, too wide a smile, no face, cut-out eyes, an empty chair, head on the shoulder, pressed up to the glass) show only at night and dawn and never with Gentle on. The Portrait Room and Twin Room are left alone because their portraits are the puzzle. Drawings: `sitter(k)` in `art.js`; logic: `portify()` and `portTick()` in `game.js`.
 - **Things that open**: sideboards, dressers, trunks, crates, wardrobes, hatboxes, pigeonholes, linen cupboards, beds and bookshelves that are not puzzle pieces can be tried once each (91 across forty rooms). About a third hold a keepsake (counted in the Ledger and saved), a third a small scare (a gentle oddity instead by day or with Gentle on), and the rest nothing much. Logic: `pokify()` in `game.js`; saved as `keeps`.
+
+## Room order (v5.4)
+
+Thomas: the hotter-colder room is basic and should come much earlier. The rooms now run in four chapters, each a day, a night and a dawn, with familiar logic first and the hardest rooms last. Every rule is still taught before a room that relies on it (Neglect on the Landing, Exchange in the Linen Room, Pour in the Stairwell, Duration in the Attic, Fold in The Pleat). The lines between rooms are rebuilt to introduce the room they lead into. A saved game now remembers its room by name, and a save or update handover from the old order is translated, so nobody is moved to a different room.
+
+1. Front Desk (day)
+2. Kitchen (day)
+3. Lost Property (day)
+4. Hide and Seek (day)
+5. Parlour (night)
+6. Dining Room (night)
+7. Night Nursery (night)
+8. Long Hall (dawn)
+9. Wallpaper Room (dawn)
+10. Landing (day)
+11. Linen Room (day)
+12. Gallery (day)
+13. The Passage (day)
+14. Room Nine (night)
+15. Stairwell (night)
+16. Attic (night)
+17. Dark Room (night)
+18. Counting Room (night)
+19. Box Room (dawn)
+20. The Long View (dawn)
+21. Twin Room (dawn)
+22. Conservatory (day)
+23. The Pleat (day)
+24. Pantry (day)
+25. Turning Room (day)
+26. Music Room (day)
+27. Waxed Floor (day)
+28. Folding Table (day)
+29. Safe Room (day)
+30. Small Door (night)
+31. Portrait Room (night)
+32. Twelve Doors (night)
+33. Footprints (night)
+34. Shut Like a Book (night)
+35. Lift (night)
+36. Paper Stairs (dawn)
+37. Tall and Small (dawn)
+38. Flooded Cellar (dawn)
+39. Looking-Glass Room (dawn)
+40. Gate Room (day)
+41. Lamp Room (day)
+42. Sloping Shelf (day)
+43. Packing Room (day)
+44. Clock Shop (day)
+45. Library (day)
+46. Boiler Room (night)
+47. The Long Stare (night)
+48. Place Settings (night)
+49. Long Gallery (night)
+50. Eyes Narrow Shut (night)
+51. The Folded Map (night)
+52. Bridge (dawn)
+53. Sun Room (dawn)
+54. Yesterday's Guest (dawn)
+55. The House Solves You (dawn)
+56. Ledger Room (dawn)
 
 ## The House's voice
 
