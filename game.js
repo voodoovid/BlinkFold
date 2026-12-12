@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.2';   // shown in the game; bump on every release
+  const VERSION = 'v5.3';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1984,12 +1984,14 @@
     function pick(i) {
       if (R.open) { caption('A portrait. It is behaving.'); return; }
       if (cur < 0) { caption('Nothing has changed yet. Rest your eyes.', 3200); return; }
-      if (i === cur) { right++; cur = -1; show(); Snd.ping(); buzz(20); if (right >= 3) { R.open = true; Snd.latch(true); caption('Three. They are all themselves again, and the lock lets go.', 4500); } else caption('That was the one. ' + right + ' of three. Rest your eyes.', 4000); }
+      if (i === cur) { right++; cur = -1; show(); Snd.ping(); buzz(20); if (right >= 3) { R.open = true; Snd.latch(true); caption('Three. They are all themselves again, and the lock lets go.', 4500); } else caption('That was the one. ' + right + ' of three. The next will be less obvious. Rest your eyes.', 4000); }
       else { R.wrongs = (R.wrongs || 0) + 1; Snd.rattle(); caption('That one has not changed. Behind you, a step.', 4000); come(); if (fright() && distTo(ten) < 1.0) caughtNow(ten); }
     }
     thing(R, { id: 'door', node: standing(art('door', 32), 0), x: 0, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. It opens when you have caught three of them changing.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = () => { if (R.open) return; if (cur >= 0) { R.missed = (R.missed || 0) + 1; come(); if (fright() && distTo(ten) < 1.0) B.caught = true; } let n; do { n = Math.random() * ps.length | 0; } while (n === last); cur = last = n; show(); };
+    R.onStep = () => { if (R.open) return; if (cur >= 0) { R.missed = (R.missed || 0) + 1; come(); if (fright() && distTo(ten) < 1.0) B.caught = true; } let n; do { n = Math.random() * ps.length | 0; } while (n === last); cur = last = n;
+      { const sub = right === 1 ? [2, 4, 3] : right >= 2 ? [0, 1] : null, tex = sub ? art('sitter', sub[Math.random() * sub.length | 0]).tex : art('portrait', 1).tex, m = ps[cur].bad; m.material.map = tex; if (m.customDepthMaterial) m.customDepthMaterial.map = tex; }   // v5.3: each one caught makes the next change smaller
+      show(); };
     R.debug = () => cur;
     R.line = () => {
       const s = R.said;
@@ -3473,7 +3475,7 @@
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
-    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
+    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',

@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.2 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -203,6 +203,10 @@ Thomas found most rooms too easy. Four are deeper now:
 - **Library**: five ledgers (2 4 5 3 1) and only four swaps. Use four without finishing and the House puts them all back, so every swap has to send one ledger home.
 - **Safe Room** (v5.2): only the first number is said outright. The second is given as so many more or less than the first, the third as the first two added together, more or less something.
 - **Clock Shop**: only one clock stays stopped at a time; stopping a second restarts the first. From the start: stop the left for four beats, then the middle for two (or run all for two, then stop the left for eight).
+
+## Portrait Room, harder (v5.3)
+
+The first change is the old obvious one. The second is a pose (dozing, amused or back turned). The third is only a sideways glance.
 
 ## Restless portraits and things that open (v5.2)
 
