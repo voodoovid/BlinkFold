@@ -282,6 +282,10 @@ Thomas: the hotter-colder room is basic and should come much earlier. The rooms 
 
 The door starts at its smallest (four unwatched blinks needed) and the figure stands nearer and strides 1.5 m. Turning your back on both from the start gets you caught on the third blink. The way through is to walk past the figure and stand with the door behind you and the figure in front.
 
+## Dark Room, harder (v5.6)
+
+The House says the door has not moved. On the first blink after you take the key it goes to the middle of the wall you came in by, and has to be found again in the dark.
+
 ## The Concertina (v5.6)
 
 A new folding room (day, last chapter, after the Sloping Shelf). A strip of ten squares over a drop, three pieces of one key on squares 3, 6 and 8, black squares at 2 and 4, creases after squares 0, 1, 4, 5 and 7 with signs FOLD A to E. Look at a sign and blink: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond, and the strip ends there. A piece on a black square is lost and everything is laid out again; so is a strip folded right up with a piece left out of reach. Pieces can be taken from the nearest square. Of the thirty possible fold orders exactly one works: C, then B, then A.

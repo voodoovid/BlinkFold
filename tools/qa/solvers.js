@@ -123,7 +123,7 @@ window.SOLVE = (() => {
       if (!R().open) return 'gauges not green'; await Q.sleep(900); await Q.use('door');
     },
     async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 1); await Q.blink(20, () => B.beats >= 2); if (!R().there) return 'not at five'; await Q.use('door'); },
-    async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door'); },
+    async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.blink(); if (!R().shifted) return 'door did not move'; await Q.use('door'); },   // v5.6: the door moves on the first blink after the key is taken
     async settings() {
       await Q.use('mine'); await Q.sleep(400); if (!G.seat) return 'did not sit'; await Q.gaze('far'); await Q.blink();
       if (G.z > -1.5) return 'did not cross'; G.seat = null; await Q.frames(3); await Q.use('door');

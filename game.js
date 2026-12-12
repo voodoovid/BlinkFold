@@ -1771,10 +1771,12 @@
     const km = new T.Group(), kk = cutMesh(art('key')); kk.position.y = .985; kk.scale.set(.6, .6, 1); km.add(kk); const kg = new T.Mesh(new T.BoxGeometry(.6, .6, .6), new T.MeshBasicMaterial({ visible: false })); kg.position.y = 1.1; km.add(kg);
     const key = thing(R, { id: 'key', name: 'the key', node: km, x: -2.6, z: -3.0, solid: false, hang: true, reach: 1.8, step: 1.4, min: .7, far: 'Something small, across the room.', use() { takeKey(key, 'The key. You found it by heart.'); } });
     const ten = thing(R, makeTenant(R, 2.3, -1.6)); R.tenant = ten; ten.node.rotation.y = -.9;
-    thing(R, { id: 'door', node: standing(art('door', 27), 0), x: 2.4, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
+    const door = thing(R, { id: 'door', node: standing(art('door', 27), 0), x: 2.4, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. You felt for the key and there is none.', 3800); return; } Snd.creak(); scene.fog.near = R.fog[0]; scene.fog.far = R.fog[1]; nextRoom(); } });
     let t0 = now() + 2.5;                                  // a little longer to look at first
     R.onOpen = () => { t0 = now(); R.looks = (R.looks || 0) + 1; };
+    // v5.6: the House's "it has not moved" is a lie. The first blink after you take the key, the door goes to the middle of the wall you came in by.
+    R.onStep = () => { if (G.hasKey && !R.shifted) { R.shifted = true; door.x = 0; door.z = 3.95; door.node.position.set(door.x, 0, door.z); door.node.rotation.y = Math.PI; Snd.slide(-.6, 4); } };
     R.tick = () => { const k = B.phase === 'open' ? Math.max(0, Math.min(1, 1 - (now() - t0 - 1.7) / 1.5)) : 1; scene.fog.near = .15 + k * (R.fog[0] - .15); scene.fog.far = 2.4 + k * (R.fog[1] - 2.4); };
     R.line = () => {
       const s = R.said;
@@ -1782,6 +1784,7 @@
       if (G.hasKey && !s.k) return ['k', 'You have it. The door is in the far right corner. It has not moved. I think.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
       if (R.looks >= 3 && !G.hasKey && !s.b) return ['b', 'The key is on the little table, far corner, on your left. And you are not the only one feeling your way about.'];
+      if (R.shifted && !s.m) return ['m', 'Oh. I heard it go. The door is not where I said. Something that size does not go far. Try the wall you came in by.'];
       if (R.looks >= 6 && !G.hasKey && !s.h) return ['h', 'You know how things are here. Look at the key last of all, and it will come some of the way to you.'];
       return null;
     };
@@ -3531,7 +3534,7 @@
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Find which drawer the key is in. Listen to the knocks while your eyes are shut.',
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
-    dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
+    dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
