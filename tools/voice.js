@@ -1,22 +1,20 @@
 #!/usr/bin/env node
 /* Renders every line the House speaks into loud, pre-processed audio, so the game does not depend on the phone's own (quiet) speech voice.
-   Needs ffmpeg with libmp3lame and rubberband, python3 with piper-tts, and the voice model (see MODEL below). Run by hand after changing any spoken line:  node tools/voice.js
+   Needs ffmpeg with libmp3lame, python3 with kokoro-onnx, and the voice model (see MODEL below). Run by hand after changing any spoken line:  node tools/voice.js
    Writes voice/<group>.<hash>.mp3 (one file per room, plus "common") and voice/lines.js (text -> [group, start, seconds]).
    Lines are found in game.js: everything inside a room's R.line, Voice.say('..') literals, BETWEEN, IDLE, forceDark lines, and the calm/dawn word tables.
    A line with no recording falls back to the device voice, so a miss here is quiet, not broken.
-   To change the voice, change MODEL/SPEAKER and GRAVEL; nothing else knows how the audio was made. */
+   To change the voice, change VOICE/SPEED; nothing else knows how the audio was made. */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os');
 const root = path.join(__dirname, '..'), src = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
-// The voice: Piper (neural), the VCTK British set, speaker p254: a deep southern English man (about 80 Hz), licensed CC BY 4.0, so it can ship in a paid game.
-// Get the model once (not kept in the repo, 77 MB):  https://huggingface.co/rhasspy/piper-voices  en/en_GB/vctk/medium/en_GB-vctk-medium.onnx and .onnx.json into tools/models/
-// and  pip install piper-tts.
-const MODEL = process.env.PIPER_MODEL || path.join(__dirname, 'models', 'en_GB-vctk-medium.onnx'), SPEAKER = process.env.PIPER_SPEAKER || '76', SLOW = '1.18';
-const ROOM = 'aecho=0.85:0.5:55|110|190:0.28|0.2|0.12', LOUD = 'acompressor=threshold=-22dB:ratio=5:attack=5:release=120:makeup=6,loudnorm=I=-12:TP=-1.5:LRA=7,alimiter=limit=0.89';
-// gravel: a fast flutter (roughness) and soft clipping (grit) on top of the natural voice. GRAVEL=0 (the default, what ships) leaves it clean; 1 is rough, 2 heavier and a little lower.
-const GRAVEL = { 0: 'highpass=f=60,equalizer=f=160:t=q:w=1:g=2', 1: 'highpass=f=60,tremolo=f=37:d=0.35,volume=9dB,asoftclip=type=tanh,equalizer=f=160:t=q:w=1:g=3,equalizer=f=2600:t=q:w=1.2:g=2,lowpass=f=7000', 2: 'rubberband=pitch=0.92,highpass=f=55,tremolo=f=31:d=0.6,volume=15dB,asoftclip=type=tanh,equalizer=f=150:t=q:w=1:g=4,equalizer=f=2600:t=q:w=1.2:g=3,lowpass=f=6000' }[process.env.GRAVEL || 0];
-const CHAIN = GRAVEL + ',' + ROOM + ',' + LOUD;
-const RATE = 22050, GAP = .3;
+// The voice: Kokoro (neural, Apache 2.0, so it can ship in a paid game), British female voice bf_isabella, picked by Thomas (Dec 12, 2026).
+// Get the model once (not kept in the repo, 350 MB): kokoro-v1.0.onnx and voices-v1.0.bin from
+// https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 into tools/models/, and  pip install kokoro-onnx soundfile.
+// No effects: he found every echo, rasp and pitch effect hard to understand. Only a gentle level so all lines sit at the same loudness.
+const MODELS = process.env.KOKORO_DIR || path.join(__dirname, 'models'), VOICE = process.env.KOKORO_VOICE || 'bf_isabella', SPEED = process.env.KOKORO_SPEED || '0.92';
+const CHAIN = 'highpass=f=60,acompressor=threshold=-20dB:ratio=2.5:attack=10:release=150:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=9';
+const RATE = 24000, GAP = .3;
 
 const LIT = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g;
 const lits = code => (code.match(LIT) || []).map(l => Function('return ' + l)()).filter(t => t.length > 3 && /[ .?!]/.test(t));
@@ -51,7 +49,7 @@ const outDir = path.join(root, 'voice'); fs.mkdirSync(outDir, { recursive: true 
 fs.readdirSync(outDir).forEach(f => fs.unlinkSync(path.join(outDir, f)));
 const index = { files: {}, lines: {} }; let n = 0, total = 0;
 const clean = t => t.replace(/’/g, "'"), all = [].concat(...Object.values(groups)), rawOf = t => path.join(tmp, 'raw' + all.indexOf(t) + '.wav');
-{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.map(t => [clean(t), rawOf(t)]))); cp.execFileSync('python3', [path.join(__dirname, 'piper_batch.py'), MODEL, SPEAKER, SLOW, jobs], { stdio: 'inherit' }); }
+{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.map(t => [clean(t), rawOf(t)]))); cp.execFileSync('python3', [path.join(__dirname, 'kokoro_batch.py'), MODELS, VOICE, SPEED, jobs], { stdio: 'inherit' }); }
 for (const g of Object.keys(groups)) {
   const parts = []; let at = 0;
   groups[g].forEach(text => {

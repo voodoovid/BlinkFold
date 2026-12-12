@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.5';   // shown in the game; bump on every release
+  const VERSION = 'v7.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -159,8 +159,8 @@
       get ctx() { return ac; }, wake: () => wakeAudio(), get x() { return X; }, get beds() { return [busE, busC]; },
       // sound.js, by name: Snd.fx('page'). Quietly does nothing before the first tap or if the file is missing.
       fx(name, a, b, c) { if (name === 'room') pend = [a, b, c]; if (!X || !X[name]) return false; try { X[name](a, b, c); } catch (e) { } return true; },
-      // the recorded voice has its own way out: well above everything else, never ducked, with a limiter so it can be pushed hard
-      voiceOut() { if (!vOut) { vOut = ac.createGain(); vOut.gain.value = 2.2; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .15; vOut.connect(lim); lim.connect(ac.destination); } return vOut; },
+      // the recorded voice has its own way out: above everything else, never ducked, with a gentle limiter that only catches peaks (v7.7: eased from 2.2 and a hard limiter, which made it harsh)
+      voiceOut() { if (!vOut) { vOut = ac.createGain(); vOut.gain.value = 1.4; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15; vOut.connect(lim); lim.connect(ac.destination); } return vOut; },
       // while the House is speaking, everything else drops well back so the voice carries. secs is a backstop in case the device never says it has finished.
       ducked() { return !!duckOn; },
       duck(v, secs) { duckOn = !!v; clearTimeout(duckT); if (!ac) return; duckG.gain.setTargetAtTime(v ? DUCK : 1, ac.currentTime, v ? .06 : .35); if (v) duckT = setTimeout(() => this.duck(false), (secs || 6) * 1000); },
