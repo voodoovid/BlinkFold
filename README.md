@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-seven rooms, seven house rules. Current version: v5.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-eight rooms, seven house rules. Current version: v5.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -289,6 +289,10 @@ The House says the door has not moved. On the first blink after you take the key
 ## The Concertina (v5.6)
 
 A new folding room (day, last chapter, after the Sloping Shelf). A strip of ten squares over a drop, three pieces of one key on squares 3, 6 and 8, black squares at 2 and 4, creases after squares 0, 1, 4, 5 and 7 with signs FOLD A to E. Look at a sign and blink: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond, and the strip ends there. A piece on a black square is lost and everything is laid out again; so is a strip folded right up with a piece left out of reach. Pieces can be taken from the nearest square. Of the thirty possible fold orders exactly one works: C, then B, then A.
+
+## The Paper Path (v5.7)
+
+A second new folding room (dawn, last chapter, after the Sun Room), and the first where you walk on what you folded. A strip of ten squares over a drop with squares 0, 3 and 6 missing; the door stands on square 9 and the Tenant on square 8. Creases after squares 1, 2, 5, 7 and 8 carry signs FOLD A to E. A fold lays everything beyond the crease back over this side: paper landing on a hole mends it, and the door and the Tenant ride their squares, so each fold swaps their order. The far part may not be longer than the near part. The door must end nearer than the Tenant with no hole before it. A dead end (a hole no crease can mend, or the Tenant stuck in front of the door) lays the strip out again. Exactly one order works: D, then C, then B.
 
 ## The House's voice
 

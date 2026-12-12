@@ -275,11 +275,17 @@ window.SOLVE = (() => {
         if (R().debug().carry.indexOf(c) < 0) return 'carrier ' + c + ' passed its piece on while watched: ' + R().debug().carry; await Q.use('hood' + c, { stay: true }); await Q.sleep(400); if (G.mode !== 'play') return 'caught'; if (R().debug().got !== i + 1) return 'piece ' + (i + 1) + ' not taken ' + JSON.stringify(R().debug()); }
       if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
     },
-    // The Folded Map: east drops the Tenant down the hole, then north and west bring the key in
+    // The Concertina: fold C, B, A, then take the three pieces from the nearest square
     async fan() {
       for (const k of [2, 1, 0]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); }
       const d = R().debug(); if (d.pos.join() !== '0,0,0') return 'pieces at ' + d.pos; for (let i = 0; i < 3; i++) await Q.use('bit' + i); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
+    // The Paper Path: fold D, C, B; the door lands on the nearest square with the Tenant behind it
+    async path() {
+      for (const k of [3, 2, 1]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k; }
+      if (!R().debug().won) return 'not whole ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
+    // The Folded Map: east drops the Tenant down the hole, then north and west bring the key in
     async map() {
       for (const k of ['E', 'N', 'W']) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k + ' ' + JSON.stringify(R().debug()); }
       const d = R().debug(); if (String(d.key) !== '1,1') return 'key at ' + d.key; await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
