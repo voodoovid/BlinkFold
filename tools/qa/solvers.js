@@ -85,12 +85,12 @@ window.SOLVE = (() => {
     async music() {
       for (let r = 0; r < 3; r++) {
         const seq = R().debug(); await Q.blink(20, () => B.beats >= seq.length); await Q.sleep(200);
-        for (const i of seq) { await Q.use('bell' + i); await Q.sleep(150); }
+        for (const i of (r === 2 ? seq.slice().reverse() : seq)) { await Q.use('bell' + i); await Q.sleep(150); }   // v5.0: third tune is played back to front
         await Q.sleep(700);
       }
       if (!R().open) return 'tunes not accepted'; await Q.use('door');
     },
-    async shelf() { await Q.use('endR'); await Q.until(() => R().open, 25000, 'ball never in cup ' + JSON.stringify(R().debug())); if (!R().open) return 'ball not in cup'; await Q.use('door'); },
+    async shelf() { for (let i = 0; i < 4; i++) await Q.use('endR'); await Q.until(() => R().debug().bx > -.3, 15000, 'never crossed the crack'); await Q.use('endL'); await Q.until(() => R().open, 25000, 'ball never in cup ' + JSON.stringify(R().debug())); if (!R().open) return 'ball not in cup'; await Q.use('door'); },
     async gallery() {
       for (let i = 0; i < 6; i++) await Q.use('pic' + i);
       Q.goto({ x: 0, z: 7.4 }); G.yaw = 0; G.pitch = 0; await Q.frames(3); await Q.blink();
