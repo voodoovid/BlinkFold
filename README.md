@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v7.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-four rooms, seven house rules. Current version: v7.2 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -331,6 +331,18 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 ## Text cut off when a room loads (v6.4)
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
+
+## The crease: folding is the player's tool (v7.2)
+
+Blink and fold now work as a pair: **you crease, the House folds.** A dashed line printed on a wall or the floor can be creased by running a finger along it (or touching it); doing it again smooths it out. Nothing folds while the eyes are open. When they shut, the House folds along every creased line.
+
+- `crease(R, id, a, b, o)` in `game.js` makes a line between two points (`o.n` is the surface normal, floor by default) and returns a thing with `on`, `set(v)`, `show(v)`. `crOn(R)` lists the creased ones; a room reads them in `onStep`. `R.crNo(t)` can refuse a crease with a reason and `R.crSay(t)` words the caption.
+- A finger put down on a line and moved along it creases it; moved across it, it only looks about (`creaseAt`, `creaseDrag` in the pointer handlers). A finger resting on a line waits 0.7 s before it counts as walking.
+- **Flaps** (`flap(R, x, y, z, rot)`): a square of wall with a dashed line along its foot. Crease it and blink and it folds down on a keepsake, a small fright (never in Gentle or by day) or nothing much. Once each, saved with the keepsakes. In the Front Desk, Kitchen, Landing, Gallery, Conservatory, Safe Room, Boiler Room and Overdue.
+- **On the Dotted Line** (day, room 5): teaches it. Six lines across the floor, two holes, the key between them. Crease two lines and blink: the floor between them is tucked away. A creased seam lets its pleat out. Crease each side of each hole.
+- **Torn Between Two Doors** (night, room 55): the far wall is twelve strips, `D...T...d..t`. Crease two lines and blink to tuck away the one or two blank strips between them. Every blink each half of the Tenant steps toward the other (over half a door), except the half looked at last. One way: always look at the right-hand half; tuck strips 1 and 2, again, then the strip between T and d, then the last two.
+- The first three rooms with a line in them give a caption about it after ten seconds if nothing has been creased.
+- `FX` (the fold animations) is not touched. Not tested on a real iPhone: how the swipe feels against look-about and hold-to-walk is the thing to check.
 
 ## Folding everywhere (v7.0)
 
