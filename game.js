@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.7';   // shown in the game; bump on every release
+  const VERSION = 'v6.8';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -3394,7 +3394,7 @@
   }
   function loadRoom(ix) {
     nameCard(ix);
-    if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
+    FX.clear(); if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
     G.ix = ix; G.hasKey = false; document.body.classList.remove('narrow'); $('inv').classList.remove('on'); if ($('dry')) $('dry').style.display = 'none';
     if (lookKey2() !== curLook) applySkin();
     room = ROOMS[ix](); scene.add(room.group); Rec.keep(['common', ROOMS[ix].name].concat(ROOMS[ix + 1] ? [ROOMS[ix + 1].name] : []));
@@ -3568,9 +3568,9 @@
   }
   function nextRoom() {
     const d = exitDoor(); if (!d || G.mode !== 'play' || Math.hypot(G.x - d.x, G.z - d.z) > 4) { nextRoom2(); return; }   // a way out that is not the door (a hatch, a spare door) goes straight to the dark
-    if (G.glide) return; openLook(d); G.glide = true; G.walk = null; hint('');   // still 'play', so the eyes stay open for the glide
+    if (G.glide) return; openLook(d); G.glide = true; FX.leave(d); G.walk = null; hint('');   // still 'play', so the eyes stay open for the glide
     const x0 = G.x, z0 = G.z, dx = d.x - x0, dz = d.z - z0, L = Math.hypot(dx, dz) || 1, k1 = Math.max(0, (L - .25) / L), yaw0 = G.yaw; let yaw1 = Math.atan2(-dx, -dz); while (yaw1 - yaw0 > Math.PI) yaw1 -= 2 * Math.PI; while (yaw1 - yaw0 < -Math.PI) yaw1 += 2 * Math.PI;
-    const t0 = performance.now(), go = () => { const u = Math.min(1, (performance.now() - t0) / 750), e = u * u * (3 - 2 * u); G.x = x0 + dx * k1 * e; G.z = z0 + dz * k1 * e; G.yaw = yaw0 + (yaw1 - yaw0) * Math.min(1, e * 1.6); G.pitch += (0 - G.pitch) * .15; if (u < 1 && G.mode === 'play') requestAnimationFrame(go); else { G.glide = false; nextRoom2(); } };
+    const grp = room.group, alongX = Math.abs(dx) > Math.abs(dz), t0 = performance.now(), go = () => { const u = Math.min(1, (performance.now() - t0) / 950), e = u * u * (3 - 2 * u); if (!STILL && room.group === grp) { const w = Math.max(0, (u - .35) / .65), sq = 1 - .55 * w * w * (3 - 2 * w); if (alongX) { grp.scale.z = sq; grp.position.z = d.z * (1 - sq); } else { grp.scale.x = sq; grp.position.x = d.x * (1 - sq); } } G.x = x0 + dx * k1 * e; G.z = z0 + dz * k1 * e; G.yaw = yaw0 + (yaw1 - yaw0) * Math.min(1, e * 1.6); G.pitch += (0 - G.pitch) * .15; if (u < 1 && G.mode === 'play') requestAnimationFrame(go); else { G.glide = false; nextRoom2(); } };
     requestAnimationFrame(go);
   }
   function nextRoom2() { if (room) { G.done[room.id] = 1; } Snd.fx('doorShut'); document.body.classList.add('folding'); G.loop = null; G.mode = 'moving'; hint(''); forceDark(9, () => { loadRoom(G.ix + 1); Snd.box(.035, G.ix === ROOMS.length - 1 ? 6 : -1); }, BETWEEN[G.ix]); }
@@ -3609,7 +3609,7 @@
     const n = now(), forced = n < B.forced, want = wantShut() || forced;
     B.t += dt;
     if (B.phase === 'open') {
-      if (want) { B.phase = 'closing'; B.t = 0; replay(''); B.target = forced ? null : G.last; if (forced) G.swA = G.swB = null; P.sx = P.sy = P.ax = P.ay = 0; B.pourSaid = ''; B.lean0 = G.sensor && G.beta != null ? leanNow() : null; if (room.pour && !forced) tip(src.face ? 'Lift one edge of the phone: the room tips to the low side.' : !TOUCH ? 'Press an arrow key: the room tips that way.' : B.lean0 && !G.opts.noTilt ? 'Keep holding the eye, and lean the phone a little: left, right, away from you or towards you. The room tips that way. (Sliding your finger works too.)' : 'Keep holding, and slide your finger left, right, up or down: the room tips that way.'); document.body.classList.add('shut'); Snd.dark(true); hint(''); G.walk = null; }
+      if (want) { B.phase = 'closing'; B.t = 0; FX.shut(); replay(''); B.target = forced ? null : G.last; if (forced) G.swA = G.swB = null; P.sx = P.sy = P.ax = P.ay = 0; B.pourSaid = ''; B.lean0 = G.sensor && G.beta != null ? leanNow() : null; if (room.pour && !forced) tip(src.face ? 'Lift one edge of the phone: the room tips to the low side.' : !TOUCH ? 'Press an arrow key: the room tips that way.' : B.lean0 && !G.opts.noTilt ? 'Keep holding the eye, and lean the phone a little: left, right, away from you or towards you. The room tips that way. (Sliding your finger works too.)' : 'Keep holding, and slide your finger left, right, up or down: the room tips that way.'); document.body.classList.add('shut'); Snd.dark(true); hint(''); G.walk = null; }
     } else if (B.phase === 'closing') {
       if (B.t > .19) {
         B.phase = 'shut'; B.shutT = n; B.stepped = B.spoke = false; B.creepAt = 7; B.caught = false; B.lineId = null; B.heard = null; B.moved = 0; B.snipAt = room.birdPan == null ? 4 + Math.random() * 6 : 1.2; room.breathAt = 1.8; B.pourKey = B.cand = ''; B.beats = 0; B.beatAt = room.beat || 0; if (room.onShut && !B.onDark) room.onShut();
@@ -3650,6 +3650,7 @@
     if (B.caught) { caughtNow(tn); return; }
     replay(B.heard);
     if (room.onOpen) room.onOpen();
+    FX.open();
   }
 
   // ------------------------------------------------------------------ looking, walking, touching
@@ -3959,6 +3960,117 @@
   // paper grain over the whole picture
   (function () { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = 90 + Math.random() * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); $('grain').style.backgroundImage = 'url(' + c.toDataURL() + ')'; })();
 
+  const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ------------------------------------------------------------------ v6.8 folding: the House works in creases
+  // Whatever the House moved, brought or took while the eyes were shut is shown doing it as paper does: the card creases across its middle,
+  // folds flat where it stood and pops up where it now stands, and the crease takes a moment to settle. A new room stands its things up
+  // like a page in a pop-up book, and folds them down again as you leave. Nothing here changes a rule: it only draws.
+  const FX = (function () {
+    const D = Math.PI / 180, FLAT = 88 * D, v = new T.Vector3(), q = new T.Quaternion(), s3 = new T.Vector3(), qx = new T.Quaternion(), X = new T.Vector3(1, 0, 0);
+    let snap = [], snapRoom = null, jobs = [], flaps = [], marks = [];
+    const ease = u => u * u * (3 - 2 * u), cl = u => Math.max(0, Math.min(1, u));
+    const isCut = m => m.isMesh && !m.userData.fx && m.geometry && m.geometry.type === 'PlaneGeometry' && m.geometry.attributes.position.count === 4 && m.material && !Array.isArray(m.material) && m.material.alphaTest >= .4;
+    const seen = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === room.group) return true; } return false; };
+    const upright = m => { m.getWorldQuaternion(q); v.set(0, 1, 0).applyQuaternion(q); return v.y > .8; };
+    function cards(R, fn) { R.group.updateMatrixWorld(true); R.group.traverse(m => { if (isCut(m) && m.scale.y > .01 && seen(m) && upright(m)) fn(m); }); }
+    // the card as two halves hinged at a crease across its middle
+    function pair(m, live) {
+      const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, uv = g.attributes.uv, w = b.max.x - b.min.x, h = b.max.y - b.min.y, cx = (b.max.x + b.min.x) / 2;
+      const uL = uv.getX(0), uR = uv.getX(1), vT = uv.getY(0), vB = uv.getY(2), vM = (vT + vB) / 2;
+      const half = (va, vb) => { const p = new T.PlaneGeometry(w, h / 2); p.translate(cx, h / 4, 0); const a = p.attributes.uv; a.setXY(0, uL, vb); a.setXY(1, uR, vb); a.setXY(2, uL, va); a.setXY(3, uR, va); return p; };
+      const th = live && m.userData.thing, mk = geo => { const x = new T.Mesh(geo, m.material); x.userData.fx = true; if (th) { x.userData.thing = th; room.hits.push(x); } else x.raycast = noHit; x.castShadow = m.castShadow; x.customDepthMaterial = m.customDepthMaterial; return x; };
+      const root = new T.Group(), lo = new T.Group(), up = new T.Group(); lo.position.y = b.min.y; up.position.y = h / 2; lo.add(mk(half(vB, vM))); up.add(mk(half(vM, vT))); lo.add(up); root.add(lo);
+      return { root, lo, up, w, y0: b.min.y };
+    }
+    function drop(p) { if (p.root.parent) p.root.parent.remove(p.root); p.root.traverse(o => { if (o.geometry) { o.geometry.dispose(); const i = room ? room.hits.indexOf(o) : -1; if (i >= 0) room.hits.splice(i, 1); } }); }
+    // a crease left on the floor where a card folded flat; it fades as the paper settles
+    function mark(x, z, yaw, w) {
+      if (marks.length > 12) return;
+      const m = new T.Mesh(new T.PlaneGeometry(.34, Math.max(.3, w)), new T.MeshBasicMaterial({ map: Tex.crease, transparent: true, depthWrite: false, opacity: 0, color: 0xb4a48c }));
+      m.userData.fx = true; m.raycast = noHit; m.rotation.set(-Math.PI / 2, 0, yaw + Math.PI / 2); m.position.set(x, .014, z); m.renderOrder = 2; scene.add(m); marks.push({ m, t: 0 });
+    }
+    function settle() {   // finish every fold at once
+      jobs.forEach(j => { if (j.p) drop(j.p); if (j.m && j.sc) j.m.scale.copy(j.sc); }); jobs = [];
+      flaps.forEach(f => { if (!f.out && f.m.quaternion.equals(f.last)) f.m.quaternion.copy(f.base); }); flaps = [];
+    }
+    function clear() {
+      settle();
+      marks.forEach(k => { scene.remove(k.m); k.m.geometry.dispose(); k.m.material.dispose(); }); marks = []; snap = []; snapRoom = null;
+    }
+    // eyes closing: remember where every card stands
+    function shut() {
+      settle(); snap = []; snapRoom = room; if (STILL || !room || room.noFold || room.id === 'loop') return;
+      cards(room, m => { const e = { m, p: new T.Vector3(), q: new T.Quaternion(), s: new T.Vector3() }; m.matrixWorld.decompose(e.p, e.q, e.s); snap.push(e); });
+    }
+    function ghost(e, delay) {   // the card as it stood, folding flat where it stood
+      const p = pair(e.m); p.root.position.copy(e.p); p.root.quaternion.copy(e.q); p.root.scale.copy(e.s); scene.add(p.root); jobs.push({ kind: 'down', p, t: -delay });
+      if (e.p.y + p.y0 * e.s.y < .25) { v.set(0, 0, 1).applyQuaternion(e.q); mark(e.p.x + v.x * .12, e.p.z + v.z * .12, Math.atan2(v.x, v.z), p.w * e.s.x); }
+    }
+    function rise(m, delay, kind) {   // the card itself, standing up out of a fold
+      if (jobs.some(j => j.m === m)) return;
+      const p = pair(m, true), sc = m.scale.clone(); m.parent.add(p.root); p.root.position.copy(m.position); p.root.quaternion.copy(m.quaternion); p.root.scale.copy(sc); m.scale.setScalar(1e-4);
+      const j = { kind: kind || 'up', p, m, sc, t: -delay }; jobs.push(j); pose(j);
+    }
+    // eyes opening: fold what the House changed
+    function open() {
+      if (STILL || !room || !snap.length && (room.noFold || room.id === 'loop') || snapRoom !== room || G.mode !== 'play') { snap = []; return; }
+      const now = new Map(); cards(room, m => { const p = new T.Vector3(); m.getWorldPosition(p); now.set(m, p); });
+      const L = [];
+      snap.forEach(e => { const p = now.get(e.m); if (!p) L.push({ e, d: Math.hypot(e.p.x - G.x, e.p.z - G.z) }); else if (p.distanceTo(e.p) > .08) L.push({ e, m: e.m, d: Math.hypot(p.x - G.x, p.z - G.z) }); now.delete(e.m); });
+      now.forEach((p, m) => L.push({ m, d: Math.hypot(p.x - G.x, p.z - G.z) }));
+      snap = []; if (!L.length) return;
+      L.sort((a, b) => a.d - b.d); let n = 0;
+      L.slice(0, 8).forEach(c => {
+        const t = c.m && c.m.userData.thing, ten = t && t.isTenant && c.e && fright();
+        if (c.e && !ten) ghost(c.e, .12);
+        if (c.m) rise(c.m, ten ? 0 : .3 + n * .06, ten ? 'bow' : 'up'); n++;
+      });
+      if (!room.squint) Snd.fx('fold');
+    }
+    function pose(j) {
+      const t = Math.max(0, j.t); let a = 0, b = 0;
+      if (j.kind === 'down') { a = FLAT * ease(cl(t / .42)); b = -2 * a; }
+      else if (j.kind === 'up') { a = FLAT * Math.exp(-4 * t) * Math.cos(6 * t); b = -2 * a; }
+      else { const k = 1 - ease(cl((t - .2) / 1.3)); a = -7 * D * k; b = 62 * D * k + 3 * D * Math.sin(t * 9) * k; }   // the Tenant: bent forward at the waist, straightening
+      j.p.lo.rotation.x = a; j.p.up.rotation.x = b;
+    }
+    const LEN = { down: .46, up: 1.6, bow: 1.7 }; let rate = 1;
+    function tick(dt) {
+      dt *= rate;
+      if (jobs.length) {
+        jobs = jobs.filter(j => {
+          j.t += dt; if (j.m) { if (!j.m.parent) { drop(j.p); return false; } j.p.root.position.copy(j.m.position); j.p.root.quaternion.copy(j.m.quaternion); }
+          if (j.t < LEN[j.kind]) { pose(j); return true; }
+          drop(j.p); if (j.m) j.m.scale.copy(j.sc); return false;
+        });
+      }
+      if (flaps.length) {
+        flaps = flaps.filter(f => {
+          f.t += dt; const m = f.m; if (!m.parent) return false;
+          if (!m.quaternion.equals(f.last)) f.base.copy(m.quaternion);   // the room turned it meanwhile: fold from where it is now
+          const t = Math.max(0, f.t); let a, done = false;
+          if (f.out) a = FLAT * ease(cl(t / .32)); else { a = FLAT * Math.exp(-4 * t) * Math.cos(6 * t); done = t > 1.6; }
+          if (done) { m.quaternion.copy(f.base); return false; }
+          qx.setFromAxisAngle(X, a); m.quaternion.copy(f.base).multiply(qx); f.last.copy(m.quaternion); return true;
+        });
+      }
+      if (marks.length) marks = marks.filter(k => { k.t += dt; const o = k.t < .3 ? k.t / .3 : 1 - cl((k.t - 1.2) / 2.2); k.m.material.opacity = o * (light() ? .55 : .8); if (k.t < 3.4) return true; scene.remove(k.m); k.m.geometry.dispose(); k.m.material.dispose(); return false; });
+    }
+    // one card swung on its foot (no extra meshes): used for a whole room at once
+    function flap(m, delay, out) { const f = { m, t: -delay, out, base: m.quaternion.clone(), last: new T.Quaternion() }; if (!out) { qx.setFromAxisAngle(X, FLAT); m.quaternion.multiply(qx); } f.last.copy(m.quaternion); flaps.push(f); }
+    // a new room: every card lies flat and stands up in turn, nearest first
+    function enter() {
+      clear(); if (STILL || !room) return;
+      cards(room, m => { m.getWorldPosition(v); const d = Math.hypot(v.x - G.x, v.z - G.z); if (d < 11) flap(m, .3 + d * .085 + Math.random() * .05, false); });
+    }
+    // leaving: the room folds down behind you, farthest first, and the way out stays standing
+    function leave(door) {
+      if (STILL || !room) return; settle();
+      cards(room, m => { if (m.userData.thing === door) return; m.getWorldPosition(v); const d = Math.hypot(v.x - door.x, v.z - door.z); if (d < .9) return; flap(m, Math.max(0, .42 - d * .05), true); });
+    }
+    return { shut, open, tick, enter, leave, clear, get busy() { return jobs.length + flaps.length; }, set rate(v) { rate = v; } };
+  })();
+
   // ------------------------------------------------------------------ small life: dust in the light, a lamp that breathes, a room that unfolds
   const DUST_N = 64, dustGeo = new T.BufferGeometry(), dustP = new Float32Array(DUST_N * 3), dustV = [];
   for (let i = 0; i < DUST_N; i++) { dustP[i * 3] = (Math.random() - .5) * 7; dustP[i * 3 + 1] = .2 + Math.random() * 2.6; dustP[i * 3 + 2] = (Math.random() - .5) * 7; dustV.push([(Math.random() - .5) * .05, .012 + Math.random() * .03, (Math.random() - .5) * .05, Math.random() * 6.28]); }
@@ -3975,11 +4087,11 @@
     }
     dustGeo.attributes.position.needsUpdate = true;
   }
-  const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let popRoom = null, popT = -1, dip = 0, dipAt = 0;
   function lifeUpdate(dt, n) {
     // a room that has just been folded stands up out of the floor the first time it is seen, like a page in a pop-up book
-    if (room !== popRoom) { popRoom = room; popT = STILL ? -1 : 0; }
+    if (room !== popRoom) { popRoom = room; popT = STILL ? -1 : 0; FX.enter(); }
+    FX.tick(dt);
     if (popT >= 0 && B.phase !== 'shut' && B.phase !== 'closing') {
       popT += dt; const k = Math.min(1, popT / .62), c = 1.6, e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);
       room.group.scale.y = k >= 1 ? 1 : Math.max(.02, e); if (k >= 1) popT = -1;
@@ -4030,5 +4142,5 @@
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ ix: G.ix, rid: ROOM_IDS[G.ix], wrong: G.wrong, ledger: G.ledger })); } catch (e) { }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__shuteye = { VERSION, G, B, src, P, Rec, Voice, fidget, Snd, get room() { return room; }, loadRoom, scene, cam, renderer, tap, applySkin, setGentle, phase, ROOMS, ROOM_NAMES, PHASES, BETWEEN };
+  window.__shuteye = { VERSION, FX, G, B, src, P, Rec, Voice, fidget, Snd, get room() { return room; }, loadRoom, scene, cam, renderer, tap, applySkin, setGentle, phase, ROOMS, ROOM_NAMES, PHASES, BETWEEN };
 })();

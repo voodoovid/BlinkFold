@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -331,6 +331,16 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 ## Text cut off when a room loads (v6.4)
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
+
+## Folding everywhere (v6.8)
+
+The House now works in creases (`FX` in `game.js`; it only draws, no rule reads it).
+
+- Anything the House moved, brought or took while the eyes were shut: the card creases across its middle, folds flat where it stood (`ghost`), pops up where it now stands (`rise`), and the crease wobbles and settles. At most eight cards a blink, nearest first; a faint crease is left on the floor for three seconds.
+- The Tenant (night and dawn, Gentle off) arrives bent forward at the waist and straightens (`bow`). With Gentle on it pops up like anything else.
+- A new room stands its cards up in turn, nearest first (`enter`); leaving through the door folds them down, farthest first, and the room closes in on the doorway (`leave`, and the squeeze in `nextRoom`).
+- Off under Reduce Motion. The Passage is left out of the blink folds (they would point at the change).
+- A card that is popping up is drawn as two half cards for about 1.6 s; they take looks and taps for the thing. `__shuteye.FX.rate` slows the folds for filming.
 
 ## The Late Reflection (v6.7)
 
