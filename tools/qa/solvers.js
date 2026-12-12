@@ -280,6 +280,11 @@ window.SOLVE = (() => {
       for (const k of [2, 1, 0]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); }
       const d = R().debug(); if (d.pos.join() !== '0,0,0') return 'pieces at ' + d.pos; for (let i = 0; i < 3; i++) await Q.use('bit' + i); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
+    // The Fold-In: tuck away A, then C, then E (C first would make the Tenant whole)
+    async foldin() {
+      for (const k of [0, 2, 4]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k; }
+      if (!R().debug().whole) return 'no door ' + JSON.stringify(R().debug()); await Q.use('door');
+    },
     // The Paper Path: fold D, C, B; the door lands on the nearest square with the Tenant behind it
     async path() {
       for (const k of [3, 2, 1]) { if (!await pickTab('tab' + k)) return 'could not choose ' + k; await Q.blink(); await Q.sleep(600); if (G.mode !== 'play') return 'caught after ' + k; }
