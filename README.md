@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.4 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -331,6 +331,10 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 ## Text cut off when a room loads (v6.4)
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
+
+## The Passage, fairer (v6.5)
+
+Thomas only noticed changes that turned out not to count. The restless portraits no longer run in this room (they changed on blinks, which the puzzle never does). The subtle changes are replaced with big ones in plain view: the portrait turns its back, the clock or the stool crosses the passage, the chair stands in the middle of the floor, the far carpet lies crossways, the boots are ahead of you and not behind. A missed change is named afterwards, and the Aim says changes only happen between doors.
 
 ## The House's voice
 
