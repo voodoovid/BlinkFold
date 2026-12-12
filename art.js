@@ -255,6 +255,34 @@ window.Art = (function () {
     else { circ(g, 43, 56, 1.5, INK, 0); circ(g, 57, 56, 1.5, INK, 0); if (SK === 'calm') { line(g, 39, 50.5, 47, 50, 1); line(g, 53, 50, 61, 50.5, 1); } else { line(g, 39, 51, 47, 52, 1); line(g, 53, 52, 61, 51, 1); } }
   }, { seed: seed || 15, pad: 3, bw: 1.4 });
 
+  // v5.2: the same sitter, caught doing something else. 0-4 are mild (any room, any setting); 5-11 are for the night and for those who did not ask for Gentle.
+  const sitter = (k) => cut(.7, .9, (g, H) => {
+    rect(g, 0, 0, 100, H, '#4a3320', 1.6); rect(g, 6, 6, 88, H - 12, BRASS, 1); rect(g, 12, 12, 76, H - 24, '#3a4032', 1.2);
+    if (k === 9) { line(g, 30, H - 14, 70, H - 14, 1.2); line(g, 36, H - 14, 36, 84, 1.2); line(g, 64, H - 14, 64, 84, 1.2); line(g, 32, 84, 68, 84, 1.6); return; }   // nobody: only the chair
+    const coat = () => { poly(g, [[18, H - 12], [26, 86], [42, 78], [58, 78], [74, 86], [82, H - 12]], '#231b16', 1.2); if (k !== 3) poly(g, [[44, 78], [50, 90], [56, 78]], BONE, 1); };
+    const hair = () => poly(g, [[32, 52], [35, 34], [50, 28], [65, 34], [68, 52], [62, 42], [50, 38], [38, 42]], '#231b16', 1);
+    const head = () => circ(g, 50, 56, 17, '#cdb892', 1.3, INK, 22);
+    const mouth = () => line(g, 46, 70, 54, 70, 1.2);
+    const eyes = (dx, dy) => { circ(g, 43 + (dx || 0), 56 + (dy || 0), 1.5, INK, 0); circ(g, 57 + (dx || 0), 56 + (dy || 0), 1.5, INK, 0); };
+    if (k === 11) {   // far too close to the glass
+      circ(g, 50, 60, 36, '#cdb892', 1.3, INK, 26); poly(g, [[14, 46], [22, 18], [50, 12], [78, 18], [86, 46], [70, 30], [50, 24], [30, 30]], '#231b16', 1);
+      circ(g, 36, 58, 8, BONE, 1.2); circ(g, 64, 58, 8, BONE, 1.2); circ(g, 37, 59, 2, INK, 0); circ(g, 63, 59, 2, INK, 0); line(g, 40, 86, 60, 86, 1.4); return;
+    }
+    coat();
+    if (k === 10) { g.save(); g.translate(50, 72); g.rotate(1.25); g.translate(-50, -72); head(); hair(); eyes(); mouth(); g.restore(); return; }   // the head lies on the shoulder
+    head();
+    if (k === 3) { circ(g, 50, 54, 16, '#231b16', 1); return; }                                   // turned its back
+    hair();
+    if (k === 0) { eyes(-2.4); mouth(); }                                                         // looking to one side
+    else if (k === 1) { eyes(2.4); mouth(); }                                                     // and to the other
+    else if (k === 2) { [43, 57].forEach(x => { g.beginPath(); g.moveTo(x - 4, 55); g.quadraticCurveTo(x, 59, x + 4, 55); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }); mouth(); }   // dozing
+    else if (k === 4) { eyes(0, 2); line(g, 39, 49, 47, 47.5, 1); line(g, 53, 47.5, 61, 49, 1); g.beginPath(); g.moveTo(44, 68); g.quadraticCurveTo(50, 74, 56, 68); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }   // amused
+    else if (k === 5) { circ(g, 43, 56, 5, BONE, 1); circ(g, 57, 56, 5, BONE, 1); circ(g, 43, 56, 1.1, INK, 0); circ(g, 57, 56, 1.1, INK, 0); mouth(); }   // staring
+    else if (k === 6) { eyes(); g.beginPath(); g.moveTo(36, 64); g.quadraticCurveTo(50, 80, 64, 64); g.quadraticCurveTo(50, 70, 36, 64); g.closePath(); g.fillStyle = BONE; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke(); for (let x = 40; x <= 60; x += 4) line(g, x, 66, x, 72, .7); }   // a smile with too much in it
+    else if (k === 8) hole(g, () => { circ(g, 43, 56, 4.6, '#000', 0); circ(g, 57, 56, 4.6, '#000', 0); circ(g, 50, 69, 3.4, '#000', 0); });   // cut out
+    // k === 7: no face at all
+  }, { seed: 15, pad: 3, bw: 1.4 });
+
   // a card stood on the mantel: it looks blank from the front
   const noteCard = () => cut(.3, .2, (g, H) => {
     poly(g, [[4, H - 2], [10, 6], [96, 2], [92, H - 4]], BONE, 1.4);
@@ -804,5 +832,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, chair, coatStand, door, portrait, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
 })();

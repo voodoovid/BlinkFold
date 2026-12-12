@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -197,6 +197,23 @@ Thomas found most rooms too easy. Four are deeper now:
 - **Sloping Shelf**: small leans count now (full slope at about 14 degrees of lean, not 45). The crack swallows anything slower than .38 m/s and the cup refuses anything faster than .42, so no single setting wins: go briskly over the crack, then ease off. A fast ball that passes the cup goes off the end and starts again. By taps: right four times, then left once after the crack.
 - **Eyes Narrow Shut**: the pieces now pass on as the eyes open wide (not in the dark), so one squint no longer shows where all three are; only the figure held in the slit keeps its piece.
 - **Music Room**: from the second tune the bells change places in the dark, so they must be read by size (the bigger the bell, the lower the note). The third tune has to be played back to front.
+
+## Harder rooms, third batch (v5.1)
+
+- **Library**: five ledgers (2 4 5 3 1) and only four swaps. Use four without finishing and the House puts them all back, so every swap has to send one ledger home.
+- **Safe Room** (v5.2): only the first number is said outright. The second is given as so many more or less than the first, the third as the first two added together, more or less something.
+- **Clock Shop**: only one clock stays stopped at a time; stopping a second restarts the first. From the start: stop the left for four beats, then the middle for two (or run all for two, then stop the left for eight).
+
+## Portrait Room, harder (v5.3)
+
+The first change is the old obvious one. The second is a pose (dozing, amused or back turned). The third is only a sideways glance.
+
+## Restless portraits and things that open (v5.2)
+
+Thomas asked for portraits that change while the eyes are shut, and for drawers that can be tried for a scare or a prize.
+
+- **Portraits**: every family portrait that is not part of a puzzle (31 of them, in twelve rooms; the Dining Room has seven) may be caught in another pose after a blink, from the third blink on, and may drift back later. Five mild poses (glancing aside, dozing, amused, back turned) show anywhere. Seven freaky ones (staring, too wide a smile, no face, cut-out eyes, an empty chair, head on the shoulder, pressed up to the glass) show only at night and dawn and never with Gentle on. The Portrait Room and Twin Room are left alone because their portraits are the puzzle. Drawings: `sitter(k)` in `art.js`; logic: `portify()` and `portTick()` in `game.js`.
+- **Things that open**: sideboards, dressers, trunks, crates, wardrobes, hatboxes, pigeonholes, linen cupboards, beds and bookshelves that are not puzzle pieces can be tried once each (91 across forty rooms). About a third hold a keepsake (counted in the Ledger and saved), a third a small scare (a gentle oddity instead by day or with Gentle on), and the rest nothing much. Logic: `pokify()` in `game.js`; saved as `keeps`.
 
 ## The House's voice
 
