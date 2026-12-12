@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v4.6';   // shown in the game; bump on every release
+  const VERSION = 'v4.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -12,7 +12,7 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'night', 'night', 'dawn', 'day', 'day', 'night', 'night', 'night', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'night', 'night', 'dawn', 'day', 'day', 'night', 'night', 'night', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
@@ -2611,6 +2611,69 @@
     };
     return R;
   }
+  // Room: the folded map (night). Fold, harder. The floor is a sheet creased in nine; you keep the middle square. Look at a side's sign and blink:
+  // that side folds over the middle and whatever stood on it prints one square in. The black square swallows what lands on it.
+  // Key in the far left corner, the Tenant in the far right. East first (the Tenant into the hole), then north, then west.
+  function roomMap() {
+    const R = newRoom('map'), g = R.group, W = walls(g, -3.6, 3.6, -3.6, 3.6); R.noCreep = true;
+    shell(g, -3.6, 3.6, -3.6, 3.6, Tex.wall3);
+    W.w(art('windowMoon'), 0, .95); W.e(art('windowMoon'), 0, .95); W.n(art('sconce'), -2.2, 1.9); W.n(art('sconce'), 2.2, 1.9); W.n(art('picture', 1), 0, 1.8); W.s(art('coatHooks'), -2.2, 1.0);
+    pendant(g, 0, 0);
+    lights(g, { spot: [0, 2.95, .6, 0, 0, -.8, 1.2, 1.2], points: [[0, 2.2, 0, 0xf1b765, 1.0, 9]], amb: .52 });
+    R.walk = [{ x0: -.85, x1: .85, z0: -.85, z1: .85 }]; R.start = { x: 0, z: .5, yaw: 0 }; R.fog = [10, 30];
+    const creaseM = new T.MeshBasicMaterial({ color: 0xa2472a }), cx = c => (c - 1) * 2, cz = r => (r - 1) * 2;
+    [-1, 1].forEach(v => { const a = new T.Mesh(new T.PlaneGeometry(6, .05), creaseM); a.rotation.x = -H2; a.position.set(0, .013, v); g.add(a); const b = new T.Mesh(new T.PlaneGeometry(.05, 6), creaseM); b.rotation.x = -H2; b.position.set(v, .013, 0); g.add(b); });
+    const hole = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ color: 0x0a0806 })); hole.rotation.x = -H2; hole.position.set(cx(1), .012, cz(0)); g.add(hole);
+    const HOLE = [1, 0];
+    const kn = new T.Group(), km = cutMesh(art('key')); km.position.y = .82; km.scale.set(.7, .7, 1); kn.add(km); const st = new T.Mesh(new T.BoxGeometry(.3, .8, .3), mat(Tex.wood)); st.position.y = .4; kn.add(st);
+    const key = thing(R, { id: 'key', name: 'the key', node: kn, x: cx(0), z: cz(0), solid: false, fixed: true, lookable: false, reach: 1.6, far: 'A key on a stand, on another square of the map.', use() { if (!(key.c === 1 && key.r === 1)) { caption('The key is not on your square yet.', 3400); return; } takeKey(key, 'The key. It printed across with the fold.'); } });
+    const ten = thing(R, makeTenant(R, cx(2), cz(0))); ten.lookable = false; ten.active = false; ten.fixed = true;
+    const trunk = { node: deco(g, art('trunk'), cx(2), 0, cz(2), .3, true), x: cx(2), z: cz(2) };
+    const IT = [['key', key, 0, 0], ['ten', ten, 2, 0], ['trunk', trunk, 2, 2]]; IT.forEach(q => { q[1].c = q[2]; q[1].r = q[3]; });
+    const put = (t, c, r) => { t.c = c; t.r = r; const x = cx(c) + (c === 1 && r === 1 ? (t === key ? 0 : .45) : 0), z = cz(r) + (c === 1 && r === 1 ? -.55 : 0); t.x = x; t.z = z; t.node.position.x = x; t.node.position.z = z; };
+    thing(R, { id: 'door', node: standing(art('door', 63), Math.PI), x: 1.7, z: 3.15, r: .4, reach: 3.4, solid: false, lookable: false, far: 'The door, in the wall behind you.',
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the far left corner of the map.', 4000); return; } Snd.creak(); G.done.map = 1; nextRoom(); } });
+    const SIDES = { N: { x: 0, z: -2.9, rot: 0, text: 'FOLD NORTH' }, E: { x: 2.9, z: 0, rot: -H2, text: 'FOLD EAST' }, S: { x: -.9, z: 2.9, rot: Math.PI, text: 'FOLD SOUTH' }, W: { x: -2.9, z: 0, rot: H2, text: 'FOLD WEST' } };
+    Object.keys(SIDES).forEach(k => { const d = SIDES[k]; foldTab(R, k, d.x, d.z, d.rot, { text: d.text, sc: 1.25, reach: 14, far: null }); });
+    const flapM = new T.MeshBasicMaterial({ color: 0xe6dcc3, side: T.DoubleSide, transparent: true, opacity: .94 }), flaps = {};
+    [['N', 0, -1, 6, 2, 0, -1], ['S', 0, 1, 6, 2, 0, 1], ['W', -1, 0, 2, 6, -1, 0], ['E', 1, 0, 2, 6, 1, 0]].forEach(q => { const pg = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(q[3], q[4]), flapM); m.rotation.x = -H2; m.position.set(q[5], 0, q[6]); pg.add(m); pg.position.set(q[1], .03, q[2]); pg.visible = false; g.add(pg); flaps[q[0]] = pg; });
+    let flap = null, fk = 0;
+    const adj = t => !t.gone && ((t.c === 1) !== (t.r === 1));
+    R.onStep = () => {
+      const pk = R.pick; R.pick = null; R.msg = ''; const out = [], wasAdj = adj(ten);
+      if (R.lost) { R.lost = false; put(key, 0, 0); key.node.visible = true; key.gone = false; }
+      if (pk != null) {
+        R.folds = (R.folds || 0) + 1; Snd.slide(0, 3); buzz([20, 40, 20, 40, 20]);
+        IT.forEach(q => { const t = q[1]; if (t.gone) return; let c = t.c, r = t.r;
+          if (pk === 'N' && r === 0) r = 1; else if (pk === 'S' && r === 2) r = 1; else if (pk === 'W' && c === 0) c = 1; else if (pk === 'E' && c === 2) c = 1; else return;
+          if (c === HOLE[0] && r === HOLE[1]) { t.gone = true; t.node.visible = false; out.push(q[0] === 'key' ? 'The key landed on the black square and fell.' : q[0] === 'ten' ? 'Something tall landed on the black square and was gone.' : 'The trunk fell through the black square.'); if (q[0] === 'key') R.lost = true; if (q[0] === 'ten') R.fell = true; return; }
+          put(t, c, r);
+          if (c === 1 && r === 1) { if (q[0] === 'key') { R.keyHere = true; out.push('The key is on your square.'); } else if (q[0] === 'ten') { if (fright()) { R.tenant = ten; B.caught = true; } out.push('It landed on your square.'); } else out.push('The trunk landed at your feet.'); }
+          else out.push(q[0] === 'key' ? 'The key moved one square in.' : q[0] === 'ten' ? 'Something tall moved one square in. It is beside you now.' : 'The trunk moved one square in.'); });
+        flap = flaps[pk]; fk = .9; Object.keys(flaps).forEach(k => { flaps[k].visible = false; });
+        R.msg = 'The ' + { N: 'north', E: 'east', S: 'south', W: 'west' }[pk] + ' side was folded over the middle and opened again. ' + (out.join(' ') || 'Nothing was standing on it.');
+      }
+      if (wasAdj && adj(ten) && fright()) { put(ten, 1, 1); R.tenant = ten; B.caught = true; }
+      if (adj(ten)) { R.tenNear = true; faceMe(ten); }
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 5600); };
+    R.tick = () => {
+      tabTick(R);
+      if (flap) { if (B.phase === 'open') fk = Math.max(0, fk - .014); const a = fk * Math.PI, k = Object.keys(flaps).find(k => flaps[k] === flap); flap.visible = fk > .01; flap.rotation.set(k === 'N' ? a : k === 'S' ? -a : 0, 0, k === 'W' ? -a : k === 'E' ? a : 0); if (fk <= 0) { flap = null; Snd.flick(0); } }
+    };
+    R.debug = () => ({ key: key.gone ? 'gone' : [key.c, key.r], ten: ten.gone ? 'gone' : [ten.c, ten.r], trunk: trunk.gone ? 'gone' : [trunk.c, trunk.r], folds: R.folds || 0 });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'This floor is a map, folded in nine. You have the middle square, and you will stay on it. Look at a sign and rest, and I fold that side over the middle. What stood on it prints one square in. Mind what you invite.'];
+      if (G.hasKey && !s.k) return ['k', 'The key, delivered to your feet. Two folds for the key. One for the guest.'];
+      if (R.fell && !s.d) return ['d', 'Folded into the hole. Tidy. I could not have done it better, and I did do it.'];
+      if (R.tenNear && !ten.gone && !s.t) return ['t', fright() ? 'It is on the square beside you now. It needs one blink. You have none to spare.' : 'The Lodger is beside you. He is glad of the company.'];
+      if (R.lost && !s.l) return ['l', 'The key went down the hole. I have put it back in its corner. Mind which square it lands on.'];
+      if (R.folds >= 3 && !R.keyHere && !s.h) return ['h', 'A corner needs two folds to reach the middle. Once sideways, once along. The order is the puzzle. And the hole is there to be used.'];
+      return null;
+    };
+    return R;
+  }
   // Room: the long stare (night). The air is dry: after six seconds open, the eyes shut on their own. On every blink the Tenant comes half
   // the distance to you. Fetch the key from the far end and get back to the door.
   function roomDry() {
@@ -2695,7 +2758,7 @@
     const n = new T.Group(), post = new T.Mesh(new T.BoxGeometry(.04, .8, .04), new T.MeshBasicMaterial({ color: 0xc39a45 })); post.position.y = .4; n.add(post);
     const m = cutMesh(art('sign', (o && o.text) || 'FOLD'), false); const sc0 = (o && o.sc) || 1.9; m.position.y = .78; m.scale.set(sc0, sc0, 1); n.add(m);
     const gl = glow(n, 0, .98, .03, 1.5); gl.visible = false;
-    const ga = art('sign', (o && o.text) || 'FOLD'), grab = new T.Mesh(new T.BoxGeometry(ga.W * sc0 * 1.06, ga.H * sc0 * 1.15, .08), new T.MeshBasicMaterial({ visible: false })); grab.position.y = .78; n.add(grab);   // the touch and gaze box is the sign itself, so a nearer sign never answers for one behind it n.rotation.y = rot || 0;
+    const ga = art('sign', (o && o.text) || 'FOLD'), grab = new T.Mesh(new T.BoxGeometry(ga.W * sc0 * 1.06, ga.H * sc0 * 1.15, .08), new T.MeshBasicMaterial({ visible: false })); grab.position.y = .78; n.add(grab); n.rotation.y = rot || 0;   // the touch and gaze box is the sign itself, so a nearer sign never answers for one behind it
     const t = thing(R, Object.assign({ id: 'tab' + id, tab: id, node: n, x, z, lookable: false, solid: false, fixed: true, reach: 2.4, far: 'A paper sign. Look at it and shut your eyes, and the House folds there.',
       use() { R.pick = id; Snd.tick(); buzz(10); caption('Chosen. Now shut your eyes and the House folds there.', 3400); } }, o || {}));
     t.gl = gl; t.sign = m; t.sc0 = sc0; (R.tabs || (R.tabs = [])).push(t); return t;
@@ -2706,7 +2769,7 @@
     if (G.mode === 'play' && B.phase === 'open') {
       let gz = null;
       for (let i = 0; i < TABAIM.length && gz == null; i++) { v2.set(TABAIM[i][0], TABAIM[i][1]); ray.setFromCamera(v2, cam); const hs = ray.intersectObjects(R.hits, false); for (let k = 0; k < hs.length; k++) { if (!shown(hs[k].object)) continue; const t = hs[k].object.userData.thing; if (t && t.tab !== undefined) gz = t.tab; break; } }
-      if (gz != null && gz !== R.gazeTab && now() - (R.gazeSaid || 0) > 5) { R.gazeSaid = now(); caption('You are looking at a sign. Shut your eyes now and the House folds there.', 3000); }
+      if (gz != null && gz !== R.gazeTab && (R.gazeN || 0) < 3 && !$('caption').classList.contains('on')) { R.gazeN = (R.gazeN || 0) + 1; caption('You are looking at a sign. Shut your eyes now and the House folds there.', 3000); }
       R.gazeTab = gz;
     }
     (R.tabs || []).forEach(t => { const on = R.pick === t.tab || (R.pick == null && R.gazeTab === t.tab), s = t.sc0 * (on ? 1.25 : 1); t.gl.visible = on; t.sign.scale.set(s, s, 1); });
@@ -2909,7 +2972,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomParlour, roomDining, roomHall, roomLanding, roomLinen, roomNine, roomStairs, roomAttic, roomBox, roomLamps, roomPleat, roomScales, roomGates, roomMusic, roomShelf, roomWax, roomClocks, roomSafe, roomBooks, roomOrigami, roomPack, roomGallery, roomGarden, roomHide, roomTurn, roomWarm, roomLoop, roomTwelve, roomDrawers, roomCount, roomHalf, roomBoiler, roomLift, roomDark, roomSmall, roomPortraits, roomWatchers, roomPrints, roomNarrow, roomDry, roomSettings, roomView, roomSteps, roomSun, roomSizes, roomBridge, roomTide, roomEcho, roomPaper, roomMirror, roomTwin, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomKitchen, roomParlour, roomDining, roomHall, roomLanding, roomLinen, roomNine, roomStairs, roomAttic, roomBox, roomLamps, roomPleat, roomScales, roomGates, roomMusic, roomShelf, roomWax, roomClocks, roomSafe, roomBooks, roomOrigami, roomPack, roomGallery, roomGarden, roomHide, roomTurn, roomWarm, roomLoop, roomTwelve, roomDrawers, roomCount, roomHalf, roomBoiler, roomLift, roomDark, roomSmall, roomPortraits, roomWatchers, roomPrints, roomNarrow, roomDry, roomMap, roomSettings, roomView, roomSteps, roomSun, roomSizes, roomBridge, roomTide, roomEcho, roomPaper, roomMirror, roomTwin, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -2996,6 +3059,7 @@
     'Keep them shut. The next room is let already. You will not see the guest. Watch the floor.',
     'Keep them shut. For the last time, for a while. The next room does not allow it. You may only narrow them.',
     'Keep them shut while you can. The air is dry in the long room. You will see.',
+    'Keep them shut. A map room next. The map is the floor. I do so like a sheet with creases in it.',
     'Keep them shut. Dinner is served again. You are on the wrong side of it.',
     'Keep them shut. It is nearly morning. I was cleaning a door, and it came apart.',
     'Keep them shut. A door again. I had no card left for stairs, so I printed some.',
@@ -3364,11 +3428,12 @@
     origami: 'Fold the sheet into a key. Look straight at VALLEY or MOUNTAIN (or touch it), then shut your eyes: one fold. Three folds make a shape. The chart on the wall says which folds make a key.',
     solve: 'You are the piece. Each blink the House slides you one square the way you are facing. Reach the red square. Squares with an eye send you back.',
     narrow: 'Collect three key pieces from the hooded figures, then find the door. Hold the eye button to narrow your eyes: only then do the three carriers glint and the door show. Drag with another finger to look round. A carrier outside the slit passes its piece one place on.',
+    map: 'Bring the key from the far left corner to your square. Look straight at a FOLD sign and shut your eyes: that side of the floor folds over the middle, and whatever stood on it lands one square in. What lands on the black square falls. Do not let the Tenant land beside you.',
     twin: 'Touch the one thing that does not match its twin. Three times.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Parlour', 'Dining Room', 'Long Hall', 'Landing', 'Linen Room', 'Room Nine', 'Stairwell', 'Attic', 'Box Room', 'Lamp Room', 'The Pleat', 'Pantry', 'Gate Room', 'Music Room', 'Sloping Shelf', 'Waxed Floor', 'Clock Shop', 'Safe Room', 'Library', 'Folding Table', 'Packing Room', 'Gallery', 'Conservatory', 'Hide and Seek', 'Turning Room', 'Lost Property', 'The Passage', 'Twelve Doors', 'Night Nursery', 'Counting Room', 'Shut Like a Book', 'Boiler Room', 'Lift', 'Dark Room', 'Small Door', 'Portrait Room', 'Long Gallery', 'Footprints', 'Eyes Narrow Shut', 'The Long Stare', 'Place Settings', 'The Long View', 'Paper Stairs', 'Sun Room', 'Tall and Small', 'Bridge', 'Flooded Cellar', "Yesterday's Guest", 'Wallpaper Room', 'Looking-Glass Room', 'Twin Room', 'The House Solves You', 'Ledger Room'];
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Parlour', 'Dining Room', 'Long Hall', 'Landing', 'Linen Room', 'Room Nine', 'Stairwell', 'Attic', 'Box Room', 'Lamp Room', 'The Pleat', 'Pantry', 'Gate Room', 'Music Room', 'Sloping Shelf', 'Waxed Floor', 'Clock Shop', 'Safe Room', 'Library', 'Folding Table', 'Packing Room', 'Gallery', 'Conservatory', 'Hide and Seek', 'Turning Room', 'Lost Property', 'The Passage', 'Twelve Doors', 'Night Nursery', 'Counting Room', 'Shut Like a Book', 'Boiler Room', 'Lift', 'Dark Room', 'Small Door', 'Portrait Room', 'Long Gallery', 'Footprints', 'Eyes Narrow Shut', 'The Long Stare', 'The Folded Map', 'Place Settings', 'The Long View', 'Paper Stairs', 'Sun Room', 'Tall and Small', 'Bridge', 'Flooded Cellar', "Yesterday's Guest", 'Wallpaper Room', 'Looking-Glass Room', 'Twin Room', 'The House Solves You', 'Ledger Room'];
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
