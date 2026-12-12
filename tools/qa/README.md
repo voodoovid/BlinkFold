@@ -15,6 +15,7 @@ Plays every room in a phone-sized portrait browser the way a person would: looks
     node tools/qa/mem.js                 # graphics memory across room loads (should stay flat)
     node tools/qa/loop.js                # how visible each Passage change is (writes ./loop/*.png; run from a scratch folder)
     node tools/qa/upd.js                 # auto-update check; needs a stamped copy served on 8766 and writable at /tmp/site
+    node tools/qa/offline.js             # offline play (sw.js): same setup as upd.js
 
 `lib.js` (helpers: reachability flood fill, look, tap, blink) and `solvers.js` (one solution per room id) are injected into the page and use `window.__shuteye`. A new room needs a solver in `solvers.js` and its id in `IDS` in `run.js`, in ROOMS order. A solver returns a string when it fails; a room passes when the solver ends with the room being left.
 
