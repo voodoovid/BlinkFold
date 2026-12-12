@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v4.8.1';   // shown in the game; bump on every release
+  const VERSION = 'v4.9';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1092,31 +1092,31 @@
     secret(R, odd(R, W.w(art('door', 8), 2.9, 0), { off: true, spots: [[-2.97, 0, 2.9, H2], [2.97, 0, .9, -H2]] }), 'moth', 'lamps');
     lights(g, { spot: [.4, 2.95, 2.2, 0, 0, -1.0, 1.15, 1.1], points: [[0, 1.9, -1.6, 0xf1b765, .9, 7]], amb: .52 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.3, z1: 3.0 }]; R.start = { x: 0, z: 2.4, yaw: 0 }; R.fog = [8, 26];
-    const TOP = 2.55, STEP = .27, LEVEL = 2, drop = [4, 1, 1], yOf = d => TOP - d * STEP - sh;
-    const lamps = [-1.5, 0, 1.5].map((x, i) => {
+    const TOP = 2.55, STEP = .27, LEVEL = 2, NL = 4, drop = [4, 0, 3, 1], yOf = d => TOP - d * STEP - sh;
+    const lamps = [-1.35, -.45, .45, 1.35].map((x, i) => {
       const n = new T.Group(), m = cutMesh(a); n.add(m); const cord = new T.Mesh(new T.BoxGeometry(.014, 1, .014), new T.MeshBasicMaterial({ color: 0x1d1712 })); n.add(cord);
       const gl = glow(n, 0, 0, .02, 1.3); const t = thing(R, { id: 'lamp' + i, node: n, x, z: -1.6, fixed: true, solid: false, hang: true, reach: 2.3, lamp: i, far: 'A hanging lamp, on a cord.', use() { pull(i, true); } });
       t.m = m; t.cord = cord; t.gl = gl; m.position.y = yOf(drop[i]); return t;
     });
     function pull(i, hand) {
       if (R.level) { if (hand) caption('Level. Leave well alone.'); return false; }
-      const j = (i + 1) % 3; if (drop[i] >= 4 || drop[j] <= 0) { if (hand) { Snd.rattle(); caption(drop[i] >= 4 ? 'It is as low as it goes.' : 'It will not give. The lamp beside it is already at the ceiling.'); } return false; }
+      const j = (i + 1) % NL; if (drop[i] >= 4 || drop[j] <= 0) { if (hand) { Snd.rattle(); caption(drop[i] >= 4 ? 'It is as low as it goes.' : 'It will not give. The lamp to its right is already at the ceiling.'); } return false; }
       drop[i]++; drop[j]--; R.pulls = (R.pulls || 0) + 1; if (hand) { Snd.latch(false); buzz(15); }
-      if (drop.every(d => d === LEVEL)) { R.level = true; setTimeout(() => { Snd.latch(true); Snd.ping(); if (B.phase === 'open') caption('All three hang level. Across the room, a lock lets go.', 4500); }, 500); }
+      if (drop.every(d => d === LEVEL)) { R.level = true; setTimeout(() => { Snd.latch(true); Snd.ping(); if (B.phase === 'open') caption('All four hang level. Across the room, a lock lets go.', 4500); }, 500); }
       return true;
     }
     thing(R, { id: 'door', node: standing(art('door', 12), 0), x: 1.9, z: -3.5, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!R.level) { Snd.rattle(); caption('Locked. Three little chains run up from the lock to the lamps.', 4200); return; } Snd.creak(); nextRoom(); } });
+      use() { if (!R.level) { Snd.rattle(); caption('Locked. Four little chains run up from the lock to the lamps.', 4200); return; } Snd.creak(); nextRoom(); } });
     R.onStep = t => { if (t && t.lamp != null && pull(t.lamp, false)) { R.came = true; Snd.slide(panOf(t), distTo(t)); } };
     R.tick = () => lamps.forEach((t, i) => { const y = yOf(drop[i]), m = t.m; m.position.y += (y - m.position.y) * .18; const top = m.position.y + sh, len = 3 - top; t.cord.scale.y = len; t.cord.position.y = top + len / 2; t.gl.position.y = m.position.y + sh * .3; });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The lamp room. Three lamps on one cord. Pull one down, and its neighbour goes up. The door likes them level with the rail.'];
+      if (!s.a) return ['a', 'The lamp room. Four lamps on one cord. Pull one down, and the lamp to its right goes up. The last one answers to the first. The door likes them level with the rail.'];
       if (R.level && !s.w) return ['w', 'Level. How restful. Go on through, before I fidget.'];
       if (R.came && !s.c) return ['c', 'You looked at it, so it came down to you. Things do that here. Remember?'];
       if (R.pulls && !s.p) return ['p', 'Tug away. I had them level once. It lasted a week.'];
-      if (R.n >= 5 && !R.level && !s.h) return ['h', 'The right-hand lamp is too high, and the left one drags on the floor. I would start on the right.'];
-      if (R.n >= 9 && !R.level && !s.h2) return ['h2', 'The right-hand one, twice. Then the middle one, once. From where they started, that is.'];
+      if (R.n >= 5 && !R.level && !s.h) return ['h', 'The left one drags on the floor, and only the right-hand lamp can lift it. I would start on the right.'];
+      if (R.n >= 9 && !R.level && !s.h2) return ['h2', 'The right-hand one, twice. Then the second from the left, twice. Then the third, once. From where they started, that is.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat likes this room. It is the only one where the light comes to it.'];
       return null;
     };
@@ -1601,8 +1601,8 @@
     W.s(art('mirror'), 0, 1.3); W.w(art('sconce'), 0, 1.8); glow(g, -1.35, 2.1, 0, 1.0); W.e(art('noticeboard'), .7, 1.5); lay(g, art('rug'), 0, .008, 0, 0);
     lights(g, { spot: [0, 2.95, .4, 0, 0, -.6, 1.2, 1.1], points: [[0, 2.3, 0, 0xf1b765, .9, 5]], amb: .46 });
     R.walk = [{ x0: -1.1, x1: 1.1, z0: -1.0, z1: 1.1 }]; R.start = { x: 0, z: .7, yaw: 0 }; R.fog = [8, 26];
-    const FL = ['B', '1', '2', '3', '4', '5'], signs = FL.map(f => { const m = W.n(art('sign', f === 'B' ? 'BASEMENT' : 'FLOOR ' + f), -.1, 2.3); m.scale.set(1.5, 1.5, 1); m.visible = false; return m; });
-    let fl = 1, dir = -1;
+    const FL = ['B', '1', '2', '3', '4', '5', '6'], EXIT = 5, signs = FL.map(f => { const m = W.n(art('sign', f === 'B' ? 'BASEMENT' : 'FLOOR ' + f), -.1, 2.3); m.scale.set(1.5, 1.5, 1); m.visible = false; return m; });
+    let fl = 1, dir = -1, run = 0;
     const lv = new T.Group(), base = new T.Mesh(new T.BoxGeometry(.06, .5, .2), new T.MeshBasicMaterial({ color: 0x4a3320 })); base.position.y = 1.2; lv.add(base);
     const arm = new T.Group(), stick = new T.Mesh(new T.BoxGeometry(.3, .035, .035), new T.MeshBasicMaterial({ color: 0xc39a45 })); stick.position.x = -.15; arm.add(stick); const knob = new T.Mesh(new T.SphereGeometry(.06, 10, 8), new T.MeshBasicMaterial({ color: 0xa2472a })); knob.position.x = -.3; arm.add(knob); arm.position.y = 1.2; lv.add(arm);
     const grab = new T.Mesh(new T.BoxGeometry(.5, .8, .5), new T.MeshBasicMaterial({ visible: false })); grab.position.set(-.15, 1.2, 0); lv.add(grab);
@@ -1611,17 +1611,18 @@
     const up = W.e(art('sign', 'UP'), -.5, 1.62), dn = W.e(art('sign', 'DOWN'), -.5, .72);
     const ten = thing(R, makeTenant(R, 0, -1.2)); ten.active = false; ten.fixed = true; ten.node.visible = false; ten.solid = false; ten.lookable = false;
     thing(R, { id: 'door', node: standing(art('door', 24), 0), x: .0, z: -1.42, r: .4, reach: 1.9, solid: false, lookable: false,
-      use() { if (fl === 4) { Snd.creak(); nextRoom(); return; } Snd.rattle(); caption(fl === 0 ? 'The basement. The door will not open. Something is leaning on it.' : 'Floor ' + FL[fl] + '. Behind the door there is only shaft. The way on is the fourth floor.', 4200); } });
-    R.onBeat = () => { const n = Math.max(0, Math.min(5, fl + dir)); if (n === fl) return; fl = n; R.moved = (R.moved || 0) + 1; Snd.haul(0, 2); if (!G.opts.sound) { $('sub').textContent = 'the lift moves: ' + (dir > 0 ? 'up' : 'down'); $('sub').classList.add('on'); } };
-    R.onOpen = () => { if (fl === 4 && !R.there) { R.there = true; Snd.ping(); caption('Fourth floor.', 3000); } if (fl === 0) { R.base = true; if (fright()) { ten.node.visible = true; caughtNow(ten); } } };
+      use() { if (fl === EXIT) { Snd.creak(); nextRoom(); return; } Snd.rattle(); caption(fl === 0 ? 'The basement. The door will not open. Something is leaning on it.' : 'Floor ' + FL[fl] + '. Behind the door there is only shaft. The way on is the fifth floor.', 4200); } });
+    R.onShut = () => { run = 0; };
+    R.onBeat = () => { run++; const n = Math.max(0, Math.min(6, fl + dir * run)); if (n === fl) return; fl = n; R.moved = (R.moved || 0) + 1; Snd.haul(0, 2); if (!G.opts.sound) { $('sub').textContent = 'the lift moves: ' + (dir > 0 ? 'up' : 'down'); $('sub').classList.add('on'); } };
+    R.onOpen = () => { if (fl === EXIT && !R.there) { R.there = true; Snd.ping(); caption('Fifth floor.', 3000); } else if (fl !== EXIT) R.there = false; if (fl === 0) { R.base = true; if (fright()) { ten.node.visible = true; caughtNow(ten); } } };
     R.tick = () => { signs.forEach((m, i) => { m.visible = i === fl; }); arm.rotation.z += ((dir > 0 ? -.6 : .6) - arm.rotation.z) * .2; };
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The lift. It only runs while nobody is looking. One floor for every beat your eyes are shut. You want the fourth. The lever is set for down. I would see to that.'];
-      if (fl === 4 && !s.w) return ['w', 'Fourth floor. Mind the gap. There is rather a lot of it.'];
-      if (fl === 5 && !s.t) return ['t', 'Too far. That is the roof. Put the lever down, and count one.'];
+      if (!s.a) return ['a', 'The lift. It only runs while nobody is looking. It gathers speed. One floor on the first beat your eyes are shut, two on the second, three on the third. You want the fifth. The lever is set for down. I would see to that.'];
+      if (fl === EXIT && !s.w) return ['w', 'Fifth floor. Mind the gap. There is rather a lot of it.'];
+      if (fl === 6 && !s.t) return ['t', 'Too far. That is the roof. Put the lever down, and count one.'];
       if (R.base && !s.b) return ['b', fright() ? 'The basement. I did say down.' : 'The basement. Nothing down here but the boiler. Put the lever up.'];
-      if (R.moved && fl < 4 && !s.c) return ['c', 'The plate over the door tells you where you are. Count the beats, and stop when you get there.'];
+      if (R.moved && fl !== EXIT && fl > 0 && fl < 6 && !s.c) return ['c', 'The plate over the door tells you where you are. It will not stop on the fifth in one go from here. Short rides. Count the beats.'];
       return null;
     };
     return R;
@@ -1639,19 +1640,21 @@
     const lineM = new T.MeshBasicMaterial({ color: 0x6b5a48, transparent: true, opacity: .5 });
     for (let k = 0; k <= 5; k++) { const a = new T.Mesh(new T.PlaneGeometry(5 * C, .03), lineM); a.rotation.x = -H2; a.position.set(0, .012, (k - 2.5) * C); g.add(a); const b = new T.Mesh(new T.PlaneGeometry(.03, 5 * C), lineM); b.rotation.x = -H2; b.position.set((k - 2.5) * C, .012, 0); g.add(b); }
     const mt = new T.Mesh(new T.PlaneGeometry(.95, .95), new T.MeshBasicMaterial({ color: 0xa2472a })); mt.rotation.x = -H2; mt.position.set(px(GOAL[0]), .014, pz(GOAL[1])); g.add(mt);
-    TR.forEach(t => { const e = lay(g, art('eye'), px(t[0]), .014, pz(t[1]), 0); if (e) e.scale.set(2.4, 2.4, 1); });
+    const eyes = TR.map(t => { const e = lay(g, art('eye'), px(t[0]), .014, pz(t[1]), 0); e.scale.set(2.4, 2.4, 1); e.visible = false; return e; });
+    const reveal = () => TR.forEach((t, k) => { if (Math.abs(t[0] - cx) <= 1 && Math.abs(t[1] - cy) <= 1) eyes[k].visible = true; });   // the House's eyes only show on the squares beside you, and stay shown once seen
     let cx = 0, cy = 0;
     const here = () => { G.x = px(cx); G.z = pz(cy); G.walk = null; R.walk = [{ x0: G.x - .2, x1: G.x + .2, z0: G.z - .2, z1: G.z + .2 }]; };
     R.start = { x: px(0), z: pz(0), yaw: -.5 }; R.walk = [{ x0: px(0) - .2, x1: px(0) + .2, z0: pz(0) - .2, z1: pz(0) + .2 }];
     const onGoal = () => cx === GOAL[0] && cy === GOAL[1];
+    reveal();
     R.onStep = () => {
       R.msg = ''; if (onGoal()) return;
       const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw), dx = Math.abs(fx) > Math.abs(fz) ? Math.sign(fx) : 0, dy = dx ? 0 : (fz < 0 ? 1 : -1), nx = cx + dx, ny = cy + dy, ox = G.x, oz = G.z;
       R.moves = (R.moves || 0) + 1;
       if (nx < 0 || ny < 0 || nx > 4 || ny > 4) { R.msg = 'You were facing the edge of the board. The House left you where you were.'; Snd.tick(); return; }
       cx = nx; cy = ny;
-      if (TR.some(t => t[0] === cx && t[1] === cy)) { cx = 0; cy = 0; R.back = (R.back || 0) + 1; R.msg = 'That square had an eye on it. The House has put you back in the corner.'; Snd.slide(0, 3); buzz([30, 60, 30]); here(); return; }
-      here(); trail(R, ox, oz, G.x, G.z); Snd.slide(0, 3); buzz([20]);
+      if (TR.some(t => t[0] === cx && t[1] === cy)) { cx = 0; cy = 0; R.back = (R.back || 0) + 1; R.msg = 'That square had an eye on it. The House has put you back in the corner.'; Snd.slide(0, 3); buzz([30, 60, 30]); eyes[TR.findIndex(t => t[0] === nx && t[1] === ny)].visible = true; here(); reveal(); return; }
+      here(); reveal(); trail(R, ox, oz, G.x, G.z); Snd.slide(0, 3); buzz([20]);
       R.msg = onGoal() ? 'You are on the red square. The piece fits.' : 'The House slid you one square the way you were facing.';
     };
     R.onOpen = () => { if (R.msg) caption(R.msg, 4200); };
@@ -1660,7 +1663,7 @@
     R.debug = () => [cx, cy];
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'My turn. You are the piece now, and this is my board. Face a way, and rest. I will move you one square. Do not step where I am looking.'];
+      if (!s.a) return ['a', 'My turn. You are the piece now, and this is my board. Face a way, and rest. I will move you one square. Do not step where I am looking. You will only see where that is from the square beside it.'];
       if (onGoal() && !s.w) return ['w', 'There. You fit. I knew there was a place you went. I shall remember the shape of you.'];
       if (R.back && !s.b) return ['b', 'No. Not there. Back in the box with you. I do so like having something to solve.'];
       if (R.moves >= 3 && !s.m) return ['m', 'How quietly you slide. The others always wanted to walk.'];
@@ -2071,11 +2074,11 @@
     lay(g, art('runner'), 0, .01, -2.6, 0); lay(g, art('runner'), 0, .011, 2.6, 0); pendant(g, 0, -3.4); pendant(g, 0, 1.2); pendant(g, 0, 5.2); deco(g, art('cobweb'), -3.1, 2.2, -5.97);
     lights(g, { spot: [0, 2.95, 4.4, 0, 0, -1.6, 1.1, 1.2], points: [[0, 2.2, -2.6, 0xf1b765, .9, 8], [0, 2.2, 4.2, 0xf1b765, .7, 7], [-2.6, 1.4, -5.2, 0x9bb34a, .6, 5]], amb: .5 });
     R.walk = [{ x0: -3.1, x1: 3.1, z0: -5.5, z1: 6.3 }]; R.start = { x: 0, z: 3.4, yaw: 0 }; R.fog = [10, 30];
-    const figs = [[-2.6, -1.8], [2.6, -2.4], [0, -4.4]].map((q, i) => { const t = thing(R, makeTenant(R, q[0], q[1])); t.id = 'fig' + i; t.isTenant = false; t.active = false; t.lookable = false; t.step = 1.3; t.eyeY = 1.2; t.r = .45; return t; });
+    const figs = [[-2.6, -1.8], [2.6, -2.4], [0, -4.4], [-2.4, 6.0]].map((q, i) => { const t = thing(R, makeTenant(R, q[0], q[1])); t.id = 'fig' + i; t.isTenant = false; t.active = false; t.lookable = false; t.step = 1.3; t.eyeY = 1.2; t.r = .45; return t; });
     let left = 5; const plates = [0, 1, 2, 3, 4, 5].map(n => { const m = W.n(art('sign', n ? 'OPENS IN ' + n : 'OPEN'), 0, 2.35); m.visible = false; return m; });
     thing(R, { id: 'door', node: standing(art('door', 35), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, at the far end, behind the three of them.',
       use() { if (left > 0) { Snd.rattle(); caption('Locked. A time lock. The plate says it opens in ' + left + (left === 1 ? ' rest.' : ' rests.'), 4200); return; } Snd.creak(); nextRoom(); } });
-    let keep = [true, true, true];
+    let keep = [true, true, true, true];
     R.onShut = () => { keep = figs.map(t => inView(t)); };
     R.onStep = () => {
       if (left > 0) { left--; if (!left) { R.open = true; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 600); } }
@@ -2087,11 +2090,11 @@
     R.debug = () => ({ left, d: figs.map(t => +distTo(t).toFixed(1)), keep });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The long gallery. The door is on a clock: five rests, and it opens. You have company while you wait. They keep still for anyone who is looking at them when the eyes go.'];
+      if (!s.a) return ['a', 'The long gallery. The door is on a clock: five rests, and it opens. You have company while you wait. They keep still for anyone who is looking at them when the eyes go. Three in front of you. One behind.'];
       if (R.open && !s.w) return ['w', 'Open. Walk between them. They will not mind. They only mind not being looked at.'];
       if (R.came && !s.c) return ['c', 'One of them was not in front of you when you shut your eyes. It took that personally.'];
-      if (R.came >= 3 && !s.h) return ['h', 'You cannot see all three from there. Step back. Further. Until all three stand in front of you at once.'];
-      if (R.held >= 2 && !s.g) return ['g', 'All three, stock still. You have the knack. I never did. I can only look at one thing at a time, and it is usually you.'];
+      if (R.came >= 3 && !s.h) return ['h', 'You cannot keep all four in front of you. So choose who walks, and give them a long way to come. A corner is a fine place to be stared at from.'];
+      if (R.held >= 2 && !s.g) return ['g', 'Stock still. You have the knack. I never did. I can only look at one thing at a time, and it is usually you.'];
       return null;
     };
     return R;
@@ -3400,16 +3403,16 @@
     parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The door opens only while something heavy stands on the loose board. Only the Tenant is heavy enough.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
-    box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all three lamps hang level with the rail.', scales: 'Make the scales balance. Nine is owed on the left pan.',
+    box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then slow down: the cup only catches a slow ball.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Find which drawer the key is in. Listen to the knocks while your eyes are shut.',
-    boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fourth floor. It moves only while your eyes are shut.',
+    boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut. Touch a clock to stop or start it.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
-    safe: 'Open the safe. The House tells you one number each time you shut your eyes. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. Each figure stays still only if it is in view when you shut your eyes.',
+    safe: 'Open the safe. The House tells you one number each time you shut your eyes. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the four ledgers in order, one to four from the left. The last two things you look at swap places when you shut your eyes.',
     count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is.',
@@ -3426,7 +3429,7 @@
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
     steps: 'Get the key from the ledge, then leave by the door beside the stairs. Look straight at the FOLD sign and shut your eyes to fold the printed stairs upright, or flat again.',
     origami: 'Fold the sheet into a key. Look straight at VALLEY or MOUNTAIN (or touch it), then shut your eyes: one fold. Three folds make a shape. The chart on the wall says which folds make a key.',
-    solve: 'You are the piece. Each blink the House slides you one square the way you are facing. Reach the red square. Squares with an eye send you back.',
+    solve: 'You are the piece. Each blink the House slides you one square the way you are facing. Reach the red square. Squares with an eye send you back to the corner, and an eye only shows once you stand beside it.',
     narrow: 'Collect three key pieces from the hooded figures, then find the door. Hold the eye button to narrow your eyes: only then do the three carriers glint and the door show. Drag with another finger to look round. A carrier outside the slit passes its piece one place on.',
     map: 'Bring the key from the far left corner to your square. Look straight at a FOLD sign and shut your eyes: that side of the floor folds over the middle, and whatever stood on it lands one square in. What lands on the black square falls. Do not let the Tenant land beside you.',
     twin: 'Touch the one thing that does not match its twin. Three times.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
