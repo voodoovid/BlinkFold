@@ -1,12 +1,12 @@
 # BlinkFold
 
-*No peeking. Solve the house.* (Working title was ShutEye; the repository, the address and the save keys keep that name so nobody loses progress or their Home Screen link.)
+*No peeking. Solve the house.* (Working title was ShutEye. The game moved here from the ShutEye repository on Dec 11, 2026; the save keys keep the old name, `shuteye.v1` and `shuteye.build`, so nobody loses progress.)
 
 The house only moves when you're not looking. So stop looking.
 
 A papercraft puzzle game, as a web prototype: fifty-four rooms, seven house rules. Current version: v4.4.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
-Play: https://voodoovid.github.io/ShutEye/
+Play: https://voodoovid.github.io/BlinkFold/
 
 One shift in three phases: **Day** (Front Desk, Kitchen: calm, you meet the Lodger, a paper crane), **Night** (Parlour, Dining Room: the Lodger is the Tenant and the House stops being straight with you ), **Dawn** (Long Hall: calm again, with small things wrong). The **Gentle** setting on the title screen and in the pause menu softens the frights: no stings, nothing creeps up while your eyes are shut, and at dawn the Lodger is itself again.
 
