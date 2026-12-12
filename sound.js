@@ -243,6 +243,7 @@
       locked() { const t = ac.currentTime + .05; tone(t, { type: 'triangle', f: 392, f1: 370, dur: .14, gain: .05, lp: 1200 }); tone(t + .15, { type: 'triangle', f: 330, f1: 300, dur: .22, gain: .05, lp: 1200 }); },
       page() { const t = ac.currentTime; nz(t, { dur: .32, f0: 2600, f1: 1300, q: 1, gain: .18, rough: 12, pan: -.2 }); nz(t + .27, { dur: .07, f0: 1500, q: 1.4, gain: .12, pan: .2 }); },
       // a door: the latch, and a moment later it closing behind you
+      fold() { const t = ac.currentTime + .04; nz(t, { dur: .13, type: 'bandpass', f0: 2600, gain: .045 }); nz(t + .17, { dur: .09, type: 'highpass', f0: 3400, gain: .035 }); nz(t + .3, { dur: .05, type: 'bandpass', f0: 1800, gain: .03 }); },
       doorShut() { const t = ac.currentTime + .95; nz(t, { dur: .2, type: 'lowpass', f0: 170, gain: .16 }); tone(t, { f: 72, f1: 52, dur: .25, gain: .07 }); nz(t + .07, { dur: .04, type: 'highpass', f0: 2400, gain: .05 }); tone(t + .08, { f: 410, f1: 300, dur: .09, gain: .04 }); },
       step() {
         const t = ac.currentTime, k = FLOOR[curName], v = rnd(.85, 1.15), p = (tk ^= 1) ? .08 : -.08;
