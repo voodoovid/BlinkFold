@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v5.0';   // shown in the game; bump on every release
+  const VERSION = 'v5.1';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1948,7 +1948,7 @@
       const pend = new T.Group(), rod = new T.Mesh(new T.BoxGeometry(.012, .34, .012), new T.MeshBasicMaterial({ color: 0x1d1712 })); rod.position.y = -.17; pend.add(rod); const bob = new T.Mesh(new T.SphereGeometry(.045, 10, 8), new T.MeshBasicMaterial({ color: 0xc39a45 })); bob.position.y = -.34; pend.add(bob); pend.position.set(0, .02, .02); n.add(pend);
       const grab = new T.Mesh(new T.BoxGeometry(.6, .9, .3), new T.MeshBasicMaterial({ visible: false })); grab.position.y = .1; n.add(grab); n.position.y = 1.45;
       const t = thing(R, { id: 'clock' + i, node: n, x, z: -3.55, fixed: true, solid: false, hang: true, lookable: false, reach: 2.3, h: [10, 4, 6][i], run: true, faces, pend, far: 'Three clocks on the wall.',
-        use() { if (R.open) { caption('Twelve. Leave it be.'); return; } t.run = !t.run; Snd.tick(); buzz(10); caption(t.run ? 'The ' + NAME[i] + ' clock is running again. It gains ' + WORD[i] + ' a beat.' : 'You stop the ' + NAME[i] + ' clock at ' + t.h + '.', 3600); } }); return t;
+        use() { if (R.open) { caption('Twelve. Leave it be.'); return; } t.run = !t.run; let other = null; if (!t.run) clocks.forEach(o => { if (o !== t && !o.run) { o.run = true; other = o; } }); Snd.tick(); buzz(10); caption(t.run ? 'The ' + NAME[i] + ' clock is running again. It gains ' + WORD[i] + ' a beat.' : 'You stop the ' + NAME[i] + ' clock at ' + t.h + '.' + (other ? ' The ' + NAME[clocks.indexOf(other)] + ' one starts up again. Only one will hold still at a time.' : ''), 4400); } }); return t;
     });
     thing(R, { id: 'door', node: standing(art('door', 31), 0), x: 2.3, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. It opens when all three clocks say twelve.', 4000); return; } Snd.creak(); nextRoom(); } });
@@ -1958,10 +1958,10 @@
     R.debug = () => clocks.map(t => t.h);
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The clock shop. They only run while nobody is looking. The left one gains an hour a beat. The middle one, two. The right one, three. Touch one to stop it. I want all three at twelve.'];
+      if (!s.a) return ['a', 'The clock shop. They only run while nobody is looking. The left one gains an hour a beat. The middle one, two. The right one, three. Touch one to stop it. Only one of them will hold still at a time. I want all three at twelve.'];
       if (R.open && !s.w) return ['w', 'Twelve, twelve and twelve. For once I know what time it is.'];
-      if (R.beats >= 3 && !s.b) return ['b', 'You need not run them all at once. A stopped clock is right twice a day. That is twice more than these.'];
-      if (R.beats >= 9 && !R.open && !s.h) return ['h', 'From where they began: two beats with all three running. Then stop the left and the right, and give the middle one two beats more.'];
+      if (R.beats >= 3 && !s.b) return ['b', 'You need not run them all at once. A stopped clock is right twice a day. But stop a second, and the first sets off again.'];
+      if (R.beats >= 14 && !R.open && !s.h) return ['h', 'From where they began: stop the left one, and rest four beats. Then stop the middle one instead, and rest two.'];
       return null;
     };
     return R;
@@ -2191,23 +2191,29 @@
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-2.4, 0, .4, .8], [2.4, 0, 1.4, -.8], [-.6, .42, 3.0, 2.9]] });
     lights(g, { spot: [.4, 2.95, 1.8, 0, 0, -1.6, 1.15, 1.1], points: [[0, 2.2, -1.6, 0xf1b765, .8, 6]], amb: .56 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.2, z1: 3.1 }]; R.start = { x: 0, z: 2.4, yaw: 0 }; R.fog = [8, 26];
-    const XS = [-1.5, -.5, .5, 1.5], Z = -1.7, Y = .985, FIRST = [3, 1, 4, 2];
+    const XS = [-1.3, -.65, 0, .65, 1.3], Z = -1.7, Y = .985, FIRST = [2, 4, 5, 3, 1], MAXSW = 4;
     XS.forEach(x => { table(g, x, Z, .5, .45, .95); blocker(R, x, Z, .36); });
-    const books = FIRST.map((n, i) => { const m = cutMesh(art('tome', n)); m.position.y = Y; return thing(R, { id: 'book' + n, n, name: 'ledger ' + n, node: m, x: XS[i], z: Z, sw: true, fixed: true, solid: false, reach: 2.2, use() { caption('Ledger number ' + n + '. The stands should read one, two, three, four, from the left.', 4200); } }); });
+    const books = FIRST.map((n, i) => { const m = cutMesh(art('tome', n)); m.position.y = Y; return thing(R, { id: 'book' + n, n, name: 'ledger ' + n, node: m, x: XS[i], z: Z, sw: true, fixed: true, solid: false, reach: 2.2, use() { caption('Ledger number ' + n + '. The stands should read one to five, from the left.', 4200); } }); });
+    let base = 0; const left = () => MAXSW - ((R.swaps || 0) - base);
     const sorted = () => books.slice().sort((a, b) => a.x - b.x).every((b, i) => b.n === i + 1);
     thing(R, { id: 'door', node: standing(art('door', 38), 0), x: 2.2, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!R.open) { Snd.rattle(); caption('Locked. The plate says: in order, please. One to four, from the left.', 4200); return; } Snd.creak(); nextRoom(); } });
+      use() { if (!R.open) { Snd.rattle(); caption('Locked. The plate says: in order, please. One to five, from the left. In four swaps. You have ' + left() + ' left.', 4600); return; } Snd.creak(); nextRoom(); } });
+    R.onOpen = () => {   // v5.1: four swaps, no more. Use them up out of order and the House puts every ledger back.
+      if (R.open || sorted() || left() > 0) return;
+      books.forEach((b, i) => { b.x = XS[i]; b.node.position.x = XS[i]; b.z = Z; b.node.position.z = Z; }); base = R.swaps || 0; R.resets = (R.resets || 0) + 1; Snd.rattle(); buzz([30, 30, 60]); caption('Four swaps, and still out of order. The House puts them all back as they were.', 4800);
+    };
     R.tick = () => {
       books.forEach(b => { b.node.rotation.y = Math.atan2(G.x - b.x, G.z - b.z); });
-      if (!R.open && B.phase === 'open' && sorted()) { R.open = true; Snd.latch(true); Snd.ping(); caption('One, two, three, four. The lock lets go.', 4200); }
+      if (!R.open && B.phase === 'open' && sorted()) { R.open = true; Snd.latch(true); Snd.ping(); caption('One, two, three, four, five. The lock lets go.', 4200); }
     };
     R.debug = () => books.slice().sort((a, b) => a.x - b.x).map(b => b.n);
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The library. Four ledgers, and I shelved them in a hurry. The door wants them in order. You know how I am with the last two things you look at.'];
-      if (R.open && !s.w) return ['w', 'In order. One to four. I shall have them wrong again by supper.'];
-      if (R.swaps && !s.s) return ['s', 'Those two have changed places. Three swaps would have done it from the start, if you chose well.'];
-      if (R.n >= 9 && !R.open && !s.h) return ['h', 'Find the stand where ledger one belongs. Look at whatever is on it. Then look at ledger one. Then rest.'];
+      if (!s.a) return ['a', 'The library. Five ledgers, and I shelved them in a hurry. The door wants them in order. You know how I am with the last two things you look at. I will muddle four times for you. Then I tidy up.'];
+      if (R.open && !s.w) return ['w', 'In order. One to five. I shall have them wrong again by supper.'];
+      if (R.swaps && !s.s) return ['s', 'Those two have changed places. Four swaps will do it from the start, if every one of them sends a ledger home.'];
+      if (R.resets && !s.r) return ['r', 'Back as they were. Do not swap two wrong ones for two other wrong ones. Each swap must put one ledger where it belongs.'];
+      if (R.resets >= 2 && !R.open && !s.h) return ['h', 'Find the stand where ledger one belongs. Look at whatever is on it. Then look at ledger one. Then rest.'];
       return null;
     };
     return R;
@@ -3418,10 +3424,10 @@
     boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
-    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut. Touch a clock to stop or start it.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
+    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. The House tells you one number each time you shut your eyes. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
-    wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the four ledgers in order, one to four from the left. The last two things you look at swap places when you shut your eyes.',
+    wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
     count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. For a few seconds after you open your eyes, that wall has its eyes open. Touch it before they close.',

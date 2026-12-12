@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.0 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v5.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -197,6 +197,11 @@ Thomas found most rooms too easy. Four are deeper now:
 - **Sloping Shelf**: small leans count now (full slope at about 14 degrees of lean, not 45). The crack swallows anything slower than .38 m/s and the cup refuses anything faster than .42, so no single setting wins: go briskly over the crack, then ease off. A fast ball that passes the cup goes off the end and starts again. By taps: right four times, then left once after the crack.
 - **Eyes Narrow Shut**: the pieces now pass on as the eyes open wide (not in the dark), so one squint no longer shows where all three are; only the figure held in the slit keeps its piece.
 - **Music Room**: from the second tune the bells change places in the dark, so they must be read by size (the bigger the bell, the lower the note). The third tune has to be played back to front.
+
+## Harder rooms, third batch (v5.1)
+
+- **Library**: five ledgers (2 4 5 3 1) and only four swaps. Use four without finishing and the House puts them all back, so every swap has to send one ledger home.
+- **Clock Shop**: only one clock stays stopped at a time; stopping a second restarts the first. From the start: stop the left for four beats, then the middle for two (or run all for two, then stop the left for eight).
 
 ## The House's voice
 

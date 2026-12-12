@@ -153,9 +153,9 @@ window.SOLVE = (() => {
     }
     ,
     async clocks() {
-      await Q.blink(20, () => B.beats >= 2); if (R().debug().join() !== '12,8,12') note('after two beats clocks read ' + R().debug());
-      await Q.use('clock0'); await Q.sleep(300); await Q.use('clock2'); await Q.sleep(300);
-      await Q.blink(20, () => B.beats >= 2); await Q.sleep(400);
+      // v5.1: only one clock stays stopped at a time. Left stopped for four beats, then the middle one for two.
+      await Q.use('clock0'); await Q.sleep(300); await Q.blink(20, () => B.beats >= 4); if (R().debug().join() !== '10,12,6') note('after four beats clocks read ' + R().debug());
+      await Q.use('clock1'); await Q.sleep(300); await Q.blink(20, () => B.beats >= 2); await Q.sleep(400);
       if (!R().open) return 'clocks read ' + R().debug(); await Q.use('door');
     },
     async portraits() {
@@ -186,8 +186,9 @@ window.SOLVE = (() => {
       if (R().debug().join() !== '3,4') return 'ended at ' + R().debug(); await Q.use('door', { stay: true });
     },
     async books() {
-      for (const p of [[3, 1], [3, 2], [4, 3]]) { await Q.gaze('book' + p[0]); await Q.gaze('book' + p[1]); await Q.blink(); }
-      await Q.sleep(600); if (R().debug().join('') !== '1234') return 'order ' + R().debug(); await Q.use('door');
+      for (const p of [[1, 2], [2, 4], [3, 5], [4, 5]]) {   // v5.1: five ledgers 2 4 5 3 1, exactly four swaps allowed
+        await Q.gaze('book' + p[0]); await Q.gaze('book' + p[1]); await Q.blink(); }
+      await Q.sleep(600); if (R().debug().join('') !== '12345') return 'order ' + R().debug(); await Q.use('door');
     },
     async count() {
       for (let i = 0; i < 3; i++) { const n = R().debug().need; await Q.blink(30, () => B.beats >= n); await Q.sleep(400); if (R().debug().round !== i + 1 && !R().open) return 'round ' + i + ' wanted ' + n + ' beats, got ' + B.beats; }
