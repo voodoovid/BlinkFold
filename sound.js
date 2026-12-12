@@ -78,6 +78,7 @@
     roomView: { wind: .35 },
     roomSizes: { hum: [70, .15], ev: [['creak', 12, .45]] },
     roomEcho: { air: [1200, .2] },
+    roomLate: { air: [1500, .22], hum: [147, .12], ev: [['clink', 30, .15]] },   // thin, glassy and cold: it is a photograph of a room
     roomTwin: { ev: [['tick', 1.2, .35, 'X']] },
     // Blink Floyd has music of its own: a slow pulse, long chords, a sliding lead that never plays the same line twice (all written here, nothing borrowed)
     roomFloyd: { air: [500, .2], ev: [['fheart', .96, .5, 'X', 1], ['fpad', 9.6, .6, 'X', .3], ['flead', 19.2, .5, 'X', 10.2], ['tick', 1.92, .3, 'X', 5]] }

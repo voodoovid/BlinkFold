@@ -835,6 +835,16 @@ window.Art = (function () {
     rect(g, 6, H - 16, 88, 6, BRASS, 1.5);
   }, { bw: 3, den: 420, seed: 31 });
   // v3.4: an open eye for the wallpaper
+  // v6.6: the title block of a drawing, for The Late Reflection: the House's own plan of the room
+  const plan = () => cut(1.2, .72, (g, H) => {
+    rect(g, 0, 0, 100, H, BONE, 1.6); rect(g, 4, 4, 92, H - 8, null, .7);
+    g.fillStyle = INK; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'bold 8px Georgia,serif'; g.fillText('THE LATE REFLECTION', 8, 11, 84); line(g, 4, 17, 96, 17, .7);
+    // the plan: a room, a glass across it, a figure this side and the same figure further back on the other
+    rect(g, 8, 21, 40, 34, null, 1); g.setLineDash([2, 2]); line(g, 8, 38, 48, 38, 1); g.setLineDash([]);
+    circ(g, 20, 47, 2.6, INK, 0); circ(g, 34, 29, 2.6, null, 1); g.setLineDash([1.5, 1.5]); line(g, 20, 47, 34, 47, .7); line(g, 34, 47, 34, 32, .7); g.setLineDash([]);
+    line(g, 52, 21, 52, 55, .6); g.font = '5.6px Georgia,serif';
+    [['DRAWN BY', 'THE HOUSE'], ['SCALE', '1 : 1'], ['LATE BY', '2 BLINKS'], ['GLASS', 'ONE, SLOW']].forEach((t, i) => { const y = 25.5 + i * 8.5; g.fillText(t[0], 55, y, 18); g.font = 'bold 5.6px Georgia,serif'; g.fillText(t[1], 74, y, 21); g.font = '5.6px Georgia,serif'; if (i < 3) line(g, 52, y + 4.2, 96, y + 4.2, .5); });
+  }, { pad: 3, bw: 1.4, den: 420 });
   const eye = () => cut(.34, .18, (g, H) => {
     g.beginPath(); g.moveTo(4, H / 2); g.quadraticCurveTo(50, -10, 96, H / 2); g.quadraticCurveTo(50, H + 10, 4, H / 2); g.closePath(); g.fillStyle = BONE; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
     circ(g, 50, H / 2, 13, RUST, 2); circ(g, 50, H / 2, 6, INK, 1);
@@ -889,5 +899,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; WEIRD = o.weird | 0; EYES = o.eyes !== false; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, portal, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; WEIRD = o.weird | 0; EYES = o.eyes !== false; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, portal, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood, plan };
 })();

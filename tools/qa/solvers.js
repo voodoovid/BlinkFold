@@ -236,6 +236,10 @@ window.SOLVE = (() => {
       const side = ten.x > 0 ? -2.2 : 2.2; for (const p of [{ x: side, z: G.z }, { x: side, z: 2.5 }, { x: 0, z: 3.6 }]) { await Q.walk(p); if (G.mode !== 'play') return 'caught coming back ' + JSON.stringify(R().debug()); }
       note('forced blinks ' + R().debug().forced + ', tenant ' + safe().toFixed(1) + ' m at the end'); await Q.until(() => B.phase === 'open' && G.mode === 'play', 4000); await Q.use('door', { stay: true });
     },
+    async late() {
+      Q.goto({ x: 2.2, z: 1.5 }); await Q.blink(); Q.goto({ x: 0, z: -2.2 }); await Q.blink(); Q.goto({ x: -1, z: 0 }); await Q.blink(); if (!R().debug().held) return 'reflection did not take the key ' + JSON.stringify(R().debug());
+      Q.goto({ x: -1.9, z: 2.0 }); await Q.blink(); if (!R().debug().through) return 'key not posted ' + JSON.stringify(R().debug()); await Q.use('key'); if (!G.hasKey) return 'no key from the tray'; await Q.use('door');
+    },
     async echo() {
       Q.goto({ x: -1.9, z: 2.6 }); await Q.blink(); Q.goto({ x: 0, z: .7 }); await Q.blink(); if (!R().debug().open[0]) return 'first gate shut ' + JSON.stringify(R().debug());
       if (!await Q.walk({ x: 0, z: -.4 })) return 'could not pass gate one'; Q.goto({ x: 1.9, z: -2.2 }); await Q.blink(); Q.goto({ x: 0, z: -4.3 }); await Q.blink(); if (!R().debug().open[1]) return 'second gate shut ' + JSON.stringify(R().debug());

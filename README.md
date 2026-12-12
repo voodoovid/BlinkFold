@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -331,6 +331,14 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 ## Text cut off when a room loads (v6.4)
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
+
+## The Late Reflection (v6.6)
+
+Thomas asked for the "Late Reflection" idea as a taster room, with a look of its own. Room 60, dawn, after Beside Yourself.
+
+- **The puzzle.** A glass wall with you in it, two blinks late: the reflection stands where you stood two blinks ago. The key hangs on the hooks on its side. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back. One way through: hooks, hatch, anywhere else, loose board, then take the key from the tray.
+- **The look.** The room is a photograph of the house. Your side is the negative (white line on deep blue, like a blueprint); the far side of the glass is the print (blue ink on silver). Same wallpaper with its closed eyes, same furniture, same cut paper. Only the brass, the key and your own door keep the house's colours. The House's own drawing of the room hangs on the wall ("LATE BY: 2 BLINKS").
+- The textures are made in the room from the normal ones (`dev()` in `roomLate`), so the skins, Gentle and the stranger wallpaper all carry through.
 
 ## The Passage, fairer (v6.5)
 
