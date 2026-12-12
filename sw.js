@@ -7,7 +7,7 @@
      at a safe moment; offline, the poll fails quietly and the game carries on from the saved copy.
    The web fonts (Google Fonts) are saved too, in their own cache. */
 'use strict';
-const BUILD = 'blinkfold-build-', FONTS = 'blinkfold-fonts-1';
+const BUILD = 'blinkfold-build-', FONTS = 'blinkfold-fonts-1', VOICE = 'blinkfold-voice-1';
 const SCOPE = self.registration.scope, MARK = SCOPE + '__complete__';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 let memo = null;   // the cache pages are served from (forgotten whenever a new build completes)
@@ -81,6 +81,19 @@ async function font(q) {
   return r;
 }
 
+// The Natural House voice: each recording is named by its own hash, so a saved copy never goes stale. Saved the first time it is fetched
+// (only when that voice is chosen), so it also plays offline afterwards; an older recording of the same room is dropped.
+async function voice(q, u) {
+  const vc = await caches.open(VOICE), hit = await vc.match(u.href);
+  if (hit) return hit;
+  const r = await fetch(q);
+  if (r.ok) {
+    const room = u.pathname.split('/').pop().split('.')[0];
+    vc.put(u.href, r.clone()).then(async () => { for (const k of await vc.keys()) { const p = new URL(k.url).pathname.split('/').pop(); if (k.url !== u.href && p.split('.')[0] === room) await vc.delete(k); } }).catch(() => { });
+  }
+  return r;
+}
+
 async function serve(e, u) {
   const q = e.request, a = await active();
   if (!a) return fetch(q);
@@ -106,6 +119,7 @@ self.addEventListener('fetch', e => {
   if (!u.href.startsWith(SCOPE)) return;
   if (/\/version\.json$/.test(u.pathname)) return;                 // always from the network: this is how updates are noticed
   if (q.cache === 'reload' || q.cache === 'no-store') return;      // explicit refetches go to the network
+  if (/\/voice\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(voice(q, u)); return; }
   e.respondWith(serve(e, u));
 });
 

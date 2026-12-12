@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..');
 // Everything the browser loads. Add new shipped files here (or new folders to DIRS).
-const FILES = ['index.html', 'update.js', 'sw.js', 'game.js', 'sound.js', 'art.js', 'three.min.js', 'manifest.webmanifest'];
+const FILES = ['index.html', 'update.js', 'sw.js', 'game.js', 'sound.js', 'art.js', 'three.min.js', 'manifest.webmanifest', 'voice/lines.js'];   // the voice audio is not listed: each file is named by its own hash in voice/lines.js and saved by sw.js the first time it is played
 const DIRS = ['icons'];
 for (const d of DIRS) for (const f of fs.readdirSync(path.join(root, d)).sort()) FILES.push(d + '/' + f);
 
