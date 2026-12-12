@@ -72,7 +72,8 @@ window.QA = (() => {
   async function start(ix, o) {
     o = o || {}; B.forced = 0; B.onDark = null; B.line = null; S.src.btn = S.src.key = S.src.palm = S.src.face = false; G.loop = o.loop || null; G.seat = null; G.bargain = null;
     document.querySelectorAll('.overlay.on').forEach(e => e.classList.remove('on')); document.body.classList.remove('veil'); document.body.classList.add('play');
-    await until(() => B.phase === 'open', 3000); S.loadRoom(ix); if (o.loop) G.loop = o.loop; G.mode = 'play'; await frames(3); log.length = 0;
+    await until(() => B.phase === 'open', 3000); S.loadRoom(ix); if (o.loop) G.loop = o.loop; if (G.sensor) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 70, gamma: 0 }));   // a lean left over from another room's test must not carry on
+    G.mode = 'play'; await frames(3); log.length = 0;
     if (!inRects(G.x, G.z) || blocked(G.x, G.z)) note('START NOT WALKABLE');
   }
   // walk in real time at the game's walking speed, only while the eyes are open; stops at walls
