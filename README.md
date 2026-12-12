@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-one rooms, seven house rules. Current version: v6.4 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -319,6 +319,18 @@ The wallpaper is untouched for the first quarter of the house. After that `weird
 ## Night Nursery fix (v6.3)
 
 Thomas could hear nothing from the tallboy and could not find the key. The likely cause: the House speaks only in the dark, everything else is turned down to about a sixth while it speaks, and the knocks only happen in the dark, so they were played under the voice. Now the key waits (no knock, no move) while the House is speaking. The room also has a soft held note and some air so it is not silent, and each knock is doubled an octave up for phone speakers. The beat tock no longer plays over the knocks (`R.quietBeat`), the first knock comes as soon as the eyes are shut and then every 1.2 s, . The room no longer depends on sound: when the eyes open, the drawer the key stopped in rattles for about two seconds and a caption says so. The goal line and the locked-door line now say plainly what to do.
+
+## Exit doors as doorways (v6.4)
+
+Thomas found the exits clunky to look at and to get through. Now, in every room whose way out is the thing with id `door`: once the key is in hand the door is redrawn standing open on the next room (`portal(mode)` in `art.js`, in the colours of the next room's time of day, with a glow); walking into the door tries it, so no tap is needed (`portalTick`); and going through is a three-quarter-second glide into the opening before the dark (`nextRoom` then `nextRoom2`). The view through the door is a painted card, not a live picture of the next room. The dark between rooms is unchanged, because the House speaks there.
+
+## Sound that stops until a restart (v6.4)
+
+On Thomas's iPhone all sound except the House's voice went missing mid-session (Night Nursery, Landing) and came back when he restarted the game. The cause was not reproduced; the fix is a watchdog in `game.js`: every 1.5 s, if the audio clock has not moved while the game is in front, the context is suspended and resumed; if it is closed, or still stuck while claiming to run, the whole sound graph is thrown away and rebuilt (`rebuildAudio`), and the room's ambience restarted. A context that stays suspended is rebuilt on the next touch, because iOS only starts audio inside a touch. Touch-start, page-show and focus now also wake the audio.
+
+## Text cut off when a room loads (v6.4)
+
+The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
 
 ## The House's voice
 

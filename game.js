@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.3';   // shown in the game; bump on every release
+  const VERSION = 'v6.4';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -97,8 +97,21 @@
     let ac = null, master, duckG, noise, ambGain, busE, busC, padGain, duckT = 0, duckOn = false, X = null, pend = null;   // X: sound.js (room ambience, theme, foley, frights), made once the audio is
     const bedE = () => !light() ? 1 : fright() ? .3 : 0; // at dawn the night's hum has not quite left
     // iOS stops the audio clock whenever a system sheet comes up (the motion-sensor question, a call, the app switcher) and does not always start it again
-    function wakeAudio() { if (ac && ac.state !== 'running') { try { const p = ac.resume(); p && p.catch && p.catch(() => { }); } catch (e) { } } }
-    ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+    function wakeAudio(e) { if (ac && ac.state !== 'running' && stalls >= 3 && e && e.type) { rebuildAudio(); return; }   // a touch, and it has stayed stopped: start again from nothing, inside the touch
+      if (ac && ac.state !== 'running') { try { const p = ac.resume(); p && p.catch && p.catch(() => { }); } catch (e) { } } }
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+    window.addEventListener('pageshow', wakeAudio); window.addEventListener('focus', wakeAudio);
+    // v6.4: Thomas lost all sound mid-session on iPhone until he restarted the game. A watchdog: if the audio clock has stopped (or the context was
+    // closed) while the game is in front, first suspend and resume it; if it is still stopped, throw the whole sound graph away and build a new one.
+    let lastClock = -1, stalls = 0;
+    function rebuildAudio() { try { ac.onstatechange = null; if (ac.state !== 'closed') { const p = ac.close(); p && p.catch && p.catch(() => { }); } } catch (e) { } ac = null; X = null; vOut = null; stalls = 0; lastClock = -1; Snd.rebuilt = (Snd.rebuilt || 0) + 1; init(); wakeAudio(); }
+    setInterval(() => {
+      if (!ac || document.hidden) return; const t = ac.currentTime;
+      if (ac.state !== 'closed' && t !== lastClock) { lastClock = t; stalls = 0; return; }
+      stalls++;
+      if (ac.state === 'closed' || (stalls >= 3 && ac.state === 'running')) { rebuildAudio(); return; }   // merely suspended: only a touch may restart it (see wakeAudio)
+      try { const p = ac.state === 'running' ? ac.suspend().then(() => ac.resume()) : ac.resume(); p && p.catch && p.catch(() => { }); } catch (e) { }
+    }, 1500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAudio(); });
     function init() {
       if (ac) { wakeAudio(); return; }
@@ -143,7 +156,7 @@
     let vOut = null;
     return {
       init,
-      get ctx() { return ac; }, wake: wakeAudio, get x() { return X; }, get beds() { return [busE, busC]; },
+      get ctx() { return ac; }, wake: () => wakeAudio(), get x() { return X; }, get beds() { return [busE, busC]; },
       // sound.js, by name: Snd.fx('page'). Quietly does nothing before the first tap or if the file is missing.
       fx(name, a, b, c) { if (name === 'room') pend = [a, b, c]; if (!X || !X[name]) return false; try { X[name](a, b, c); } catch (e) { } return true; },
       // the recorded voice has its own way out: well above everything else, never ducked, with a limiter so it can be pushed hard
@@ -3289,13 +3302,13 @@
   }
   // v6.1: each room's name unfolds on a paper card when the eyes first open in it
   function nameCard(ix) {
-    let c = $('namecard'); if (!c) { c = document.createElement('div'); c.id = 'namecard'; c.style.cssText = 'position:fixed;left:0;right:0;top:27%;z-index:8;display:none;justify-content:center;perspective:600px;pointer-events:none';
+    let c = $('namecard'); if (!c) { c = document.createElement('div'); c.id = 'namecard'; c.style.cssText = 'position:fixed;left:16px;right:16px;top:27%;z-index:8;display:none;justify-content:center;perspective:600px;pointer-events:none';
       c.innerHTML = '<div style="background:#efe6cf;color:#1d1712;padding:12px 22px 13px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:center;max-width:78%;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .35s;font-family:inherit"><div style="font-size:10.5px;letter-spacing:.24em;opacity:.6"></div><div style="font-size:21px;line-height:1.2;margin-top:3px"></div></div>'; document.body.appendChild(c); }
     const d = c.firstChild; clearInterval(nameCard.w); clearTimeout(nameCard.t); c.style.display = 'none'; let tries = 0;
     nameCard.w = setInterval(() => { if (++tries > 300 || G.ix !== ix) { clearInterval(nameCard.w); return; } if (!(G.mode === 'play' && B.phase === 'open')) return; clearInterval(nameCard.w);
       d.children[0].textContent = 'ROOM ' + (ix + 1); d.children[1].textContent = ROOM_NAMES[ix] || ''; d.style.transform = 'rotateX(-88deg)'; d.style.opacity = '0'; c.style.display = 'flex';
       requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = 'rotateX(0)'; d.style.opacity = '1'; }));
-      nameCard.t = setTimeout(() => { d.style.transform = 'rotateX(-88deg)'; d.style.opacity = '0'; setTimeout(() => { c.style.display = 'none'; }, 400); }, 2600); }, 200);
+      nameCard.t = setTimeout(() => { d.style.transform = 'rotateX(-88deg)'; d.style.opacity = '0'; setTimeout(() => { c.style.display = 'none'; }, 400); }, 2400); }, 200);
   }
   function loadRoom(ix) {
     nameCard(ix);
@@ -3459,7 +3472,25 @@
     'Keep them shut. Last of all, the ledger room. Bring a pen.'
   ];
 
-  function nextRoom() { if (room) { G.done[room.id] = 1; } Snd.fx('doorShut'); document.body.classList.add('folding'); G.loop = null; G.mode = 'moving'; hint(''); forceDark(9, () => { loadRoom(G.ix + 1); Snd.box(.035, G.ix === ROOMS.length - 1 ? 6 : -1); }, BETWEEN[G.ix]); }
+  // v6.4: the way out is a doorway, not a prop. Once the key is in hand the door stands open on the next room; walking into it is enough (no tap);
+  // and going through is one glide into the opening before the dark.
+  const exitDoor = () => room && room.things.find(t => t.id === 'door' && !t.gone && t.node);
+  function openLook(d) { if (!d || d.portal) return; let m = null; d.node.traverse(o => { if (!m && o.isMesh && o.material && o.material.map && o.geometry && o.geometry.parameters && o.geometry.parameters.height > 1.5) m = o; }); if (!m) return;
+    const a = art('portal', PHASES[Math.min(G.ix + 1, ROOMS.length - 1)]); m.material.map = a.tex; if (m.customDepthMaterial) m.customDepthMaterial.map = a.tex; m.material.needsUpdate = true; d.portal = true; if (!d.pglow) d.pglow = glow(d.node, 0, 1.1, .05, 2.2); }
+  function portalTick() {
+    const d = exitDoor(); if (!d || G.glide || G.mode !== 'play' || B.phase !== 'open') return;
+    if (G.hasKey && !d.portal) { openLook(d); Snd.creak(); if (!G.portalTold) { G.portalTold = true; caption('The door stands open. Walk through it.', 3200); } }
+    const dist = Math.hypot(G.x - d.x, G.z - d.z); if (d.near == null) d.near = dist < 1.3;
+    if (dist < 1.05 && !d.near) { d.near = true; d.use(); } else if (dist > 1.5) d.near = false;
+  }
+  function nextRoom() {
+    const d = exitDoor(); if (!d || G.mode !== 'play' || Math.hypot(G.x - d.x, G.z - d.z) > 4) { nextRoom2(); return; }   // a way out that is not the door (a hatch, a spare door) goes straight to the dark
+    if (G.glide) return; openLook(d); G.glide = true; G.walk = null; hint('');   // still 'play', so the eyes stay open for the glide
+    const x0 = G.x, z0 = G.z, dx = d.x - x0, dz = d.z - z0, L = Math.hypot(dx, dz) || 1, k1 = Math.max(0, (L - .25) / L), yaw0 = G.yaw; let yaw1 = Math.atan2(-dx, -dz); while (yaw1 - yaw0 > Math.PI) yaw1 -= 2 * Math.PI; while (yaw1 - yaw0 < -Math.PI) yaw1 += 2 * Math.PI;
+    const t0 = performance.now(), go = () => { const u = Math.min(1, (performance.now() - t0) / 750), e = u * u * (3 - 2 * u); G.x = x0 + dx * k1 * e; G.z = z0 + dz * k1 * e; G.yaw = yaw0 + (yaw1 - yaw0) * Math.min(1, e * 1.6); G.pitch += (0 - G.pitch) * .15; if (u < 1 && G.mode === 'play') requestAnimationFrame(go); else { G.glide = false; nextRoom2(); } };
+    requestAnimationFrame(go);
+  }
+  function nextRoom2() { if (room) { G.done[room.id] = 1; } Snd.fx('doorShut'); document.body.classList.add('folding'); G.loop = null; G.mode = 'moving'; hint(''); forceDark(9, () => { loadRoom(G.ix + 1); Snd.box(.035, G.ix === ROOMS.length - 1 ? 6 : -1); }, BETWEEN[G.ix]); }
   function finish() {
     G.mode = 'end'; G.walk = null; if (room) G.done[room.id] = 1;
     forceDark(8.5, () => { Snd.box(.06, 6); }, 'Signed, and filed. That is the house walked, as far as it goes today. I am still building. Do come back. Bring your eyes.');
@@ -3820,7 +3851,7 @@
     fan: 'Bring all three key pieces to the nearest square of the strip and take them. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond it. A piece that lands on a black square is lost, and everything starts again.',
     twin: 'Touch the one thing that does not match its twin. Three times, and each difference is smaller than the last.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
   };
-  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 1.2)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], 7000); }
+  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], Math.min(18000, Math.max(7000, 2500 + GOALS[room.id].length * 62))); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
   const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
@@ -3884,7 +3915,7 @@
     if (G.mode === 'play') {
       G.elapsed += dt;
       if (B.phase === 'open') { moveUpdate(dt); gazeUpdate(dt); shyUpdate(dt); if (room.neglect) neglectUpdate(); }
-      goalTick(); if (room.tick) room.tick();
+      goalTick(); portalTick(); if (room.tick) room.tick();
     } else if (room && room.tick && B.phase !== 'shut') room.tick();
     if (B.phase === 'shut' && !(room && room.squint && !B.forced)) return;   // narrowed eyes still see
     if (G.mode === 'title' || G.mode === 'card') { const w = STILL ? 0 : n; cam.position.set(1.2 + Math.sin(w * .16) * .22, 1.5 + Math.sin(w * .11) * .04, 2.9 + Math.cos(w * .13) * .12); cam.rotation.set(-.02 + Math.sin(w * .09) * .012, .28 + Math.sin(w * .16) * .05, 0); }

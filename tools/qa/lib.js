@@ -78,6 +78,6 @@ window.QA = (() => {
   }
   // walk in real time at the game's walking speed, only while the eyes are open; stops at walls
   async function walk(p, stop) { let last = performance.now(); for (;;) { await frames(1); const n = performance.now(), dt = Math.min(.1, (n - last) / 1000); last = n; if (G.mode !== 'play') return false; if (B.phase !== 'open') continue; const dx = p.x - G.x, dz = p.z - G.z, d = Math.hypot(dx, dz); if (d < .08) return true; if (stop && stop()) return false; const st = Math.min(d, 1.9 * dt), nx = G.x + dx / d * st, nz = G.z + dz / d * st; if (!inRects(nx, nz)) { note('WALK blocked at ' + nx.toFixed(2) + ',' + nz.toFixed(2)); return false; } G.x = nx; G.z = nz; G.yaw = Math.atan2(-dx, -dz); } }
-  const leaving = () => (G.mode === 'moving' || G.mode === 'end') && nowS() < B.forced;
+  const leaving = () => !!G.glide || ((G.mode === 'moving' || G.mode === 'end') && nowS() < B.forced);   // v6.4: going through a door starts with a short glide, still in play mode
   return { walk, S, G, B, sleep, until, thing, meshes, centre, face, reach, goto, near, use, gaze, blink, open, start, leaving, note, log, frames, inRects, blocked };
 })();
