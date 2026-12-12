@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v7.7';   // shown in the game; bump on every release
+  const VERSION = 'v7.8';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -12,7 +12,7 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
@@ -3399,6 +3399,53 @@
     return R;
   }
 
+  // Room: flat, to let (day, v7.8). The crease, turned on the player. A wall with a gap under it, too low to walk through. On each side a paper figure
+  // lies on the floor with a dotted line through its middle. Stand on one, crease its line and blink: the House folds you flat (you fit under the wall,
+  // and reach nothing), or stands you up again. Flat, under, up, key, flat, back, up, door.
+  function roomFlat() {
+    const R = newRoom('flat'), g = R.group, tex = Tex.wall3, W = walls(g, -3, 3, -6, 4); R.noCreep = true; R.eyeH = 1.6;
+    shell(g, -3, 3, -6, 4, tex);
+    W.w(art('windowMoon'), 2.2, .95); W.w(art('picture', 3), .4, 1.6); W.w(art('windowMoon'), -3.6, .95); W.e(art('windowMoon'), -3.4, .95); W.e(art('coatHooks'), 3.2, 1.0); W.s(art('sofa'), -.6, 0); W.s(art('picture', 1), 1.8, 1.5); W.n(art('picture', 5), -1.6, 1.6); W.n(art('sconce'), 1.2, 1.9);
+    pendant(g, 0, 1.6); pendant(g, 0, -3.6); deco(g, art('plant'), -2.5, 0, 3.5, .5); deco(g, art('stool'), -2.4, 0, -5.2, .4, true);
+    lights(g, { spot: [.3, 2.95, 3.0, 0, 0, -.6, 1.2, 1.15], points: [[0, 2.2, 1.6, 0xf1b765, .8, 8], [0, 2.2, -3.6, 0xf1b765, .9, 8]], amb: .64 });
+    R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [10, 30];
+    const WZ = -1, GAP = .55, wall = addWall(g, -3, WZ, 3, WZ, tex, 3 - GAP); wall.position.y += GAP;
+    const lipM = new T.Mesh(new T.BoxGeometry(6, .09, .22), new T.MeshBasicMaterial({ color: 0x4a3626 })); lipM.position.set(0, GAP, WZ); g.add(lipM);   // the dark foot of the wall, so the gap under it reads from across the room
+    const shade = new T.Mesh(new T.PlaneGeometry(6, .9), new T.MeshBasicMaterial({ color: 0x2a1c12, transparent: true, opacity: .38, depthWrite: false })); shade.rotation.x = -H2; shade.position.set(0, .012, WZ); g.add(shade);
+    const fig = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#efe5cc'; x.fillRect(0, 0, 128, 256); x.strokeStyle = '#8a7458'; x.lineWidth = 3; x.strokeRect(3, 3, 122, 250);
+      x.fillStyle = '#c9b48c'; x.beginPath(); x.arc(64, 44, 22, 0, 7); x.fill(); x.beginPath(); x.moveTo(40, 72); x.lineTo(88, 72); x.lineTo(96, 150); x.lineTo(84, 150); x.lineTo(80, 236); x.lineTo(66, 236); x.lineTo(64, 160); x.lineTo(62, 236); x.lineTo(48, 236); x.lineTo(44, 150); x.lineTo(32, 150); x.closePath(); x.fill(); return new T.CanvasTexture(c); })();
+    const MATS = [[0, 1.2], [-1.4, -3.2]];
+    const lines = MATS.map((p, i) => { const m = new T.Mesh(new T.PlaneGeometry(.8, 1.6), new T.MeshBasicMaterial({ map: fig })); m.rotation.x = -H2; m.position.set(p[0], .011, p[1]); g.add(m);
+      return crease(R, 'm' + i, [p[0] - .5, .03, p[1]], [p[0] + .5, .03, p[1]], { w: .07, grab: .5 }); });
+    let flat = false;
+    const logic = () => { R.walk = [{ x0: -2.6, x1: 2.6, z0: WZ + .25, z1: 3.6 }, { x0: -2.6, x1: 2.6, z0: -5.5, z1: WZ - .25 }]; if (flat) R.walk.push({ x0: -2.6, x1: 2.6, z0: WZ - .3, z1: WZ + .3 }); R.eyeH = flat ? .3 : 1.6; };
+    const onMat = i => Math.hypot(G.x - MATS[i][0], G.z - MATS[i][1]) < .95;
+    const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: 1.5, z: -4.2, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging beyond the wall.',
+      use() { if (flat) { Snd.tick(); caption('You are folded flat on the floor. The key hangs far above you.', 4000); return; } takeKey(key, 'The key from beyond the wall.'); } });
+    thing(R, { id: 'door', node: standing(art('door', 75), -H2), x: 2.93, z: 2.0, r: .3, reach: 1.9, solid: false, lookable: false, far: 'The door.',
+      use() { if (flat) { Snd.tick(); caption('You are folded flat. The handle is a long way up.', 4000); return; } if (!G.hasKey) { Snd.rattle(); caption('Locked. The key hangs beyond the wall with the gap under it.', 4200); return; } Snd.creak(); G.done.flat = 1; nextRoom(); } });
+    R.crNo = t => { const i = lines.indexOf(t); return i >= 0 && !t.on && !onMat(i) ? 'Stand on the paper figure first. Its line folds whoever is standing on it.' : ''; };
+    R.crSay = t => t.on ? (flat ? 'Creased. Shut your eyes and the House stands you up again.' : 'Creased. Shut your eyes and the House folds you flat.') : 'Smoothed out again.';
+    R.onStep = () => {
+      R.msg = ''; const i = lines.findIndex(t => t.on); lines.forEach(t => t.set(false)); if (i < 0) return;
+      if (!onMat(i)) { R.offN = (R.offN || 0) + 1; R.msg = 'Nothing folded. You had stepped off the paper figure.'; return; }
+      flat = !flat; R.flatN = (R.flatN || 0) + 1; logic(); Snd.slide(0, 2); buzz([20, 40, 20]);
+      R.msg = flat ? 'You have been folded flat. The gap under the wall is roomy now. Nothing above your ankles is in reach.' : 'You have been stood up again.';
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4800); };
+    R.debug = () => ({ flat, z: +G.z.toFixed(1), on: crOn(R).map(t => t.crease) });
+    R.line = () => {
+      const s = R.said;
+      if (!s.a) return ['a', 'There is a paper figure on my floor, with a dotted line through its middle. Stand on it. Crease the line. Rest your eyes. I have folded floors for you, and walls. It is your turn.'];
+      if (G.hasKey && !s.k) return ['k', 'The key. Now fold yourself down again and post yourself home.'];
+      if (flat && !s.f) return ['f', 'There. Flat as a letter. You will fit under anything now. You will not reach much.'];
+      if (R.n >= 4 && !R.flatN && !s.h) return ['h', 'Stand on the paper figure before you crease its line. I fold whatever is standing on it.'];
+      if (R.flatN >= 1 && G.z < WZ && !flat && !G.hasKey && R.n >= 8 && !s.h2) return ['h2', 'The key is hanging by the far wall. You are the right height for it again.'];
+      return null;
+    };
+    logic();
+    return R;
+  }
   // Room: the pleat (day). Teaches Fold. Five strips of floor; the middle one is a hole. Touch a strip's tab and blink: that strip is
   // pleated away and everything beyond it comes two metres nearer. One pleat at a time. Fold the hole away.
   function roomPleat() {
@@ -3596,7 +3643,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomDotted, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomTorn, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomDotted, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomFlat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomTorn, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -4162,6 +4209,7 @@
     late: 'Get the key out of the glass. Your reflection is late: it stands where you stood two blinks ago. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
     dotted: 'Take the key and reach the door. Run a finger along two dotted lines to crease them, then shut your eyes: the House tucks away the floor between them.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
+    flat: 'Take the key from beyond the wall and leave by the door. Stand on a paper figure, crease its dotted line and shut your eyes: the House folds you flat, or stands you up again.',
     pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
     steps: 'Get the key from the ledge, then leave by the door beside the stairs. Look straight at the FOLD sign and shut your eyes to fold the printed stairs upright, or flat again.',
@@ -4174,7 +4222,7 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], Math.min(18000, Math.max(7000, 2500 + GOALS[room.id].length * 62))); }
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
+  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);

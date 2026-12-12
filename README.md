@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-four rooms, seven house rules. Current version: v7.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v7.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -331,6 +331,10 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 ## Text cut off when a room loads (v6.4)
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
+
+## Going flat (v7.8)
+
+The crease, turned on the player. **Flat, To Let** (day, room 25, after The Pleat): a wall with a gap under it, and a paper figure on the floor each side with a dotted line through its middle. Stand on a figure, crease its line and blink: the House folds you flat (eye height 0.3 m, the gap becomes walkable, the key and the door handle are out of reach) or stands you up again. The line cannot be creased from off the figure. Flat, under, up, key, flat, back, up, door. `R.eyeH` does the height; the room's `logic()` adds the walk strip under the wall while flat.
 
 ## The crease: folding is the player's tool (v7.2)
 
