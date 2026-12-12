@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /* Renders every line the House speaks into loud, pre-processed audio, so the game does not depend on the phone's own (quiet) speech voice.
-   Needs ffmpeg with libmp3lame, python3 with kokoro-onnx, and the voice model (see MODEL below). Run by hand after changing any spoken line:  node tools/voice.js
+   Needs ffmpeg with libmp3lame, a Python 3.12 venv with chatterbox-tts and faster-whisper (see tools/chatterbox_batch.py), and the voice model (see MODEL below). Run by hand after changing any spoken line:  node tools/voice.js
    Writes voice/<group>.<hash>.mp3 (one file per room, plus "common") and voice/lines.js (text -> [group, start, seconds]).
    Lines are found in game.js: everything inside a room's R.line, Voice.say('..') literals, BETWEEN, IDLE, forceDark lines, and the calm/dawn word tables.
    A line with no recording falls back to the device voice, so a miss here is quiet, not broken.
-   To change the voice, change VOICE/SPEED; nothing else knows how the audio was made. */
+   To change the voice, change tools/voice-ref.wav or EX/CFG in chatterbox_batch.py; nothing else knows how the audio was made. */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os');
 const root = path.join(__dirname, '..'), src = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
-// The voice: Kokoro (neural, Apache 2.0, so it can ship in a paid game), British female voice bf_isabella, picked by Thomas (Dec 12, 2026).
-// Get the model once (not kept in the repo, 350 MB): kokoro-v1.0.onnx and voices-v1.0.bin from
-// https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 into tools/models/, and  pip install kokoro-onnx soundfile.
+// The voice: Chatterbox (Resemble AI, MIT licence, so it can ship in a paid game), copying the sound of tools/voice-ref.wav (Kokoro's bf_isabella,
+// Apache 2.0) with its acting turned down: Thomas's pick, Dec 12, 2026 ("natural 2"). Setup and the recogniser check are in tools/chatterbox_batch.py.
 // No effects: he found every echo, rasp and pitch effect hard to understand. Only a gentle level so all lines sit at the same loudness.
-const MODELS = process.env.KOKORO_DIR || path.join(__dirname, 'models'), VOICE = process.env.KOKORO_VOICE || 'bf_isabella', SPEED = process.env.KOKORO_SPEED || '0.92';
+// About half a minute a line on a 4-core CPU; lines are cached in tools/.cache/voice, so only new or changed lines are rendered again.
+const PY = process.env.VOICE_PY || path.join(__dirname, '.venv', 'bin', 'python'), REF = path.join(__dirname, 'voice-ref.wav'), CACHE = path.join(__dirname, '.cache', 'voice');
 const CHAIN = 'highpass=f=60,acompressor=threshold=-20dB:ratio=2.5:attack=10:release=150:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=9';
 const RATE = 24000, GAP = .3;
 
@@ -49,7 +49,7 @@ const outDir = path.join(root, 'voice'); fs.mkdirSync(outDir, { recursive: true 
 fs.readdirSync(outDir).forEach(f => fs.unlinkSync(path.join(outDir, f)));
 const index = { files: {}, lines: {} }; let n = 0, total = 0;
 const clean = t => t.replace(/’/g, "'"), all = [].concat(...Object.values(groups)), rawOf = t => path.join(tmp, 'raw' + all.indexOf(t) + '.wav');
-{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.map(t => [clean(t), rawOf(t)]))); cp.execFileSync('python3', [path.join(__dirname, 'kokoro_batch.py'), MODELS, VOICE, SPEED, jobs], { stdio: 'inherit' }); }
+{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.map(t => [clean(t), rawOf(t)]))); cp.execFileSync(PY, [path.join(__dirname, 'chatterbox_batch.py'), REF, CACHE, jobs], { stdio: 'inherit' }); }
 for (const g of Object.keys(groups)) {
   const parts = []; let at = 0;
   groups[g].forEach(text => {

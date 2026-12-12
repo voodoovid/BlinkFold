@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.0';   // shown in the game; bump on every release
+  const VERSION = 'v8.1';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -218,7 +218,7 @@
         const L = I && I.lines[text], ac = Snd.ctx; if (!L) this.missed.push(text);
         if (!L || !ac || !bufs[L[0]]) { if (L) need(L[0]); return false; }
         if (ac.state !== 'running') { Snd.wake(); return false; }
-        stop(); const s = ac.createBufferSource(); s.buffer = bufs[L[0]]; s.playbackRate.value = light() ? 1 : .96; s.connect(Snd.voiceOut());
+        stop(); const s = ac.createBufferSource(); s.buffer = bufs[L[0]]; s.connect(Snd.voiceOut());   // always at her own speed (the night slow-down lowered and dragged the recorded voice)
         s.onended = () => { if (cur === s) { cur = null; onend(); } }; s.start(0, Math.max(0, L[1] - .03), L[2] + .08); cur = s; this.played++;
         const t0 = ac.currentTime; setTimeout(() => { if (cur === s && ac.currentTime - t0 < .1) { stop(); this.stalled++; if (stalled) stalled(text); } }, 450);   // started, but the clock is not moving: nothing is coming out
         return true;
