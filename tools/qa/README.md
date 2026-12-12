@@ -21,3 +21,7 @@ Plays every room in a phone-sized portrait browser the way a person would: looks
 - `hints.js`: in every room, checks that the goal hint, the House line box and the caption do not overlap after a blink.
 - `aim.js`: times how long the "Aim:" goal hint takes to appear, with and without blinking first.
 - `QA.walk(p)` in lib.js walks in real time at the game's 1.9 m/s (used for timed rooms: Flooded Cellar, The Long Stare, Footprints).
+
+- Fold rooms (pleat, origami, half, steps) are solved by touching the tab, then looking at it, then blinking, so the solves hold whether a crease is chosen by touch or by gaze.
+- Taps aim at a solid part of a thing (a point whose neighbours also hit it), not at a hanging thread.
+- Under three parallel workers the Flooded Cellar, Lamp Room and Attic solves can miss on timing; run them alone to confirm.

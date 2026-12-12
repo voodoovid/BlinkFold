@@ -1,7 +1,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const URL = process.env.URL || 'http://localhost:8765/index.html', OUT = process.env.OUT || require('path').join(require('os').tmpdir(), 'shuteye-qa');
 fs.mkdirSync(OUT, { recursive: true });
-const IDS = ['desk','kitchen','parlour','dining','hall','landing','linen','nine','stairs','attic','box','lamps','scales','gates','music','shelf','wax','clocks','safe','books','pack','gallery','garden','hide','turn','warm','loop','twelve','drawers','count','boiler','lift','dark','small','portraits','watchers','prints','dry','settings','view','sun','sizes','bridge','tide','echo','paper','mirror','twin','ledger'];
+const IDS = ['desk','kitchen','parlour','dining','hall','landing','linen','nine','stairs','attic','box','lamps','pleat','scales','gates','music','shelf','wax','clocks','safe','books','origami','pack','gallery','garden','hide','turn','warm','loop','twelve','drawers','count','half','boiler','lift','dark','small','portraits','watchers','prints','dry','settings','view','steps','sun','sizes','bridge','tide','echo','paper','mirror','twin','solve','ledger'];
 async function newPage(browser, opts) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }, opts || {}));
   if (process.env.NOSENSOR !== '1') await ctx.addInitScript(() => { if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = () => Promise.resolve('granted'); });
@@ -25,7 +25,7 @@ if (require.main === module) (async () => {
       let res;
       try {
         await page.evaluate(async ix => { await QA.start(ix); }, j.ix);
-        await page.evaluate(() => { ['said', 'caption'].forEach(i => document.getElementById(i).classList.remove('on')); }); await page.waitForTimeout(shots ? 1600 : 400); if (shots) await page.screenshot({ path: `${OUT}/${String(j.ix + 1).padStart(2, '0')}-${j.id}${gentle ? '-gentle' : ''}.png` });
+        await page.evaluate(() => { ['said', 'caption'].forEach(i => document.getElementById(i).classList.remove('on')); }); await page.waitForTimeout(shots ? 1600 : 1200); if (shots) await page.screenshot({ path: `${OUT}/${String(j.ix + 1).padStart(2, '0')}-${j.id}${gentle ? '-gentle' : ''}.png` });
         res = await page.evaluate(async ([id, arg]) => { let fail = null; try { fail = await SOLVE[id](arg); } catch (e) { fail = 'EXCEPTION ' + e.message + ' ' + (e.stack || '').split('\n')[1]; } await QA.sleep(300); const ok = !fail && QA.leaving(); return { ok, fail: fail || (ok ? null : 'did not leave: mode ' + QA.G.mode), log: QA.log.slice(), cap: document.getElementById('caption').textContent }; }, [j.id, arg]);
       } catch (e) { res = { ok: false, fail: 'RUNNER ' + e.message.split('\n')[0], log: [] }; }
       res.id = j.id; res.ix = j.ix; res.secs = ((Date.now() - t0) / 1000).toFixed(1); res.errs = errs.slice(); results.push(res);
