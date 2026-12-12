@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.6 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-two rooms, seven house rules. Current version: v6.7 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -332,7 +332,7 @@ On Thomas's iPhone all sound except the House's voice went missing mid-session (
 
 The name card and the Aim text used to appear at the same moment, and on a phone a long Aim ran down under the card. Now the card shows first and the Aim follows once it has folded away. The Aim also stays up longer the longer it is (7 to 18 seconds; it was a flat 7).
 
-## The Late Reflection (v6.6)
+## The Late Reflection (v6.7)
 
 Thomas asked for the "Late Reflection" idea as a taster room, with a look of its own. Room 60, dawn, after Beside Yourself.
 
@@ -346,7 +346,9 @@ Thomas only noticed changes that turned out not to count. The restless portraits
 
 ## The House's voice
 
-The House speaks with the phone's own speech voice (a British male voice such as Daniel where the phone has one), slowed and, at night, pitched down. Recorded voices were tried in v1.8 (flite) and in a v1.9 draft (Piper neural voice) and rejected, so no recordings ship. `tools/voice.js` can still render them, and the game plays them if `voice/lines.js` is loaded again and added back to `FILES` in `tools/stamp.js`. Because a page cannot make the phone's speech louder, music and effects are mixed well under it instead (`MIX` and `DUCK` in `game.js`).
+The House speaks with the phone's own speech voice by default (a British male voice such as Daniel where the phone has one), slowed and, at night, pitched down. The pause menu row "House voice" switches to **Natural**, a clearer pre-recorded neural voice (Piper, the VCTK British set, speaker p254, a deep southern English man; no added roughness, a little room echo, made loud). Its recordings live in `voice/` (one file per room, named by hash, indexed by `voice/lines.js`) and are downloaded only when Natural is chosen; `sw.js` saves each one the first time it is fetched so it plays offline afterwards. A line with no recording, or one that cannot play, is spoken by the phone's voice. Run `node tools/voice.js` after changing any spoken line (needs ffmpeg with libmp3lame, `pip install piper-tts`, and the model files in `tools/models/`; the tool's header says where to get them; `GRAVEL=1|2` adds roughness, which Thomas rejected). A flite voice (v1.8) and the rough version of this one (v1.9 draft) were tried and rejected. Because a page cannot make the phone's speech louder, music and effects are mixed well under the voice instead (`MIX` and `DUCK` in `game.js`).
+
+Voice credit: built with Piper from the CSTR VCTK Corpus (University of Edinburgh, CC BY 4.0), modified.
 
 Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Lay the phone face-down to shut your eyes. iPad and desktop also work.
 

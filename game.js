@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v6.6';   // shown in the game; bump on every release
+  const VERSION = 'v6.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -203,11 +203,11 @@
   function buzz(p) { try { navigator.vibrate && navigator.vibrate(fright() ? p : 15); } catch (e) { } }
 
   // ------------------------------------------------------------------ the House's voice: heard only in the dark
-  // Recorded lines: not shipped since v1.9 (Thomas prefers the phone's own voice), so Rec.ok is false and everything below is dormant. tools/voice.js can still make them (voice/lines.js): one audio file per room, fetched as the room is folded, played through Web Audio.
+  // Recorded lines (voice/lines.js, made by tools/voice.js): the optional "Natural" House voice, used only when G.opts.natural is true; the phone's own voice is the default and the fallback. one audio file per room, fetched as the room is folded, played through Web Audio.
   const Rec = (function () {
     const I = window.ShutEyeVoice || null, bufs = {}, wait = {}; let cur = null, want = [];
     function need(g) {
-      const ac = Snd.ctx; if (!I || !I.files[g] || bufs[g] || wait[g] || !ac) return;
+      const ac = Snd.ctx; if (!I || !I.files[g] || bufs[g] || wait[g] || !ac || G.opts.natural !== true) return;   // nothing is downloaded unless the Natural voice is chosen
       wait[g] = fetch(I.files[g]).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).then(b => { delete wait[g]; if (want.indexOf(g) >= 0) bufs[g] = b; }).catch(() => { delete wait[g]; });
     }
     function stop() { if (cur) { const s = cur; cur = null; try { s.stop(); } catch (e) { } } }
@@ -258,7 +258,7 @@
       say(text) {
         text = tr(text); sub.textContent = text; sub.classList.add('on');
         if (!G.opts.sound) return;
-        if (G.opts.rec !== false && Rec.play(text, () => { Snd.duck(false); if (B.phase === 'shut') Snd.done(); }, t => { if (!tts && !waiting && SS && sub.classList.contains('on')) speak(t); })) { Snd.duck(true, 30); return; }
+        if (G.opts.natural === true && Rec.play(text, () => { Snd.duck(false); if (B.phase === 'shut') Snd.done(); }, t => { if (!tts && !waiting && SS && sub.classList.contains('on')) speak(t); })) { Snd.duck(true, 30); return; }
         if (tts) { Snd.duck(true, 2 + text.length * .09); try { const p = tts.speak(text, { voice: G.opts.voice, rate: light() ? .85 : .9, language: 'en' }); p && p.catch && p.catch(() => { }); } catch (e) { } }
         else if (!waiting && SS) speak(text);
       },
@@ -3851,11 +3851,17 @@
   $('btnLedger').addEventListener('click', () => { if (G.mode !== 'play') return; $('btnLedger').classList.remove('new'); drawLedger(); Snd.fx('page'); G.mode = 'pause'; overlay('ledger', true); });
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { overlay(b.dataset.close, false); G.noteOpen = false; G.mode = 'play'; }));
   function syncOpts() {
-    $('optSound').textContent = G.opts.sound ? 'On' : 'Off'; $('optRec').textContent = !Rec.ok || G.opts.rec === false ? 'Phone' : 'Natural'; $('optSub').textContent = G.opts.sub ? 'On' : 'Off'; $('optInvX').textContent = G.opts.invX ? 'On' : 'Off'; $('optInvY').textContent = G.opts.invY ? 'On' : 'Off';
+    $('optSound').textContent = G.opts.sound ? 'On' : 'Off'; $('optRec').textContent = Rec.ok && G.opts.natural === true ? 'Natural' : 'Phone'; $('optSub').textContent = G.opts.sub ? 'On' : 'Off'; $('optInvX').textContent = G.opts.invX ? 'On' : 'Off'; $('optInvY').textContent = G.opts.invY ? 'On' : 'Off';
     const sv = Voice.chosen(); $('optVoice').textContent = Voice.claude ? G.opts.voice[0].toUpperCase() + G.opts.voice.slice(1) : sv ? sv.name.replace(/\s*\(.*$/, '').slice(0, 12) : 'None'; document.body.classList.toggle('nosub', !G.opts.sub); Snd.setOn(G.opts.sound); save();
   }
   $('optSound').addEventListener('click', () => { G.opts.sound = !G.opts.sound; syncOpts(); });
-  $('optRec').addEventListener('click', () => { if (!Rec.ok) return; G.opts.rec = G.opts.rec === false; syncOpts(); Rec.stop(); Voice.sample(G.opts.rec); });
+  let recTry = 0;
+  $('optRec').addEventListener('click', () => {
+    if (!Rec.ok) return; G.opts.natural = G.opts.natural !== true; save(); syncOpts(); Rec.stop(); Voice.stop && Voice.stop(); clearInterval(recTry);
+    if (!G.opts.natural) { Voice.sample(false); return; }
+    // the recording has to arrive first: try for a few seconds, then leave it to the next line the House speaks
+    Rec.keep(); let n = 0; const t = tr('I am the house.'); recTry = setInterval(() => { if (!G.opts.sound || G.opts.natural !== true || Rec.play(t, () => { }) || ++n > 24) clearInterval(recTry); }, 250);
+  });
   $('optSub').addEventListener('click', () => { G.opts.sub = !G.opts.sub; syncOpts(); });
   $('optInvX').addEventListener('click', () => { G.opts.invX = !G.opts.invX; syncOpts(); });
   $('optInvY').addEventListener('click', () => { G.opts.invY = !G.opts.invY; syncOpts(); });

@@ -13,8 +13,8 @@ const root = path.join(__dirname, '..'), src = fs.readFileSync(path.join(root, '
 // and  pip install piper-tts.
 const MODEL = process.env.PIPER_MODEL || path.join(__dirname, 'models', 'en_GB-vctk-medium.onnx'), SPEAKER = process.env.PIPER_SPEAKER || '76', SLOW = '1.18';
 const ROOM = 'aecho=0.85:0.5:55|110|190:0.28|0.2|0.12', LOUD = 'acompressor=threshold=-22dB:ratio=5:attack=5:release=120:makeup=6,loudnorm=I=-12:TP=-1.5:LRA=7,alimiter=limit=0.89';
-// gravel: a fast flutter (roughness) and soft clipping (grit) on top of the natural voice. GRAVEL=0 leaves it clean, GRAVEL=2 is heavier and a little lower.
-const GRAVEL = { 0: 'highpass=f=60,equalizer=f=160:t=q:w=1:g=2', 1: 'highpass=f=60,tremolo=f=37:d=0.35,volume=9dB,asoftclip=type=tanh,equalizer=f=160:t=q:w=1:g=3,equalizer=f=2600:t=q:w=1.2:g=2,lowpass=f=7000', 2: 'rubberband=pitch=0.92,highpass=f=55,tremolo=f=31:d=0.6,volume=15dB,asoftclip=type=tanh,equalizer=f=150:t=q:w=1:g=4,equalizer=f=2600:t=q:w=1.2:g=3,lowpass=f=6000' }[process.env.GRAVEL || 1];
+// gravel: a fast flutter (roughness) and soft clipping (grit) on top of the natural voice. GRAVEL=0 (the default, what ships) leaves it clean; 1 is rough, 2 heavier and a little lower.
+const GRAVEL = { 0: 'highpass=f=60,equalizer=f=160:t=q:w=1:g=2', 1: 'highpass=f=60,tremolo=f=37:d=0.35,volume=9dB,asoftclip=type=tanh,equalizer=f=160:t=q:w=1:g=3,equalizer=f=2600:t=q:w=1.2:g=2,lowpass=f=7000', 2: 'rubberband=pitch=0.92,highpass=f=55,tremolo=f=31:d=0.6,volume=15dB,asoftclip=type=tanh,equalizer=f=150:t=q:w=1:g=4,equalizer=f=2600:t=q:w=1.2:g=3,lowpass=f=6000' }[process.env.GRAVEL || 0];
 const CHAIN = GRAVEL + ',' + ROOM + ',' + LOUD;
 const RATE = 22050, GAP = .3;
 
