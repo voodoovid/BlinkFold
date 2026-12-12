@@ -73,7 +73,7 @@ window.SOLVE = (() => {
       await Q.gaze('key'); await Q.gaze('stand'); await Q.blink(); if (th('key').z < 0) return 'key did not come over';
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async lamps() { await Q.use('lamp2'); await Q.sleep(2200); await Q.use('lamp2'); await Q.sleep(2200); await Q.use('lamp1'); await Q.sleep(2200); if (!R().level) return 'not level'; await Q.use('door'); },
+    async lamps() { for (const l of ['lamp3', 'lamp3', 'lamp1', 'lamp1', 'lamp2']) { await Q.use(l); await Q.sleep(2200); } if (!R().level) return 'not level'; await Q.use('door'); },
     async scales() {
       Q.goto({ x: -.3, z: -.6 });
       await Q.gaze('jar2'); await Q.gaze('jar4'); await Q.blink(); await Q.gaze('jar3'); await Q.gaze('jar5'); await Q.blink();
@@ -122,7 +122,7 @@ window.SOLVE = (() => {
       for (const v of [0, 2, 4]) { await Q.gaze('valve' + v); await Q.blink(); }
       if (!R().open) return 'gauges not green'; await Q.sleep(900); await Q.use('door');
     },
-    async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 3); if (!R().there) return 'not at four'; await Q.use('door'); },
+    async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 1); await Q.blink(20, () => B.beats >= 2); if (!R().there) return 'not at five'; await Q.use('door'); },
     async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door'); },
     async settings() {
       await Q.use('mine'); await Q.sleep(400); if (!G.seat) return 'did not sit'; await Q.gaze('far'); await Q.blink();
@@ -172,8 +172,9 @@ window.SOLVE = (() => {
       await Q.sleep(700); if (!R().open) return 'safe not open ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async watchers() {
-      Q.goto({ x: 0, z: 6.3 }); for (let i = 0; i < 5; i++) { Q.face({ x: 0, y: 1.2, z: -3 }); await Q.frames(3); await Q.blink(); if (G.mode !== 'play') return 'caught on blink ' + (i + 1); const d = R().debug(); if (d.keep.some(k => !k)) note('blink ' + (i + 1) + ' not all in view: ' + d.keep + ' d ' + d.d); }
-      await Q.sleep(800); if (!R().open) return 'not open ' + JSON.stringify(R().debug()); await Q.use('door');
+      // v4.9: a fourth figure stands behind the start. Far corner from it, stare at it, let the three walk.
+      Q.goto({ x: 3.1, z: 6.3 }); for (let i = 0; i < 5; i++) { Q.face({ x: -2.4, y: 1.2, z: 6.0 }); await Q.frames(3); await Q.blink(); if (G.mode !== 'play') return 'caught on blink ' + (i + 1); }
+      await Q.sleep(800); if (!R().open) return 'not open ' + JSON.stringify(R().debug()); note('distances at open ' + R().debug().d); await Q.use('door');
     },
     async tide() {
       Q.goto({ x: 0, z: 1.6 }); await Q.blink(20, () => R().debug() === 0); const t0 = performance.now();

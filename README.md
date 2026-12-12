@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.8.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: fifty-six rooms, seven house rules. Current version: v4.9 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -91,7 +91,7 @@ Every room states its aim in plain words about a second after you enter (the hin
 ## A safe and a long gallery (v3.1)
 
 - **Safe Room** (day): the door's bolt is in a safe. The House tells you the three numbers in the dark, one per blink, in order, round and round. Touch the dial's left or right side to turn it, the middle to set a number. A wrong number starts the combination again. The combination is different every visit.
-- **Long Gallery** (night): three figures stand between you and a door on a time lock that opens after five blinks. A figure in view when your eyes shut stays put; one that is not comes 1.3 m nearer. On a narrow phone screen all three only fit in view from the back of the room.
+- **Long Gallery** (night): three figures (four since v4.9, one behind you) stand between you and a door on a time lock that opens after five blinks. A figure in view when your eyes shut stays put; one that is not comes 1.3 m nearer. On a narrow phone screen all three only fit in view from the back of the room.
 
 ## The flooded cellar, and ticks in the chooser (v3.2)
 
@@ -181,6 +181,15 @@ A night room where the eyes cannot close, only narrow: holding the eye leaves a 
 ## The Folded Map (v4.7)
 
 A harder Fold room at night. The floor is a sheet creased in nine and you keep the middle square. Each side has a sign; look at one and blink, and that side folds over the middle and opens again, printing whatever stood on it one square in. The key starts in the far left corner, the Tenant in the far right, and the square straight ahead is a hole. Order matters: east first (the Tenant into the hole), then north, then west. North first puts the Tenant beside you, and it needs one blink.
+
+## Harder rooms (v4.9)
+
+Thomas found most rooms too easy. Four are deeper now:
+
+- **Lamp Room**: four lamps, not three, starting at 4, 0, 3, 1 notches. Pulling a lamp lifts the one to its right, and the last lifts the first. Five pulls: right-hand twice, second from the left twice, third once.
+- **Lift**: it gathers speed, one floor on the first beat of a blink, two on the second, three on the third. The way on is now the fifth floor, which one ride from the first floor cannot reach: ride one beat, then two (or overshoot to the roof and come down one).
+- **Long Gallery**: a fourth figure stands behind you. All four cannot be kept in view, so you choose who walks. Watching the three in front loses in two blinks; standing in the corner farthest from the fourth and staring at it lets the other three come, and they stop short.
+- **The House Solves You**: the House's eye squares are hidden until you stand beside one.
 
 ## The House's voice
 
