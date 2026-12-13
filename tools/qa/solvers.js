@@ -227,8 +227,9 @@ window.SOLVE = (() => {
       if (R().debug().under) return 'trunk would not come off the spot'; Q.goto(sp); await Q.blink(); if (!R().found) return 'not found standing on it, trunk at ' + trunk.x.toFixed(1) + ',' + trunk.z.toFixed(1);
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async hide() {
-      for (let i = 0; i < 3; i++) { await Q.blink(); await Q.use('lodger'); await Q.sleep(400); if (R().debug().found !== i + 1) return 'could not touch him at piece ' + R().debug().at + ' (found ' + R().debug().found + ')'; }
+    async hide() {   // v8.4: first find by walking round; then look at one neighbour, blink, and guess the other
+      await Q.blink(); let at = R().debug().at; await Q.use('pc' + at); await Q.sleep(400); if (R().debug().found !== 1) return 'first find failed at piece ' + at;
+      for (let i = 2; i <= 3; i++) { await Q.gaze('pc' + (at + 1) % 5); await Q.blink(); const d = R().debug(); if (!d.forced || d.at !== (at + 4) % 5) return 'he was not forced: at ' + d.at + ' from ' + at; at = d.at; await Q.use('pc' + at); await Q.sleep(400); if (R().debug().found !== i) return 'find ' + i + ' failed'; }
       if (!R().open) return 'not open'; await Q.use('door');
     },
     async sizes() {
