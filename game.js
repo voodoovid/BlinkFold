@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.9';   // shown in the game; bump on every release
+  const VERSION = 'v9.0';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1615,8 +1615,15 @@
     secret(R, odd(R, W.s(art('door', 6), -2.6, 0), { off: true }), 'moth', 'garden');
     lights(g, { spot: [1.2, 2.95, 1.4, 0, 0, -1.6, 1.25, 1.1], points: [[0, 2.0, -2.4, 0xf8e0a6, .9, 7]], amb: .6 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.0, z1: 3.1 }]; R.start = { x: 0, z: 2.4, yaw: 0 }; R.fog = [8, 26];
-    const VX = -.3, VZ = -3.3, POT = .38, SEG = .28, LO = 5, HI = 6, MAX = 8;
-    const sun = new T.Mesh(new T.PlaneGeometry(6, SEG * 2), new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: .42, depthWrite: false })); sun.position.set(0, POT + SEG * (LO - .5) + SEG * .5 + .22, -3.585); g.add(sun);
+    const VX = -.3, VZ = -3.3, POT = .38, SEG = .28, MAX = 8, CAP = 4; let LO = 7, HI = 8;
+    // v9.0: the pot is small and the vine stops at four joints; the strip of sun starts far above that. The sun is let in under a roller blind:
+    // look at the blind as your eyes shut and it comes down two joints, and the strip with it. Past the bottom it snaps back up to the top.
+    const sun = new T.Mesh(new T.PlaneGeometry(6, SEG * 2), new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: .42, depthWrite: false })); const sunY = () => POT + SEG * LO + .22; sun.position.set(0, sunY(), -3.585); g.add(sun);
+    const bl = new T.Group(), sheet = new T.Mesh(new T.PlaneGeometry(6, 1), new T.MeshBasicMaterial({ color: 0xe6dcc4 })), hem = new T.Mesh(new T.BoxGeometry(6, .07, .05), mat(Tex.wood)), grab = new T.Mesh(new T.BoxGeometry(6, .5, .1), new T.MeshBasicMaterial({ visible: false }));
+    bl.add(sheet); bl.add(hem); bl.add(grab); const cord = new T.Mesh(new T.BoxGeometry(.012, .3, .012), new T.MeshBasicMaterial({ color: 0x1d1712 })); cord.position.set(.9, -.2, .03); hem.add(cord);
+    const blind = thing(R, { id: 'blind', name: 'the blind', node: bl, hitNodes: [grab, hem], x: 0, z: -3.57, fixed: true, solid: false, hang: true, reach: 2.2, eyeY: 2.6, far: 'A roller blind, along the top of the glass.',
+      use() { Snd.tick(); caption('A roller blind. The cord is a long way above your hand.', 4000); } });
+    let hemY = sunY() + SEG;
     deco(g, art('pot'), VX, 0, VZ, 0, true);
     const segs = []; for (let i = 0; i < MAX; i++) { const m = deco(g, art('sprig', i % 2), VX, POT + i * SEG - .02, VZ - .01, 0); m.visible = false; segs.push(m); }
     const budM = cutMesh(art('bud', 0)), bloomM = cutMesh(art('bud', 1)); let grown = 0;
@@ -1627,16 +1634,21 @@
       use() { if (G.hasKey) { caption('Let it be. It has done its work.'); return; } if (!grown) { caption('Shears. There is nothing to cut yet.'); return; } grown = 0; R.bloom = false; R.cuts = (R.cuts || 0) + 1; Snd.snip(0); buzz(15); caption('You cut it back to the pot. It does not seem to mind.', 4000); } });
     thing(R, { id: 'door', node: standing(art('door', 17), 0), x: -2.0, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. No key on the hook. There is a bud on the vine about the size of one.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.onBeat = () => { if (G.hasKey || grown >= MAX) return; grown++; R.bloom = false; Snd.tick(); if (!G.opts.sound) { $('sub').textContent = 'the vine grows: ' + grown; $('sub').classList.add('on'); } };
+    R.onShut = () => { R.pull = G.gaze === blind; if (G.last === blind) G.last = null; if (B.target === blind) B.target = null; };
+    R.onStep = () => { if (!R.pull || G.hasKey) return; R.pull = false; R.pulled = (R.pulled || 0) + 1; R.bloom = false; if (LO <= 2) { LO = 7; Snd.slide(0, 3); R.snapped = true; } else { LO -= 2; Snd.haul(0, 3); } HI = LO + 1; buzz(20); };
+    R.onBeat = () => { if (G.hasKey || grown >= MAX) return; if (grown >= CAP) { R.capped = true; return; } grown++; R.bloom = false; Snd.tick(); if (!G.opts.sound) { $('sub').textContent = 'the vine grows: ' + grown; $('sub').classList.add('on'); } };
     R.onOpen = () => { if (!G.hasKey && grown >= LO && grown <= HI && !R.bloom) { R.bloom = true; Snd.ping(); caption('The bud has opened in the sun.', 3600); } if (grown > HI) R.over = true; };
-    R.tick = () => { segs.forEach((m, i) => { m.visible = i < grown; }); const y = POT + grown * SEG - .06; bud.node.position.y += (y - bud.node.position.y) * .2; budM.visible = !R.bloom; bloomM.visible = !!R.bloom; };
+    R.debug = () => ({ grown, LO, HI, bloom: !!R.bloom });
+    R.tick = () => { sun.position.y += (sunY() - sun.position.y) * .15; hemY += (sunY() + SEG - hemY) * .15; hem.position.y = grab.position.y = hemY; sheet.scale.y = Math.max(.01, 3.0 - hemY); sheet.position.y = (3.0 + hemY) / 2; segs.forEach((m, i) => { m.visible = i < grown; }); const y = POT + grown * SEG - .06; bud.node.position.y += (y - bud.node.position.y) * .2; budM.visible = !R.bloom; bloomM.visible = !!R.bloom; };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The conservatory. Nothing in here wants you. Rest. The vine grows a joint for every beat you keep your eyes shut, and the bud opens in the sun.'];
       if (G.hasKey && !s.k) return ['k', 'There. Patience, and then no more patience. That is all gardening is.'];
       if (R.over && !R.bloom && !s.o) return ['o', 'It has gone up past the sun. The shears are on the stool. It will grow again. Everything does, here.'];
       if (grown && grown < LO && !s.g) return ['g', 'It keeps what it has grown. A little now, a little later. Nobody is counting but you.'];
-      if (R.n >= 5 && !G.hasKey && !s.h) return ['h', 'Five joints puts the bud in the sun. Six will do. Seven is too many.'];
+      if (R.snapped && !s.b) return ['b', 'Too far, and up it goes again. It has always done that. I have stopped apologising for it.'];
+      if (R.capped && !R.pulled && !s.h) return ['h', 'Four joints. It is a small pot, and that is all it has. The sun is a long way up. One of the two will have to give.'];
+      if (R.n >= 8 && R.capped && !R.pulled && !s.h2) return ['h2', 'I keep the blind right up in here. The plants prefer it. Nobody has ever asked the vine.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat sleeps in here. I let it. It is the only one of us who can.'];
       return null;
     };
@@ -1708,7 +1720,6 @@
     lights(g, { spot: [.3, 2.95, 2.6, 0, 0, -2.6, 1.15, 1.1], points: [[0, 2.0, -3.6, 0xf1b765, .8, 7]], amb: .56 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -5.5, z1: 4.6 }]; R.start = { x: -1.6, z: 4.0, yaw: 0 }; R.fog = [10, 30];
     const V = { x: 1.7, z: 3.4 }, D = { x: -1.3, z: -5.97 }, EYE = 1.6, a = art('door', 19), DW = a.W, DH = a.H, face = Math.atan2(V.x - D.x, V.z - D.z);
-    lay(g, art('feet'), V.x, .012, V.z, face);
     const TS = [.34, .72, .52], strips = TS.map((t, k) => {
       const geo = new T.PlaneGeometry(DW * t, DH / 3 * t), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, (k + uv.getY(i)) / 3);
       const m = new T.Mesh(geo, mat(a.tex, { alphaTest: .5 })), cy = -a.pad + DH * (k + .5) / 3;
@@ -1719,15 +1730,22 @@
     });
     const real = thing(R, { id: 'door', node: standing(a, 0), x: D.x, z: D.z + .42, r: .4, reach: 1.9, solid: false, lookable: false, use() { Snd.creak(); nextRoom(); } }); real.node.visible = false; real.gone = true;
     const lined = () => { const d = Math.hypot(G.x - V.x, G.z - V.z), want = Math.atan2(-(D.x - G.x), -(D.z - G.z)); let dy = G.yaw - want; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); return d < .45 && Math.abs(dy) < .22 && Math.abs(G.pitch) < .3; };
-    R.onShut = () => { if (R.open) return; R.tries = (R.tries || 0) + 1; if (lined()) R.ok = true; else if (Math.hypot(G.x - V.x, G.z - V.z) < .45) R.near = true; };
+    // v9.0: nothing on the floor marks the spot, and a coat stand stands in the line of sight. What you saw is what there is, so a door seen with
+    // a coat stand through it is not a door. Called from the spot it only comes straight down the line; it has to be called aside from somewhere else.
+    const cs = thing(R, { id: 'stand', name: 'the coat stand', node: standing(art('coatStand'), face), x: V.x + (D.x - V.x) * .45, z: V.z + (D.z - V.z) * .45, r: .3, far: 'A coat stand, in the middle of the room.', use() { caption('A coat stand. It has been stood where everybody will walk into it.', 4200); } });
+    const spoilt = () => { const ax = D.x - G.x, az = D.z - G.z, L = Math.hypot(ax, az) || 1, u = ((cs.x - G.x) * ax + (cs.z - G.z) * az) / (L * L), p = Math.abs((cs.x - G.x) * az - (cs.z - G.z) * ax) / L; return u > .03 && u < 1 && p < .4; };
+    R.onShut = () => { if (R.open) return; R.tries = (R.tries || 0) + 1; R.saw = false; if (lined()) { if (spoilt()) { R.saw = true; R.spoiled = (R.spoiled || 0) + 1; } else R.ok = true; } else if (Math.hypot(G.x - V.x, G.z - V.z) < .45) R.near = true; };
+    R.debug = () => ({ lined: lined(), spoilt: spoilt(), stand: [+cs.x.toFixed(2), +cs.z.toFixed(2)], spoiled: R.spoiled || 0 });
     R.onStep = () => { if (R.ok && !R.open) { R.open = true; strips.forEach(m => { m.visible = false; m.userData.th.visible = false; }); real.node.visible = true; real.gone = false; Snd.slide(0, 3); Snd.latch(true); buzz([20, 30, 60]); } };
-    R.onOpen = () => { if (R.open && !R.told) { R.told = true; Snd.ping(); caption('The door is whole, and it is in the wall.', 4000); } };
+    R.onOpen = () => { if (R.open && !R.told) { R.told = true; Snd.ping(); caption('The door is whole, and it is in the wall.', 4000); } else if (R.saw && !R.open) { Snd.rattle(); caption('For a moment there was a door, with a coat stand through the middle of it. Then there was not.', 4600); } };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'I took a door apart to clean it, and I cannot think how it went. Three pieces, hung up to dry. From the right place, they look like a door. That is all a door is.'];
       if (R.open && !s.w) return ['w', 'There. You saw a door, so there is a door. I do the same thing with you, you know.'];
       if (R.near && !s.n) return ['n', 'You are standing in the right place. Now look at it. Shut your eyes on the whole door, not on your shoes.'];
-      if (R.tries >= 3 && !s.h) return ['h', 'Somebody has left their feet on the floor. Stand where they stood.'];
+      if (R.spoiled && !R.open && !s.p) return ['p', 'I can only make what you saw. You saw a door with a coat stand in it. I am not making that. I have standards.'];
+      if (R.spoiled >= 3 && !R.open && !s.h2) return ['h2', 'It comes to wherever you are. From there, that is straight down your own nose. Be somewhere else when you call it.'];
+      if (R.tries >= 4 && !R.spoiled && !R.near && !s.h) return ['h', 'The pieces are different sizes because they hang at different distances. Walk about until they agree with one another.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'Nothing else in here is in pieces. I think.'];
       return null;
     };
@@ -3663,18 +3681,18 @@
       return { pg, hA, hB };
     });
     const endG = new T.Group(); g.add(endG); addWall(endG, -2.5, 0, 2.5, 0, tex); endG.add(deco(endG, art('sconce'), -1.5, 1.9, .03, 0)); endG.add(deco(endG, art('sconce'), 1.5, 1.9, .03, 0));
-    const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -1.2, z: -3, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging beyond the gap.', use() { R.keyTaken = true; takeKey(key, 'The key to the pleated room.'); } });
+    const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -1.2, z: -1.5, hang: true, solid: false, fixed: true, lookable: false, reach: 1.2, far: 'A key, hanging over the gap, nearer the far side.', use() { R.keyTaken = true; takeKey(key, 'The key to the pleated room.'); } });   // v9.0: it hangs in the hole, out of reach from this side; pleat the hole away and the key goes into the pleat with it
     const door = thing(R, { id: 'door', node: standing(art('door', 50), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, at the far end.',
-      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key hangs just beyond the gap.', 4000); return; } Snd.creak(); G.done.pleat = 1; nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption(want[PIT] ? 'Locked. The key went into the pleat with the hole.' : 'Locked. The key hangs over the gap.', 4000); return; } Snd.creak(); G.done.pleat = 1; nextRoom(); } });
     const tabs = [1, 2, 3].map(i => foldTab(R, i, [0, -1.5, 1.3, -.2][i], 0, 0));   // spread sideways: from the start no sign stands in front of another
     const pose = () => {
       P.forEach((p, i) => { const c = Math.max(.02, 1 - f[i]), th = Math.acos(c); p.pg.position.set(0, .012, zs(i, f)); p.hA.rotation.x = th; p.hB.position.z = -L * c; p.hB.rotation.x = -th; p.hA.visible = p.hB.visible = f[i] < .985; });
-      endG.position.z = zs(N, f) + .02; door.node.position.z = zs(N, f) + .45; key.node.position.z = zs(3, f) - L / 2 * (1 - f[3]);
+      endG.position.z = zs(N, f) + .02; door.node.position.z = zs(N, f) + .45; key.node.position.z = zs(PIT, f) - 1.5 * (1 - f[PIT]);
       tabs.forEach(t => { t.node.position.z = zs(t.tab, f) - L / 2 * (1 - f[t.tab]); });
     };
     const logic = () => {
       R.walk = []; for (let i = 0; i < N; i++) if (i !== PIT && !want[i]) R.walk.push({ x0: -2.1, x1: 2.1, z0: zs(i + 1, want) + (i === N - 1 ? .5 : 0), z1: zs(i, want) - (i ? 0 : .4) });
-      door.z = zs(N, want) + .45; key.z = zs(3, want) - L / 2; key.node.visible = !want[3] && !R.keyTaken; if (!R.keyTaken) key.gone = !!want[3];
+      door.z = zs(N, want) + .45; key.z = zs(PIT, want) - 1.5; key.node.visible = !want[PIT] && !R.keyTaken; if (!R.keyTaken) key.gone = !!want[PIT];
       tabs.forEach(t => { t.z = zs(t.tab, want) - L / 2 * (1 - want[t.tab]); });
     };
     const panelOf = z => { for (let i = 0; i < N; i++) if (z > zs(i + 1, want)) return i; return N - 1; };
@@ -3686,7 +3704,8 @@
       const nw = [0, 0, 0, 0, 0]; if (!want[pk]) nw[pk] = 1;
       nw.forEach((v, i) => { if (v !== want[i]) F.go(i, x => { f[i] = x; pose(); }, f[i], v); });
       want = nw; G.z = zs(me, want) - d; G.walk = null; logic(); R.folds = (R.folds || 0) + 1; Snd.slide(0, 3); buzz([20, 40, 20]);
-      R.msg = nw[pk] ? (pk === PIT ? 'The hole has been pleated away. The far floor is at your feet.' : 'That strip of floor has been pleated away. Everything beyond it is two strides nearer.') : 'The pleat has been smoothed out again.';
+      if (nw[PIT] && !R.keyTaken) R.tucked = (R.tucked || 0) + 1;
+      R.msg = nw[pk] ? (pk === PIT ? (R.keyTaken ? 'The hole has been pleated away. The far floor is at your feet.' : 'The hole has been pleated away, and the key with it. The far floor is at your feet.') : 'That strip of floor has been pleated away. Everything beyond it is two strides nearer.') : 'The pleat has been smoothed out again.';
     };
     R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
     R.tick = () => { F.tick(); tabTick(R); };
@@ -3694,9 +3713,10 @@
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'This room is mine to fold. See the signs. Look at one, then rest your eyes, and I will put a pleat in the floor just there. I am allowed to finish a fold while you watch. It is only tidying.'];
-      if (G.hasKey && !s.k) return ['k', 'The key. And you never crossed the gap. The gap crossed you.'];
-      if (want[PIT] && !s.f) return ['f', 'There. A hole is only paper with nothing printed on it. It folds as well as anything.'];
+      if (G.hasKey && !s.k) return ['k', 'The key. You put the hole back to get at it. Most guests only want rid of a hole.'];
+      if (want[PIT] && !s.f) return ['f', 'There. A hole is only paper with nothing printed on it. It folds as well as anything. So does whatever was hanging in it.'];
       if (R.folds && !want[PIT] && !s.g) return ['g', 'A pleat. What was two strides away is none. But you have folded good floor, and kept the hole.'];
+      if (R.tucked && R.n >= 7 && !G.hasKey && !s.h2) return ['h2', 'A pleat keeps what it folds. Smooth it out and it gives everything back. It does not mind which side of it you are standing on.'];
       if (R.n >= 5 && !R.folds && !s.h) return ['h', 'Look straight at a sign that says fold. Then rest your eyes. I cannot fold while you are watching the crease.'];
       return null;
     };
@@ -4388,12 +4408,12 @@
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. It opens at twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
-    gallery: 'Open the door. It wants all six pictures hanging straight.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
+    gallery: 'Open the door. It wants all six pictures hanging straight.', garden: 'Take the key from the flower. The bud only opens in the sun.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. The lamp has gone.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
-    view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
+    view: 'There is a door in here, in three pieces. Leave by it.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
@@ -4413,8 +4433,8 @@
     late: 'Get the key out of the glass. Your reflection is late: it stands where you stood two blinks ago. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
     dotted: 'Find the key and reach the door. The House folds away whatever lies between two creased lines, and only while your eyes are shut.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
-    flat: 'Take the key from beyond the wall and leave by the door. Stand on a paper figure, crease its dotted line and shut your eyes: the House folds you flat, or stands you up again.',
-    pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
+    flat: 'Take the key from beyond the wall and leave by the door.',
+    pleat: 'Take the key and leave by the door. Where a sign says FOLD, the House will pleat the floor while your eyes are shut.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
     steps: 'Get the key from the ledge, then leave by the door beside the stairs. Look straight at the FOLD sign and shut your eyes to fold the printed stairs upright, or flat again.',
     origami: 'Fold the sheet into a key. Look straight at VALLEY or MOUNTAIN (or touch it), then shut your eyes: one fold. Three folds make a shape. The chart on the wall says which folds make a key.',
