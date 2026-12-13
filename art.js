@@ -123,7 +123,14 @@ window.Art = (function () {
         g.beginPath(); g.moveTo(x - 11, y + 3); g.quadraticCurveTo(x, y - 7, x + 11, y + 3); g.quadraticCurveTo(x, y + 12, x - 11, y + 3); g.stroke();
         g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + look, y + 3, 3.2, 0, 7); g.fill(); continue;
       }
-      if (false) {
+      // Thomas (v8.8): some of the shut eyes have four lashes and are, if you look twice, a cat: the lid is its back, the lashes its legs,
+      // one end of the lid lifts into a head with two ears and the other curls up into a tail
+      if (hsh % 9 === 5) {
+        g.beginPath(); g.moveTo(x - 10, y + 1); g.quadraticCurveTo(x, y + 8, x + 9, y + 1); g.stroke();
+        g.beginPath(); g.moveTo(x + 9, y + 1); g.lineTo(x + 10, y - 5); g.lineTo(x + 12, y - 2); g.lineTo(x + 14.5, y - 5); g.lineTo(x + 14, y + 1); g.quadraticCurveTo(x + 13, y + 4, x + 9, y + 3); g.stroke();
+        g.beginPath(); g.moveTo(x - 10, y + 1); g.quadraticCurveTo(x - 15, y - 1, x - 13, y - 7); g.stroke();
+        [-7, -3, 2, 6].forEach(dx => { g.beginPath(); g.moveTo(x + dx, y + 5.5 - Math.abs(dx) * .25); g.lineTo(x + dx * 1.15, y + 11); g.stroke(); });
+        continue;
       }
       g.beginPath(); g.moveTo(x - 11, y); g.quadraticCurveTo(x, y + 9, x + 11, y); g.stroke();
       for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 6, y + 5 - Math.abs(k)); g.lineTo(x + k * 8, y + 10 - Math.abs(k)); g.stroke(); }
