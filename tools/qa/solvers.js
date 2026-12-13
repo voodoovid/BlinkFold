@@ -254,7 +254,11 @@ window.SOLVE = (() => {
     }
     ,
     // Crease rooms (v7.2): touch each dotted line, then shut the eyes
-    async dotted() {
+    async dotted() {   // v8.4: nothing but a seam at first; let the pleat out, then fold each hole shut
+      if (R().debug().want.join('') !== '01110') return 'does not start folded: ' + JSON.stringify(R().debug());
+      await Q.use('door', { stay: true }); if (G.hasKey || S.room !== R()) return 'door opened without the key';
+      if (!await Q.use('crease1', { stay: true })) return 'could not crease the seam'; await Q.blink(); await Q.sleep(1600);
+      if (R().debug().want.join('') !== '00000') return 'pleat not let out: ' + JSON.stringify(R().debug());
       for (const id of ['crease1', 'crease2', 'crease3', 'crease4']) { if (!await Q.use(id, { stay: true })) return 'could not crease ' + id; await Q.sleep(150); }
       if (R().debug().on.join() !== '1,2,3,4') return 'creases not set: ' + JSON.stringify(R().debug()); await Q.blink();
       if (R().debug().want.join('') !== '01010') return 'holes not folded: ' + JSON.stringify(R().debug());

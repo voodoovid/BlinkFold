@@ -3341,7 +3341,7 @@
     pendant(g, 0, 2.4); deco(g, art('plant'), -2.1, 0, 3.6, .5); deco(g, art('stool'), 2.1, 0, 3.3, -.3, true);
     lights(g, { spot: [.3, 2.95, 3.0, 0, 0, -2.4, 1.2, 1.15], points: [[0, 2.2, -1.5, 0xf1b765, .8, 9], [0, 2.2, -5.5, 0xf1b765, .7, 8]], amb: .64 });
     R.start = { x: 0, z: 3.0, yaw: 0 }; R.fog = [12, 34];
-    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 0, 0, 0, 0]; let want = [0, 0, 0, 0, 0];
+    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 1, 1, 1, 0]; let want = [0, 1, 1, 1, 0];   // v8.4: the holes and the key start folded away. The floor runs clear to a locked door, with one seam in it
     const zs = (i, ff) => { let z = Z0; for (let j = 0; j < i; j++) z -= L * (1 - ff[j]); return z; };
     const P = [0, 1, 2, 3, 4].map(i => {
       const pg = new T.Group(), hA = new T.Group(), hB = new T.Group(); g.add(pg); pg.add(hA); pg.add(hB);
@@ -3354,7 +3354,7 @@
     addWall(endG, -2.5, 0, 2.5, 0, tex); endG.add(deco(endG, art('sconce'), -1.5, 1.9, .03, 0)); endG.add(deco(endG, art('sconce'), 1.5, 1.9, .03, 0));
     const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -.9, z: -3, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging over the floor between the two holes.', use() { R.keyTaken = true; takeKey(key, 'The key to the room with the dotted lines.'); } });
     const door = thing(R, { id: 'door', node: standing(art('door', 73), 0), x: 0, z: -7.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, beyond both holes.',
-      use() { if (!G.hasKey) { Snd.rattle(); caption(want[KEYS] ? 'Locked. The key is folded away in the floor. Crease the seam and blink to let it out.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption(!R.outN ? 'Locked. There is no key in this room. None that shows. There is a seam across the floor, though.' : want[KEYS] ? 'Locked. The key is folded away in the floor again.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
     const lines = [0, 1, 2, 3, 4, 5].map(i => crease(R, i, [-2.3, .03, 0], [2.3, .03, 0], { w: .07, grab: .5 }));
     const pose = () => {
       P.forEach((p, i) => { const c = Math.max(.02, 1 - f[i]), th = Math.acos(c); p.pg.position.set(0, .012, zs(i, f)); p.hA.rotation.x = th; p.hB.position.z = -L * c; p.hB.rotation.x = -th; p.hA.visible = p.hB.visible = f[i] < .985; });
@@ -3373,7 +3373,7 @@
     R.onStep = () => {
       R.msg = ''; const on = crOn(R); if (!on.length) return;
       const nw = want.slice(), plain = [];
-      on.forEach(t => { if (t.seam) { for (let k = t.crease; k < N && want[k]; k++) nw[k] = 0; R.outN = (R.outN || 0) + 1; } else plain.push(t.crease); });
+      on.forEach(t => { if (t.seam) { for (let k = t.crease; k < N && want[k]; k++) nw[k] = 0; R.outN = (R.outN || 0) + 1; R.outAt = R.outAt || R.n; } else plain.push(t.crease); });
       plain.sort((a, b) => a - b); for (let j = 0; j + 1 < plain.length; j += 2) for (let k = plain[j]; k < plain[j + 1]; k++) nw[k] = 1;
       lines.forEach(t => t.set(false));
       if (plain.length % 2 && nw.join() === want.join()) { R.oneN = (R.oneN || 0) + 1; R.msg = 'Nothing folded. One crease is only a mark: the House folds what lies between two.'; return; }
@@ -3392,9 +3392,11 @@
       const s = R.said;
       if (!s.a) return ['a', 'Do you see the dotted lines on my floor? Run a finger along one and it is creased. Crease two, then rest your eyes, and I tuck away whatever lies between them. I only fold in the dark. And only where you have creased.'];
       if (G.hasKey && !s.k) return ['k', 'The key. You did not cross the holes. You folded them shut. Remember the dotted lines. I have them everywhere.'];
-      if (R.lost && !s.l) return ['l', 'You have folded the key away with the floor. Run a finger along the seam and rest, and I will let it out.'];
+      if (R.outN && !G.hasKey && !s.u) return ['u', 'Oh. You have found where I keep things. Two holes and a key. I had them folded away so neatly.'];
+      if (R.lost && R.outN && !s.l) return ['l', 'You have folded the key away with the floor. It went in at a seam. It will come out at one.'];
       if (R.oneN && !s.o) return ['o', 'One crease is only a mark. I need two, to fold between.'];
-      if (R.n >= 4 && !R.folds && !s.h) return ['h', 'Crease the line on each side of a hole. Then rest your eyes.'];
+      if (R.n >= 4 && !R.outN && !s.h) return ['h', 'I keep this floor tidy. What I do not need, I fold in. A seam is all that shows.'];
+      if (R.outN && !G.hasKey && R.n - R.outAt >= 5 && !s.h2) return ['h2', 'A hole is only floor that is not there. Put a line each side of it.'];
       return null;
     };
     return R;
@@ -4284,7 +4286,7 @@
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     late: 'Get the key out of the glass. Your reflection is late: it stands where you stood two blinks ago. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
-    dotted: 'Take the key and reach the door. Run a finger along two dotted lines to crease them, then shut your eyes: the House tucks away the floor between them.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
+    dotted: 'Find the key and reach the door. The House folds away whatever lies between two creased lines, and only while your eyes are shut.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
     flat: 'Take the key from beyond the wall and leave by the door. Stand on a paper figure, crease its dotted line and shut your eyes: the House folds you flat, or stands you up again.',
     pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
