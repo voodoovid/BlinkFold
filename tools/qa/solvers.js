@@ -44,11 +44,24 @@ window.SOLVE = (() => {
       Q.goto({ x: -R().bad * .62, z: -5.2 }); await Q.sleep(300);
     },
     async landing() {
+      // v8.9: the old answer (turn your back for three blinks) puts the key away with the wardrobe and leaves a locked door.
+      await Q.use('key'); if (G.hasKey) return 'key taken with nothing to stand on';
       Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3); await Q.blink(); await Q.blink(); await Q.blink();
-      if (th('wardrobe').ng !== 2) return 'wardrobe still there'; await Q.use('door');
+      if (th('wardrobe').ng !== 2) return 'wardrobe still there'; if (R().debug().key) return 'key stayed when the wardrobe went';
+      await Q.use('door'); if (Q.leaving()) return 'left by the old one-step answer';
+      Q.goto({ x: 0, z: .6 }); await Q.gaze('wardrobe'); await Q.blink(); if (th('wardrobe').ng) return 'wardrobe did not come back';
+      Q.goto({ x: .7, z: -1.2 });
+      for (let i = 0; i < 8 && R().debug().cd > 1.6; i++) { await Q.gaze('wardrobe'); await Q.gaze('chair'); await Q.blink(); }
+      const d = R().debug(); if (d.cd > 1.7 || d.chair === 2 || d.ward === 2) return 'chair not brought ' + JSON.stringify(d);
+      await Q.gaze('wardrobe'); await Q.use('key'); if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug());
+      Q.goto({ x: 0, z: 1.5 }); Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3); await Q.blink(); await Q.blink(); await Q.blink();
+      if (th('wardrobe').ng !== 2) return 'wardrobe still there at the end'; await Q.use('door');
     },
     async linen() {
-      Q.goto({ x: -1.4, z: 1.6 }); await Q.gaze('key'); await Q.gaze('pear'); await Q.blink();
+      // v8.9: the old answer (key for pear) puts the key on a tall stand, out of reach. The dome itself has to be muddled away.
+      Q.goto({ x: -.2, z: 1.6 }); await Q.gaze('key'); await Q.gaze('pear'); await Q.blink();
+      if (R().debug().key !== 1) return 'key did not go to the tall stand ' + JSON.stringify(R().debug()); await Q.use('key'); if (G.hasKey) return 'key taken from the tall stand';
+      await Q.gaze('dome'); await Q.gaze('key'); await Q.blink(); const d = R().debug(); if (d.key !== 0 || d.dome !== 1) return 'dome did not trade with the key ' + JSON.stringify(d);
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
     async nine() {
@@ -76,10 +89,19 @@ window.SOLVE = (() => {
       const tr = th('trunk'); if (!R().itOn) return 'trunk not on board: ' + tr.x.toFixed(2) + ',' + tr.z.toFixed(2); await Q.use('door');
     },
     async attic() {
-      await Q.blink(20, () => B.beats >= 7); if (!R().unlocked) return 'not unlocked after 7 beats'; await Q.use('door');
+      // v8.9: one long rest only winds four hours and the hands fly back if the clock is in view. Open facing away from it: 4 ticks, then 3.
+      await Q.blink(20, () => B.beats >= 7); if (R().unlocked) return 'unlocked by one long rest';
+      if (R().debug().hour !== 5) return 'clock did not run back when seen ' + JSON.stringify(R().debug());
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3);
+      await Q.blink(20, () => B.beats >= 4); if (R().debug().hour !== 9) return 'clock did not hold at nine ' + JSON.stringify(R().debug());
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3);
+      await Q.blink(20, () => B.beats >= 3); if (!R().unlocked) return 'not unlocked ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async box() {
-      await Q.gaze('door'); await Q.gaze('trunk'); await Q.blink(); if (th('door').z < 0) return 'door did not come over';
+      // v8.9: the door will not trade with the trunk. Bring the Tenant over, trade it back for the door, then fetch the key.
+      await Q.gaze('door'); await Q.gaze('trunk'); await Q.blink(); if (th('door').z > 0) return 'door came over for the trunk'; if (!R().debug().refused) return 'no refusal counted';
+      await Q.gaze('tenant'); await Q.gaze('trunk'); await Q.blink(); if (!R().debug().ten) return 'tenant did not come over'; if (G.mode !== 'play') return 'caught bringing it over';
+      await Q.gaze('door'); await Q.gaze('tenant'); await Q.blink(); const d = R().debug(); if (!d.door || d.ten) return 'door and tenant did not trade ' + JSON.stringify(d);
       await Q.gaze('key'); await Q.gaze('stand'); await Q.blink(); if (th('key').z < 0) return 'key did not come over';
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
@@ -104,9 +126,14 @@ window.SOLVE = (() => {
     },
     async shelf() { for (let i = 0; i < 4; i++) await Q.use('endR'); await Q.until(() => R().debug().bx > -.3, 15000, 'never crossed the crack'); await Q.use('endL'); await Q.until(() => R().open, 25000, 'ball never in cup ' + JSON.stringify(R().debug())); if (!R().open) return 'ball not in cup'; await Q.use('door'); },
     async gallery() {
-      for (let i = 0; i < 6; i++) await Q.use('pic' + i);
-      Q.goto({ x: 0, z: 7.4 }); G.yaw = 0; G.pitch = 0; await Q.frames(3); await Q.blink();
-      if (!R().open) return 'pictures slipped: ' + (R().slipped || 0); await Q.use('door');
+      // v8.9: three pictures at each end, so standing back no longer shows all six. The sitter has to watch one end.
+      const fix = async L => { for (const i of L) if (th('pic' + i).tilt) await Q.use('pic' + i); };
+      await fix([0, 1, 2, 3, 4, 5]); Q.goto({ x: 0, z: 7.4 }); G.yaw = 0; G.pitch = 0; await Q.frames(3); await Q.sleep(400); await Q.blink();
+      if (R().open) return 'opened by standing back, without the sitter';
+      await fix([3, 4, 5]); Q.goto({ x: 0, z: 7.2 }); await Q.gaze('sitter', { move: false }); await Q.blink();
+      let d = R().debug(); if (!(d.f[1] > .5)) return 'sitter not facing south ' + JSON.stringify(d); if (d.sees.slice(3).join('') !== '111') return 'sitter cannot see the south three ' + JSON.stringify(d);
+      await fix([3, 4, 5]); await fix([0, 1, 2]); Q.goto({ x: .4, z: 2.6 }); G.yaw = 0; G.pitch = 0; await Q.frames(3); await Q.sleep(400); await Q.blink();
+      if (!R().open) return 'not open ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async garden() {
       await Q.blink(20, () => B.beats >= 5); if (!R().bloom) return 'no bloom'; await Q.use('bud'); if (!G.hasKey) return 'no key from bud'; await Q.use('door');
@@ -222,8 +249,15 @@ window.SOLVE = (() => {
       await Q.sleep(1000); if (!R().open) return 'beam state ' + R().debug(); await Q.use('door');
     },
     async paper() {
-      for (let i = 0; i < 4 && !R().open; i++) { await Q.blink(); const d = R().debug(); if (!d.peek) { note('no peek after blink ' + (i + 1)); continue; } await Q.use('wall' + d.watch); await Q.sleep(300); }
-      if (!R().open) return 'wall not found ' + JSON.stringify(R().debug()); await Q.sleep(500); await Q.use('door');
+      // v8.9: the watching wall shuts its eyes when faced. A straight touch must fail; a touch at the edge of the screen, facing the next wall, opens it.
+      await Q.blink(); const w = R().debug().watch, c = [[0, -1], [1, 0], [0, 1], [-1, 0]], d = c[w], e = c[(w + 1) % 4];
+      await Q.use('wall' + w); await Q.sleep(300); if (R().open) return 'a straight-on touch opened the wall';
+      await Q.use('wall' + (w + 2) % 4); await Q.sleep(300); if (R().open) return 'the wrong wall opened';
+      G.x = 1.4 * d[0] + 1.2 * e[0]; G.z = 1.4 * d[1] + 1.2 * e[1]; Q.face({ x: 3 * e[0] + 2.6 * d[0], z: 3 * e[1] + 2.6 * d[1] }, 1.5); await Q.frames(4); await Q.sleep(700);
+      const dbg = R().debug(); if (dbg.facing === w) return 'still facing the watching wall'; if (!dbg.peek) return 'eyes not open while looking away ' + JSON.stringify(dbg);
+      const v = S.cam.position.clone().set(2.8 * d[0] + 2.3 * e[0], 1.5, 2.8 * d[1] + 2.3 * e[1]).project(S.cam); if (Math.abs(v.x) > .95 || Math.abs(v.y) > .9) return 'watching wall not on screen ' + v.x.toFixed(2);
+      const r = document.getElementById('view').getBoundingClientRect(); S.tap(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height); await Q.frames(3);
+      if (!R().open) return 'edge touch did not open it ' + JSON.stringify(R().debug()) + ' nx ' + v.x.toFixed(2); await Q.sleep(500); await Q.use('door');
     },
     async prints() {
       for (let i = 0; i < 3; i++) { await Q.blink(); if (G.mode !== 'play') return 'caught while luring'; }
