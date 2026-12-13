@@ -1576,7 +1576,10 @@
     secret(R, odd(R, W.e(art('door', 9), 3.0, 0), { off: true }), 'moth', 'boiler');
     lights(g, { spot: [0, 2.95, 2.4, 0, 0, -2.6, 1.05, 1.15], points: [[0, 1.6, -3.2, 0xa2472a, 1.0, 6.5], [-2.6, 2.2, 2.6, 0x9bb34a, .6, 5]], amb: .42 });
     R.walk = [{ x0: -3.2, x1: 3.2, z0: -3.1, z1: 3.6 }]; R.start = { x: 0, z: .4, yaw: 0 }; R.fog = [8, 26];
-    const pipeM = new T.MeshBasicMaterial({ color: 0x4a3320 }), XS = [-2.0, -1.0, 0, 1.0, 2.0], on = [0, 1, 0, 1, 0];   // solved by turning the first, third and fifth (or the middle three); never fewer than three turns
+    const pipeM = new T.MeshBasicMaterial({ color: 0x4a3320 }), XS = [-2.0, -1.0, 0, 1.0, 2.0], on = [1, 1, 0, 0, 1];
+    // v8.4: a watched needle never moves: a valve swings the needles either side of it and not its own. Valves alone can then never put this row right
+    // (the first, third and fifth needles only ever move in pairs). A blink with no valve looked at lets the boiler breathe out: every needle goes over.
+    // Solve: breathe out once, then valves 2 and 4 (ends in), then valve 1. Four blinks, in any order.
     [1.25, 2.25].forEach(y => { const p = new T.Mesh(new T.BoxGeometry(6.6, .09, .09), pipeM); p.position.set(0, y, -3.9); g.add(p); });
     const gauges = [], wheels = [];
     XS.forEach((x, i) => {
@@ -1588,24 +1591,28 @@
       const t = thing(R, { id: 'valve' + i, name: 'valve ' + (i + 1), node: n, x, z: -3.8, fixed: true, solid: false, hang: true, reach: 2.0, valve: i, far: 'A valve wheel, on a hot pipe.',
         use() { Snd.rattle(); caption('Too hot to hold. It will not turn for a hand.', 3600); } }); t.m = m; t.spin = 0; wheels.push(t);
     });
-    const ten = thing(R, makeTenant(R, 2.6, 3.4)); R.tenant = ten; ten.node.rotation.y = -2.5; ten.step = 1.0;
+    const ten = thing(R, makeTenant(R, 2.6, 3.4)); R.tenant = ten; ten.node.rotation.y = -2.5; ten.step = .75;
     const done = () => on.every(v => v);
     thing(R, { id: 'door', node: standing(art('door', 18), 0), x: -2.9, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!done()) { Snd.rattle(); caption('Locked, and hot. It opens when all five needles sit in the green.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = t => {
-      if (!t || t.valve == null || done()) return; const i = t.valve;
-      [i - 1, i, i + 1].forEach(k => { if (k >= 0 && k < 5) on[k] = on[k] ? 0 : 1; }); t.spin += Math.PI; R.turns = (R.turns || 0) + 1; Snd.haul(panOf(t), distTo(t)); buzz([30, 40, 30]);
-      if (done()) { R.open = true; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 700); return; }
-      if (fright()) { const mv = approach(ten); if (mv) { Snd.drag(panOf(ten), distTo(ten)); faceMe(ten); R.came = true; } if (distTo(ten) < 1.0) B.caught = true; }
+    R.onStep = t0 => {
+      R.msg = ''; if (done()) return; const t = G.gaze && G.gaze.valve != null ? G.gaze : null;   // the valve in view as the eyes shut; a valve looked at earlier does not count here
+      if (!t) { for (let k = 0; k < 5; k++) on[k] = on[k] ? 0 : 1; R.sighs = (R.sighs || 0) + 1; Snd.haul(0, 3); buzz([20, 20, 20, 20, 60]); R.msg = 'The boiler let out a long breath. Every needle swung over at once.'; }
+      else { const i = t.valve; [i - 1, i + 1].forEach(k => { if (k >= 0 && k < 5) on[k] = on[k] ? 0 : 1; }); t.spin += Math.PI; R.turns = (R.turns || 0) + 1; Snd.haul(panOf(t), distTo(t)); buzz([30, 40, 30]); R.msg = i === 0 || i === 4 ? 'Valve ' + (i + 1) + ' turned. The needle beside it swung over. Its own did not move.' : 'Valve ' + (i + 1) + ' turned. The needles either side of it swung over. Its own did not move.'; }
+      if (done()) { R.open = true; R.msg = 'All five needles sit in the green.'; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 700); return; }
+      if (fright()) { const mv = t0 === ten ? 0 : approach(ten); if (mv) { Snd.drag(panOf(ten), distTo(ten)); faceMe(ten); R.came = true; } if (distTo(ten) < 1.0) B.caught = true; }
     };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4400); };
+    R.debug = () => ({ on: on.join(''), turns: R.turns || 0, sighs: R.sighs || 0 });
     R.tick = () => { gauges.forEach((q, i) => { q.face.material.color.setHex(on[i] ? 0x9bb34a : 0xa2472a); const a = on[i] ? -.7 : .7; q.nd.rotation.z += (a - q.nd.rotation.z) * .12; }); wheels.forEach(t => { t.m.rotation.z += (t.spin - t.m.rotation.z) * .1; }); };
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The boiler room. Five valves, too hot for hands. Look at one last of all, shut your eyes, and I will give it a turn. Each one nudges its neighbours.'];
+      if (!s.a) return ['a', 'The boiler room. Five valves, too hot for hands. Look straight at one as you shut your eyes, and I will give it a turn. Look at none, and the boiler does as it likes.'];
       if (R.open && !s.w) return ['w', 'All in the green. Listen to that. It is purring. Go on, while it is pleased with you.'];
-      if (R.came && !s.c) return ['c', fright() ? 'It does not care for the noise. Every turn, it comes to complain.' : 'The Lodger likes to watch the needles.'];
-      if (R.turns >= 2 && !s.b) return ['b', 'A valve turns its own needle and the needle on either side. The end ones have only one neighbour. Poor things.'];
-      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'Every turn nudges the neighbours. It takes fewer turns than you think.'];
+      if (R.came && !s.c) return ['c', fright() ? 'It does not care for the noise. Every blink in here, it comes to complain.' : 'The Lodger likes to watch the needles.'];
+      if (R.turns >= 2 && !s.b) return ['b', 'A watched needle never moves. That is not a saying. That is this boiler.'];
+      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'A valve moves the needles beside it and never its own. The end ones have only one neighbour. Poor things.'];
+      if (R.turns >= 8 && !R.open && !s.h2) return ['h2', 'Some of those needles only ever go over two at a time. Count them. Then think what else in here moves a needle.'];
       if (R.crept && !s.d) return ['d', 'Do not doze. It takes naps as invitations.'];
       return null;
     };
@@ -4296,7 +4303,7 @@
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',
-    boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
+    boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',

@@ -125,9 +125,10 @@ window.SOLVE = (() => {
       G.opts.sound = false; await Q.blink(2.2); const m = /knock: (\w+)/.exec(sub()); G.opts.sound = true; if (!m) return 'no knock shown: ' + sub();
       const i = ['top', 'second', 'middle', 'fourth', 'bottom'].indexOf(m[1]); await Q.use('drawer' + i); await Q.sleep(300); if (!G.hasKey) return 'key not in drawer ' + i; await Q.use('door');
     },
-    async boiler() {
-      for (const v of [0, 2, 4]) { await Q.gaze('valve' + v); await Q.blink(); }
-      if (!R().open) return 'gauges not green'; await Q.sleep(900); await Q.use('door');
+    async boiler() {   // v8.4: 11001 at the start; a blink with no valve in view flips all, a valve flips its neighbours only
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3); await Q.blink(); if (R().debug().on !== '00110') return 'no breath: ' + JSON.stringify(R().debug());
+      Q.goto({ x: -2.6, z: -2.2 }); for (const v of [1, 3, 0]) { await Q.gaze('valve' + v); await Q.blink(); }
+      if (!R().open) return 'gauges not green: ' + JSON.stringify(R().debug()); await Q.sleep(900); await Q.use('door');
     },
     async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 1); await Q.blink(20, () => B.beats >= 2); if (!R().there) return 'not at five'; await Q.use('door'); },
     async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.blink(); if (!R().shifted) return 'door did not move'; await Q.use('door'); },   // v5.6: the door moves on the first blink after the key is taken
