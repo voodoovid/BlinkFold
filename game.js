@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.0.1';   // shown in the game; bump on every release
+  const VERSION = 'v9.1.1';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -1572,30 +1572,37 @@
     const beam = new T.Mesh(new T.BoxGeometry(ARM * 2 + .1, .04, .04), brass); beam.position.set(SX, BY, SZ); g.add(beam);
     const pans = [-1, 1].map(sd => { const n = new T.Group(), dish = new T.Mesh(new T.CylinderGeometry(.36, .3, .04, 20), brass); n.add(dish); [-.3, .3].forEach(dx => { const c = new T.Mesh(new T.BoxGeometry(.008, PAN, .008), dark); c.position.set(dx, PAN / 2, 0); n.add(c); }); n.position.set(SX + sd * ARM, BY - PAN, SZ); g.add(n); return n; });
     blocker(R, SX - ARM, SZ, .42); blocker(R, SX, SZ, .3); blocker(R, SX + ARM, SZ, .42);
-    const owed = cutMesh(art('weight', 9)); pans[0].add(owed); owed.position.y = .02;
     table(g, -1.9, .6, 1.3, .5, .95); blocker(R, -2.2, .6, .4); blocker(R, -1.6, .6, .4);
-    const TY = .985, SPOTS = [[SX + ARM - .16, SZ + .02], [SX + ARM + .16, SZ + .02], [-2.3, .6], [-1.9, .6], [-1.5, .6]], START = [2, 3, 1, 4, 5];
+    const TY = .985, SPOTS = [[SX + ARM - .16, SZ + .02], [SX + ARM + .16, SZ + .02], [-2.3, .6], [-1.9, .6], [-1.5, .6]], START = [2, 3, 1, 4, 10];   // v9.1: no two of these make nine
     const onPan = t => t.x > SX + .3 && Math.abs(t.z - SZ) < .2;
     const jars = START.map((n, i) => { const m = cutMesh(art('jar', n)); m.position.y = TY; return thing(R, { id: 'jar' + n, name: 'the jar marked ' + n, node: m, x: SPOTS[i][0], z: SPOTS[i][1], sw: true, fixed: true, solid: false, reach: 1.9, wt: n, m,
       use() { Snd.tick(); caption('A jar marked ' + n + '. The lid is waxed down, and so is the jar. Nothing here is to be handled.', 4200); } }); });
-    const load = () => jars.filter(onPan).reduce((a, t) => a + t.wt, 0);
+    // v9.1: the jars cannot make nine between them. The brass nine on the left pan is not stock, though, and it muddles like anything else:
+    // change what is owed, then make the right-hand pan agree with that.
+    const om = cutMesh(art('weight', 9)), owed = thing(R, { id: 'owed', name: 'the brass nine', node: om, x: SX - ARM, z: SZ + .02, sw: true, fixed: true, solid: false, reach: 1.9, wt: 9, m: om,
+      use() { Snd.tick(); caption('A brass weight marked 9. What the House says it is owed.', 4200); } });
+    jars.push(owed);
+    const onLeft = t => t.x < SX - .3 && Math.abs(t.z - SZ) < .2, load = () => jars.filter(onPan).reduce((a, t) => a + t.wt, 0), due = () => jars.filter(onLeft).reduce((a, t) => a + t.wt, 0);
+    R.debug = () => ({ left: due(), right: load() });
     let ang = -.16;
     thing(R, { id: 'door', node: standing(art('door', 14), 0), x: 1.9, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. A wire runs from the lock to the scales. It wants them level.', 4200); return; } Snd.creak(); nextRoom(); } });
     R.tick = () => {
-      const d = load() - 9, want = Math.max(-.2, Math.min(.2, d * .05)); ang += (want - ang) * .06; beam.rotation.z = -ang;
+      const d = load() - due(), want = Math.max(-.2, Math.min(.2, d * .05)); ang += (want - ang) * .06; beam.rotation.z = -ang;
       pans.forEach((p, i) => { p.position.y = BY - PAN - (i ? 1 : -1) * Math.sin(ang) * ARM; });
-      jars.forEach(t => { t.m.position.y = onPan(t) ? pans[1].position.y + .02 : TY; t.m.rotation.y = Math.atan2(G.x - t.x, G.z - t.z); }); owed.rotation.y = Math.atan2(G.x - pans[0].position.x, G.z - SZ);
+      jars.forEach(t => { t.m.position.y = onPan(t) ? pans[1].position.y + .02 : onLeft(t) ? pans[0].position.y + .02 : TY; t.m.rotation.y = Math.atan2(G.x - t.x, G.z - t.z); });
       if (!R.open && d === 0 && Math.abs(ang) < .01 && B.phase === 'open') { R.open = true; Snd.latch(true); Snd.ping(); caption('The scales come level. Across the room, a lock lets go.', 4500); }
     };
     R.line = () => {
-      const s = R.said, d = load() - 9;
+      const s = R.said, d = load() - due();
       if (!s.a) return ['a', 'The pantry. I am owed nine, on the left. Make the right-hand pan agree. And do not handle the stock. Looking will do.'];
-      if (R.open && !s.w) return ['w', 'Nine and nine. We are square. That hardly ever happens to me.'];
+      if (R.open && !s.w) return ['w', 'Level. We are square. It is not what I was owed, but it is square. That hardly ever happens to me.'];
       if (R.swaps && d > 0 && !s.o) return ['o', 'Too much. I would keep the change, but the door will not have it.'];
       if (R.swaps && d < 0 && !s.u) return ['u', 'Still short. The right-hand pan is riding high.'];
       if (R.n >= 4 && !R.swaps && !s.h) return ['h', 'Look at a jar on the pan. Then at a jar on the table. Then rest your eyes, and I will muddle them.'];
-      if (R.n >= 8 && !R.open && !s.h2) return ['h2', 'Four and five make nine. Even here.'];
+      if (!onLeft(owed) && !R.open && !s.c) return ['c', 'You have moved what I am owed. I call that fraud. The scales do not call it anything.'];
+      if (R.swaps >= 3 && onLeft(owed) && !s.n) return ['n', 'No two of my jars make nine. I counted them when I set this out. I am thorough.'];
+      if (R.n >= 8 && onLeft(owed) && !R.open && !s.h2) return ['h2', 'I said do not handle the stock. I did not say what counts as stock.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat weighs nothing at all. I have checked.'];
       return null;
     };
@@ -1771,10 +1778,10 @@
     R.onStep = () => { const k = 1 + (Math.random() * 3 | 0), a = k * H2, c = Math.cos(a), s = Math.sin(a), x = G.x, z = G.z; G.x = x * c + z * s; G.z = -x * s + z * c; G.yaw += a; R.spins = (R.spins || 0) + 1; R.rot = (R.rot + 1) % 4; dg.rotation.y = -R.rot * H2; Snd.slide(0, 3); };
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The turning room. Four doors. The way out is whichever one is squarely behind you when you shut your eyes. I do turn you about in the dark. And I move the furniture one wall along, the way a clock goes. The doors stay put.'];
+      if (!s.a) return ['a', 'The turning room. Four doors. The way out is whichever one is squarely behind you when you shut your eyes. I do turn you about in the dark. I may tidy a little, too.'];
       if (R.wrongs && !s.w) return ['w', 'Wallpaper. You have lost track of your own back. It happens to everyone but me.'];
-      if (R.spins >= 2 && !s.b) return ['b', 'The clock, the books, the mirror, the window. Each has gone one wall on, clockwise. So the door you want is one wall back from the thing it stood by.'];
-      if (R.n >= 5 && !s.h) return ['h', R.behind >= 0 ? 'That time, your back was to the door that now stands by ' + NAMES[(R.behind - R.rot + 4) % 4] + '. Go and find it.' : 'Stand with your back square to a door. Then rest your eyes.'];
+      if (R.spins >= 2 && !s.b) return ['b', 'The clock, the books, the mirror, the window. They do not stay by their doors. But they are orderly about leaving.'];
+      if (R.n >= 5 && !s.h) return ['h', R.behind >= 0 ? 'Things in here go round the way a clock goes. One wall at a time. The doors do not.' : 'Stand with your back square to a door. Then rest your eyes.'];
       return null;
     };
     return R;
@@ -4406,22 +4413,22 @@
     parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The far door opens only while something heavy enough rests on the loose board.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Leave by the door behind the wardrobe. It is locked.', linen: 'Get the key. It is under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. It opens at twelve.',
-    box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
-    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
+    box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance.',
+    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Open the door. It wants all six pictures hanging straight.', garden: 'Take the key from the flower. The bud only opens in the sun.',
-    turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
+    turn: 'Leave by the door that was squarely behind you when you shut your eyes.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. The lamp has gone.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'There is a door in here, in three pieces. Leave by it.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
-    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
-    safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
+    clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
+    safe: 'Open the safe. The House knows the three numbers, and tells them in the dark.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
-    count: 'Open the lock. It has three tumblers, and it listens for the number of candles burning.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
+    count: 'Open the lock. It has three tumblers, and it listens for the number of candles burning.', small: 'Leave by the small door. It is not big enough yet.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. Find the wall, and touch it.',
-    prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
+    prints: 'Get the key from the dresser. You are not alone in here.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and lean the phone: the floor tips and both crates slide that way.',
     warm: 'Find the key under the floor. Each time you rest your eyes, the House says whether you are warmer or colder.',
     hide: 'Find the Lodger three times running. He hides again each time you shut your eyes. One guess each time.',
@@ -4437,7 +4444,7 @@
     pleat: 'Take the key and leave by the door. Where a sign says FOLD, the House will pleat the floor while your eyes are shut.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
     steps: 'Get the key from the ledge, then leave by the door beside the stairs. Look straight at the FOLD sign and shut your eyes to fold the printed stairs upright, or flat again.',
-    origami: 'Fold the sheet into a key. Look straight at VALLEY or MOUNTAIN (or touch it), then shut your eyes: one fold. Three folds make a shape. The chart on the wall says which folds make a key.',
+    origami: 'Fold the sheet into a key. Look at VALLEY or MOUNTAIN, then shut your eyes: one fold. Three folds make a shape.',
     solve: 'You are the piece. Each blink the House slides you one square the way you are facing. Reach the red square. Squares with an eye send you back to the corner, and an eye only shows once you stand beside it.',
     narrow: 'Collect three key pieces from the hooded figures, then find the door. Hold the eye button to narrow your eyes: only then do the three carriers glint and the door show. Drag with another finger to look round. When your eyes open wide again, every carrier you were not holding in the slit passes its piece one place on.',
     map: 'Bring the key from the far left corner to your square. Look straight at a FOLD sign and shut your eyes: that side of the floor folds over the middle, and whatever stood on it lands one square in. What lands on the black square falls. Do not let the Tenant land beside you.',
