@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.6';   // shown in the game; bump on every release
+  const VERSION = 'v8.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -4240,11 +4240,16 @@
   function overlay(id, on) { $(id).classList.toggle('on', on); }
   function syncUpdate() { $('rowUpdate').style.display = Upd && Upd.ready ? '' : 'none'; $('build').textContent = 'BlinkFold ' + VERSION + (Upd && Upd.current ? ' \u00B7 build ' + Upd.current : '') + (Upd && Upd.offline ? ' \u00B7 saved for offline play' : ''); }
   function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
+  // v8.3.1: rules are earned by leaving the room that teaches them; a player who arrives later by the room chooser (or after a new night)
+  // still gets every rule taught in the rooms before this one. Fold (RULES[6]) is taught by The Pleat.
+  const LEDGER_AT = [['desk', 1], ['landing', 2], ['linen', 3], ['stairs', 4], ['attic', 5]];
+  function ledgerFloor() { let n = 0; LEDGER_AT.forEach(([id, v]) => { const k = ROOM_IDS.indexOf(id); if (k >= 0 && G.ix > k) n = Math.max(n, v); }); return n; }
   function drawLedger() {
+    G.ledger = Math.max(G.ledger, ledgerFloor());
     const s = $('slots'); s.textContent = '';
     $('moths').textContent = 'Paper moths found: ' + mothCount() + ' of ' + MOTHS.length + '. Cat petted in ' + catCount() + ' of ' + catRooms() + ' rooms' + (purrfect() ? ': Purrfect.' : '.') + ' Keepsakes: ' + keepCount() + '.'; const h = $('heard'); h.textContent = ''; G.heard.slice(-8).forEach(t => { const p = document.createElement('p'); p.textContent = t; h.appendChild(p); }); $('heardH').style.display = G.heard.length ? '' : 'none';
     for (let i = 0; i < 6; i++) { const d = document.createElement('div'); if (i < G.ledger) { if (i === 0) { const c = document.createElement('canvas'); c.width = 300; c.height = 200; A.approachGlyph(c); d.appendChild(c); } else { d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[i][0]; const m = document.createElement('small'); m.textContent = RULES[i][1]; d.appendChild(b); d.appendChild(m); } } s.appendChild(d); }
-    if (G.done && G.done.pleat) { const d = document.createElement('div'); d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[6][0]; const m = document.createElement('small'); m.textContent = RULES[6][1]; d.appendChild(b); d.appendChild(m); s.appendChild(d); }
+    if ((G.done && G.done.pleat) || G.ix > ROOM_IDS.indexOf('pleat')) { const d = document.createElement('div'); d.className = 'rule'; const b = document.createElement('b'); b.textContent = RULES[6][0]; const m = document.createElement('small'); m.textContent = RULES[6][1]; d.appendChild(b); d.appendChild(m); s.appendChild(d); }
   }
   function startPlay() {
     document.body.classList.remove('veil'); document.body.classList.add('play'); G.mode = 'play'; Snd.fx('title', false); Snd.fx('play', true);
