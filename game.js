@@ -215,7 +215,7 @@
       ok: !!I, stop, get busy() { return !!cur; }, has: t => !!(I && I.lines[t]), missed: [], played: 0, stalled: 0,
       keep(list) { if (list) want = list; Object.keys(bufs).forEach(g => { if (want.indexOf(g) < 0) delete bufs[g]; }); want.forEach(need); },
       play(text, onend, stalled) {
-        const L = I && I.lines[text], ac = Snd.ctx; if (!L) this.missed.push(text);
+        const L = I && I.lines[text], ac = Snd.ctx; if (I && !L && this.missed.indexOf(text) < 0) { this.missed.push(text); console.warn('[voice] no Natural recording, phone voice used: ' + text + ' (re-run node tools/voice.js)'); }
         if (!L || !ac || !bufs[L[0]]) { if (L) need(L[0]); return false; }
         if (ac.state !== 'running') { Snd.wake(); return false; }
         stop(); const s = ac.createBufferSource(); s.buffer = bufs[L[0]]; s.connect(Snd.voiceOut());   // always at her own speed (the night slow-down lowered and dragged the recorded voice)
