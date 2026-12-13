@@ -3803,10 +3803,11 @@
   }
   function forceDark(dur, fn, line) { B.forced = now() + dur; B.onDark = fn; B.line = line || null; }
   // v5.4: rooms are ordered by difficulty. Each line introduces the room it leads into, with a remark when the time of day changes.
-  const BETWEEN = [
+  const BETWEEN = [   // v8.3: re-matched to the room order (the lines had drifted out of step as rooms were added); BETWEEN[k] is said leaving room k and describes room k + 1
     'Keep them shut. The kitchen. Mind the cat.',
     'Keep them shut. Lost property next. Something was handed in. I have mislaid it.',
     'Keep them shut. The Lodger is in the next room. He wants a game. Humour him.',
+    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
     'Keep them shut. You have been at it all day. It has got dark. The parlour. It has a guest.',
     'Keep them shut. Dinner is served. It has gone on ahead of you.',
     'Keep them shut. The night nursery. Somebody is asleep in it. Use your ears.',
@@ -3824,8 +3825,9 @@
     'Keep them shut. It is nearly morning. The box room. I have mixed it up a little.',
     'Keep them shut. I was cleaning a door, and it came apart.',
     'Keep them shut. I made the next room twice, to be sure.',
-    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory. Nothing in it bites.',
-    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
+    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory.',
+    'Keep them shut. More folding next door. The floor, this time. I do like a pleat.',
+    'Keep them shut. Next door, a paper figure. It is your turn to do the folding.',
     'Keep them shut. The pantry next. I am owed something in there.',
     'Keep them shut. I shall turn the next room for you. Several times.',
     'Keep them shut. The music room. I have been practising.',
@@ -3856,6 +3858,7 @@
     'Keep them shut. Next door I have cut a picture into strips. Some of it is a door. Some of it is not.',
     'Keep them shut. Dinner is served again. You are on the wrong side of it.',
     'Keep them shut. The long gallery. You will have to wait for the door. You will not be waiting alone.',
+    'Keep them shut. Another picture in strips next door. This one has company.',
     'Keep them shut. The next room does not allow shut eyes. You may only narrow them.',
     'Keep them shut. A map room next. The map is the floor. I do so like a sheet with creases in it.',
     'Keep them shut. It is nearly morning. Mind the next room. I have not finished the floor.',
@@ -3864,7 +3867,7 @@
     'Keep them shut. I made a copy of you while you were not looking. Come and meet it.',
     'Keep them shut. Another glass next door. You are in this one, but you are running late.',
     'Keep them shut. You have solved a great many of my rooms. It is my turn. Stand still. You are the piece.',
-    'Keep them shut. Last of all, the ledger room. Bring a pen.'
+    'Keep them shut. Last of all, the ledger room. Bring a pen.',
   ];
 
   // v6.4: the way out is a doorway, not a prop. Once the key is in hand the door stands open on the next room; walking into it is enough (no tap);
