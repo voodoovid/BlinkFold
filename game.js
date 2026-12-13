@@ -2796,7 +2796,7 @@
   // Room: Catatonic (day). Thomas's room: cats everywhere, all of them paper and perfectly still, except one. Only the real cat moves, and only
   // while your eyes are shut. Pet the one that moved, three blinks running, and it gives up the key it was sitting on. Each right answer adds paper cats.
   function roomCatatonic() {
-    const R = newRoom('catatonic'), g = R.group, W = walls(g, -4, 4, -4, 4.2), CAT = art('cat'); R.noCreep = true;
+    const R = newRoom('catatonic'), g = R.group, W = walls(g, -4, 4, -4, 4.2), CAT = art('cat'); R.noCreep = true; R.noFold = true;   // v8.4: the unfold where the real cat landed gave it away
     shell(g, -4, 4, -4, 4.2, Tex.wall6);
     W.w(art('windowMoon'), -1.4, .95); W.w(art('picture', 3), 1.8, 1.6); W.e(art('windowMoon'), 1.2, .95); W.e(art('picture', 5), -1.8, 1.6); W.n(art('sconce'), -2.6, 1.9); W.n(art('sconce'), 2.6, 1.9); W.s(art('sofa'), -1.6, 0); W.s(art('picture', 1), 2.0, 1.5);
     pendant(g, 0, 0); lay(g, art('rug'), 0, .009, -.4, 0); deco(g, art('plant'), 3.5, 0, 3.6, -.5); deco(g, art('armchair'), -3.2, 0, 2.4, .6, true);
