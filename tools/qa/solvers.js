@@ -11,10 +11,13 @@ window.SOLVE = (() => {
       for (let i = 0; i < 6 && !G.hasKey; i++) { await Q.gaze('key'); await Q.blink(); if (Math.hypot(key.x - G.x, key.z - G.z) <= key.reach) await Q.use('key', { stay: true }); }
       if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async kitchen() {
-      const sack = th('sack'), p = lineUp({ x: -1.2, z: 1.2 }, sack, 1.3); Q.goto(p);
-      for (let i = 0; i < 5 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }
-      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2); await Q.use('door');
+    async kitchen() {   // v8.4: from the corner the flour stops short on its own; the stool, fetched from behind it, shoves it onto the board
+      const sack = th('sack'), stool = th('stool'), C = { x: -2.6, z: 3.0 }; Q.goto(C);
+      for (let i = 0; i < 7 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }
+      if (R().itOn) return 'flour reached the board without the stool'; if (S.ARG === 'nostool') return 'ok: stops short at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2);
+      Q.goto({ x: -2.5, z: -3.0 }); for (let i = 0; i < 6 && stool.z > -1.2; i++) { await Q.gaze('stool'); await Q.blink(); }   // bring the stool round behind the flour
+      Q.goto(C); for (let i = 0; i < 6 && !R().itOn; i++) { await Q.gaze('stool'); await Q.blink(); }
+      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2) + ' stool ' + stool.x.toFixed(2) + ',' + stool.z.toFixed(2); await Q.use('door');
     },
     async parlour() {
       const ten = R().tenant; Q.goto({ x: 0, z: -.25 }); await Q.gaze(ten); await Q.blink();

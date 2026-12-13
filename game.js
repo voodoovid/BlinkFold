@@ -435,7 +435,17 @@
     if (!t || t.gone || t.fixed || t.ng === 2) return 0;
     let nx = t.x, nz = t.z;
     if (t.rail) nz = Math.min(t.stopZ, t.z + t.step);
-    else { const dx = G.x - t.x, dz = G.z - t.z, d = Math.hypot(dx, dz), mv = Math.min(t.step, d - t.min); if (mv < .05) return 0; nx += dx / d * mv; nz += dz / d * mv; }
+    else {
+      const dx = G.x - t.x, dz = G.z - t.z, d = Math.hypot(dx, dz); let mv = Math.min(t.step, d - t.min); t.bumped = null; if (mv < .05) return 0;
+      (t.bumps || []).forEach(o => {   // v8.4: a thing stops against another thing, or (o.pushed) shoves it along ahead of itself, never onto the guest
+        if (o.gone) return; const rr = t.r + o.r, ox = o.x - t.x, oz = o.z - t.z, b = (ox * dx + oz * dz) / d, c = ox * ox + oz * oz - rr * rr, q = b * b - c;
+        let hit; if (c <= 0) { if (b <= 0) return; hit = 0; } else { if (q < 0 || b < 0) return; hit = b - Math.sqrt(q); }
+        if (hit >= mv) return; t.bumped = o; let push = 0;
+        if (o.pushed) { const od = Math.hypot(G.x - o.x, G.z - o.z); push = Math.max(0, Math.min(mv - hit, od - o.pushed)); if (push > .02) { o.x += dx / d * push; o.z += dz / d * push; const w0 = room.walk && room.walk[0]; if (w0) { o.x = Math.max(w0.x0 + .1, Math.min(w0.x1 - .1, o.x)); o.z = Math.max(w0.z0 + .1, Math.min(w0.z1 - .1, o.z)); } o.node.position.x = o.x; o.node.position.z = o.z; o.moved++; t.shoved = o; } else push = 0; }
+        mv = Math.max(0, hit) + push;
+      });
+      if (mv < .05) return 0; nx += dx / d * mv; nz += dz / d * mv;
+    }
     const moved = Math.hypot(nx - t.x, nz - t.z); if (moved < .05) return 0;
     if (!t.hang && !t.rail) trail(room, t.x, t.z, nx, nz);
     t.x = nx; t.z = nz; t.node.position.x = nx; t.node.position.z = nz; t.moved++;
@@ -805,7 +815,7 @@
     odd(R, W.w(art('shelfJars'), -2.5, 1.5), { spots: [[-2.97, 1.5, -2.5, H2], [-2.97, 2.0, -2.5, H2]] }); W.w(art('shelfJars', 1), -1.0, 1.9); W.w(art('windowMoon'), 1.3, .95);
     W.e(art('dresser'), -1.6, 0); W.e(art('windowMoon'), 1.7, .95); odd(R, W.e(art('picture', 0), .1, 1.6), { flip: true }); W.e(art('coatHooks'), 3.0, 1.0);
     W.s(art('noticeboard'), -1.6, 1.3); odd(R, W.s(art('picture', 5), .2, 1.5), { spots: [[.2, 1.5, 3.47, Math.PI], [.95, 1.5, 3.47, Math.PI]] }); W.s(art('shelfJars', 2), 1.9, 1.6);
-    deco(g, art('mop'), -2.7, 0, 3.2, .5, true); deco(g, art('crate'), -2.6, 0, -1.7, .7, true); deco(g, art('plant', 1), 2.72, 0, 3.25, -.5);
+    deco(g, art('mop'), -2.7, 0, .9, .5, true); deco(g, art('crate'), -2.6, 0, -1.7, .7, true); deco(g, art('plant', 1), 2.72, 0, 3.25, -.5);
     // the table, laid for nobody
     table(g, 1.3, .2, 1.7, .95, .78); blocker(R, .85, .2, .62); blocker(R, 1.75, .2, .62);
     deco(g, art('bowl'), .85, .81, .3, 0, true); odd(R, deco(g, art('bread'), 1.6, .81, .45, .2, true)); odd(R, deco(g, art('teaset'), 1.5, .81, -.05, -.1, true), { off: true });
@@ -813,27 +823,30 @@
     const pl = hanging(art('pendant'), 2.4); pl.position.set(1.3, 0, .2); g.add(pl); glow(g, 1.3, 2.45, .2, 1.5);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-.7, 0, -3.3, .3], [1.25, .81, .2, 0], [2.55, 0, 2.9, -.6], [-2.5, 0, .3, .9], [-.2, 0, 3.2, 2.8]] });
     const st2 = deco(g, art('stool'), -1.9, 3, 1.9, .4); st2.rotation.z = Math.PI; odd(R, st2, { off: true });   // a stool, sat on the ceiling
-    odd(R, W.w(art('door', 0), 2.6, 0), { shy: true, spots: [[-2.97, 0, 2.6, H2], [-2.97, 0, -.2, H2]] });
+    odd(R, W.w(art('door', 0), 1.0, 0), { shy: true, spots: [[-2.97, 0, 1.0, H2], [-2.97, 0, -.2, H2]] });
     lay(g, art('letters'), -.4, .012, 2.6, .4);
     secret(R, odd(R, W.s(art('door', 5), -.4, 0), { off: true }), 'bricks');
     lights(g, { spot: [.2, 2.95, 1.6, -.2, 0, -.6, 1.15, 1.1], points: [[-2.1, 1.0, -3.2, 0xf1b765, .9, 5.5]], amb: .5 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.3, z1: 3.1 }]; R.start = { x: .3, z: 2.8, yaw: 0 }; R.fog = [8, 26];
 
-    const sack = thing(R, { id: 'sack', node: standing(art('sack'), .2), x: -2.3, z: -2.8, r: .34, step: 1.3 });
-    const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: .1, z: 1.0, r: .25 });
-    boardPuzzle(R, { x: -1.2, z: 1.2, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
+    // v8.4: the board lies in the corner, where nobody can stand beyond it, and the flour keeps its distance from people (min 1.6): on its own it
+    // always stops short of the board. The stool is not shy, and things shove things: get the stool behind the flour and fetch it, and it pushes the flour on.
+    const sack = thing(R, { id: 'sack', node: standing(art('sack'), .2), x: -2.3, z: -2.8, r: .34, step: 1.3, min: 1.6 });
+    const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: 1.9, z: 2.2, r: .25, min: .5 }); sack.bumps = [stool]; stool.bumps = [sack]; sack.pushed = .5;
+    boardPuzzle(R, { x: -2.15, z: 2.55, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
       latched: 'Latched. A wire runs from the latch, under the floor, to the loose board.',
       sayMe: 'The board dips. Across the room, the latch lifts. Step off, and it drops.', sayIt: 'The board dips under the flour. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a stool.' });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board. Houses are simple, really.'];
+      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board, in the corner behind you. Houses are simple, really.'];
       if (R.itOn && !s.w) return ['w', 'There. The flour is holding the door for you. Polite of it.'];
       if (R.wasOn && !R.itOn && !s.o) return ['o', 'One look too many. It came on past the board. Things do not know when to stop.'];
       if (R.meOn && !s.m) return ['m', 'Yes. It opens while you stand there. You cannot be in two places. I can, but I am a house.'];
-      if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you. So where you stand is where it aims.'];
+      if (stool.shoved && !R.wasOn && !s.b) return ['b', 'The stool gave the flour a shove. Furniture has no manners. It does not go round.'];
+      if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you, and stops a good step short. It is shy of people.'];
       if (R.n >= 3 && !sack.moved && !s.h) return ['h', 'Forty pounds of flour would hold a board down nicely. If only it would come when looked at.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat is not mine. It moves when it likes. I find that rude.'];
-      if (R.n >= 7 && !R.wasOn && !s.h2) return ['h2', 'Stand so the board lies between you and the flour. Then look, and rest.'];
+      if (R.n >= 10 && !R.wasOn && !s.h2) return ['h2', 'The flour will not come nearer to you than that. It is shy of people. The stool is not shy of anything, and it does not go round.'];
       return null;
     };
     return R;
@@ -4212,7 +4225,7 @@
   }
   // what each room wants, in plain words: shown on the way in and in the pause menu. The House may riddle; this does not.
   const GOALS = {
-    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The door opens only while something heavy sits on the loose floorboard. Get the flour sack onto it.',
+    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
     parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The door opens only while something heavy stands on the loose board. Only the Tenant is heavy enough.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
