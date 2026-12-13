@@ -19,16 +19,21 @@ async function sha256(buf) {
 }
 const urlOf = f => f === 'index.html' ? SCOPE : new URL(f, SCOPE).href;
 
-// The newest build that finished downloading, or null.
+// The newest build that finished downloading, or null. Chosen by its stamp time, never by the order the device lists its caches in
+// (v9.4.1: if a device listed an older build first, the page reloaded into the old copy, saw the new stamp, and reloaded again forever).
 async function active() {
   if (memo) return memo;
-  const names = (await caches.keys()).filter(n => n.startsWith(BUILD)).reverse();
-  for (const n of names) {
-    const c = await caches.open(n), m = await c.match(MARK);
-    if (m) { let version = null; try { version = (await m.json()).version; } catch (e) { } return (memo = { name: n, cache: c, version }); }
+  let best = null;
+  for (const n of (await caches.keys()).filter(n => n.startsWith(BUILD))) {
+    const c = await caches.open(n), m = await c.match(MARK); if (!m) continue;
+    let d = {}; try { d = await m.json(); } catch (e) { }
+    const t = Date.parse(d.built || '') || 0;
+    if (!best || t >= best.t) best = { name: n, cache: c, version: d.version || n.slice(BUILD.length), t };
   }
-  return null;
+  return (memo = best);
 }
+// A build that has just been saved (or was already saved) is the one pages get from now on: the reload that follows must land in it.
+async function use(name, version) { memo = { name, cache: await caches.open(name), version, t: Date.now() }; }
 
 const jobs = {};
 // Download one build whole. Resolves when it is saved and verified; throws if any file is missing or does not match the stamp yet.
@@ -38,7 +43,7 @@ function precache(v) {
   if (jobs[name]) return jobs[name];
   return (jobs[name] = (async () => {
     try {
-      if (await caches.has(name)) { const c = await caches.open(name); if (await c.match(MARK)) return; await caches.delete(name); }
+      if (await caches.has(name)) { const c = await caches.open(name); if (await c.match(MARK)) { await use(name, v.version); return; } await caches.delete(name); }
       const got = await Promise.all(Object.keys(v.files).map(async f => {
         const r = await fetch(urlOf(f), { cache: 'reload' });
         if (!r.ok) throw new Error(f + ' ' + r.status);
@@ -50,7 +55,7 @@ function precache(v) {
       const c = await caches.open(name);
       await Promise.all(got.map(g => c.put(g[0], g[1])));
       await c.put(MARK, new Response(JSON.stringify({ version: v.version, built: v.built || null }), { headers: { 'content-type': 'application/json' } }));
-      memo = null;
+      await use(name, v.version);
       saveFonts(c).catch(() => { });
     } finally { delete jobs[name]; }
   })());

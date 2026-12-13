@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.4';   // shown in the game; bump on every release
+  const VERSION = 'v9.4.1';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -4346,11 +4346,11 @@
   // the title music starts with the first finished touch anywhere on the title screen: no page may make a sound before that
   ['pointerup', 'touchend'].forEach(ev => $('title').addEventListener(ev, () => { if (G.mode === 'title' || !G.mode) { Snd.init(); Snd.fx('title', true); } }));
   $('begin').addEventListener('click', () => {
-    Snd.init(); Voice.unlock(); stayAwake(); if (!Snd.fx('title', true)) Snd.box(.05, -1); Rec.keep(); initSensors();
-    $('how').textContent = howText();
+    // v9.4.1: the screen moves on first, and each start-up step runs on its own, so one that fails on a device (sound, speech, sensors) cannot hold the player on the title
     overlay('title', false); overlay('card', true); G.mode = 'card';
+    [() => Snd.init(), () => Voice.unlock(), stayAwake, () => { if (!Snd.fx('title', true)) Snd.box(.05, -1); }, () => Rec.keep(), initSensors, () => { $('how').textContent = howText(); }].forEach(f => { try { f(); } catch (e) { } });
   });
-  $('clockin').addEventListener('click', () => { Snd.init(); stayAwake(); overlay('card', false); startPlay(); });
+  $('clockin').addEventListener('click', () => { overlay('card', false); try { Snd.init(); stayAwake(); } catch (e) { } startPlay(); });
   $('btnMenu').addEventListener('click', () => { if (G.mode === 'play') openMenu(); });   // not in the moment of being caught, or between rooms
   // phones are played upright: in landscape a cover asks for the phone to be turned back, and anything that runs with the eyes open waits
   const LAND = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 540px) and (pointer: coarse)') : null;
