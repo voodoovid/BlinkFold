@@ -1957,16 +1957,18 @@
         use() { t.dn = t.dn ? 0 : 1; pr.forEach(flip); R.pulls = (R.pulls || 0) + 1; Snd.latch(false); Snd.slide(0, 2); buzz(15); caption('Gates ' + NUM[pr[0]] + ' and ' + NUM[pr[1]] + ' move.', 2600); } }); return t;
     });
     thing(R, { id: 'door', node: standing(art('door', 29), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door is at the far end, behind three gates.', use() { Snd.creak(); nextRoom(); } });
-    R.msg = ''; R.onStep = t => { R.msg = ''; if (t && t.gate != null) { if (R.blinked) { R.caughtOut = (R.caughtOut || 0) + 1; R.msg = 'The House was watching the gates this time. Nothing moved. That trick works once.'; Snd.strain(0); return; } flip(t.gate); R.blinked = 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); R.msg = 'Gate ' + NUM[t.gate] + ' moved on its own while your eyes were shut. Just the once.'; } };
+    // v8.4: no free move. Levers move two gates, so three up is out of reach by levers alone. But a gate that is UP comes down if it was the last thing
+    // looked at as the eyes shut (it hangs overhead, so that means looking up at it). The nuisance is the odd move: raise two, stare one down, pull the lever for the other two.
+    R.msg = ''; R.onStep = t => { R.msg = ''; if (t && t.gate != null && open[t.gate]) { flip(t.gate); R.drops = (R.drops || 0) + 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); R.msg = 'Gate ' + NUM[t.gate] + ' came down while your eyes were shut. You were looking straight at it.'; } };
     R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
     R.tick = () => { gates.forEach((t, i) => { const y = open[i] ? 2.45 : 0; t.bars.position.y += (y - t.bars.position.y) * .15; segs[i + 1].off = !open[i] && !(G.z < segs[i + 1].z1 && G.z > segs[i + 1].z0 && Math.abs(G.x) < 1.05); }); levers.forEach(t => { t.arm.rotation.x += ((t.dn ? -.6 : .6) - t.arm.rotation.x) * .2; }); };
     R.line = () => {
       const s = R.said, all = open.every(v => v);
       if (!s.a) return ['a', 'The gate room. Three gates, three levers. I had them made so that every lever moves two gates. It seemed thrifty.'];
       if (all && !s.w) return ['w', 'All three up at once. That is not supposed to be possible. Go on, before I work out what you did.'];
-      if (R.blinked && !s.b) return ['b', 'You looked at a gate and it moved, all on its own. Just the one. How odd. I shall watch them now. It will not happen twice.'];
-      if (R.caughtOut && !s.c) return ['c', 'No. I said once. The levers are yours. The odd one was mine, and you have had it.'];
-      if (R.pulls >= 4 && !R.blinked && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. I do odd ones. Look at a gate last of all, and rest your eyes.'];
+      if (R.drops && !s.b) return ['b', 'You stared up at a gate and down it came. They are shy, held up like that. Do not look at what you want kept.'];
+      if (R.pulls >= 4 && !all && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. My levers do not do odd ones.'];
+      if (R.pulls >= 8 && !all && !s.h2) return ['h2', 'A gate that is stared at comes down. A nuisance. Unless one gate down is exactly what you are short of.'];
       return null;
     };
     return R;
@@ -2114,24 +2116,39 @@
       const z = v => mir ? 2 * MZ - v : v, back = mir ? -9.47 : 3.47, br = mir ? 0 : Math.PI;
       deco(g, art('sofa'), .6, 0, mir ? -9.42 : 3.42, br, true); deco(g, art('picture', 3), -1.6, 1.5, back, br); deco(g, art('plant'), -2.6, 0, z(2.8), .5); deco(g, art('stool'), 2.3, 0, z(.6), -.3, true); deco(g, art('vase'), 2.3, .52, z(.6), -.3);
       lay(g, art('rug'), 0, .008, z(.6), 0); pendant(g, 0, z(.4)); deco(g, art('picture', 0), -2.97, 1.6, z(1.2), H2); deco(g, art('longClock', 5), 2.97, 0, z(1.6), -H2); deco(g, art('windowMoon'), 2.97, .95, z(-1.0), -H2); deco(g, art('door', 33), -2.97, 0, z(-1.6), H2);
-      table(g, -1.4, z(-1.3), .7, .6, .95);
     };
-    dress(false); dress(true); blocker(R, -1.4, -1.3, .45);
+    dress(false); dress(true);
+    // v8.4: the key has no twin, so it will not come when looked at. But the two tables are a pair and move together: fetch your own table up to the
+    // glass and the table in the glass comes up to it too, carrying the key. Only what stands at the glass can be handed through.
+    const tn = new T.Group(), tn2 = new T.Group(); table(tn, 0, 0, .7, .6, .95); table(tn2, 0, 0, .7, .6, .95); g.add(tn2); { const hb = new T.Mesh(new T.BoxGeometry(.7, .95, .6), new T.MeshBasicMaterial({ visible: false })); hb.position.y = .5; tn.add(hb); }
+    const tb = thing(R, { id: 'table', name: 'the table', node: tn, x: -.9, z: 1.9, r: .45, step: 1.3, min: .95, far: 'A small table, with nothing on it. Its twin in the glass has a key on it.' });
     deco(g, art('cat'), 1.2, 0, -5.2, .6, true);                                  // only in the glass
     lights(g, { spot: [.3, 2.95, 2.6, 0, 0, -1.0, 1.2, 1.15], points: [[0, 2.2, .4, 0xf1b765, .7, 7], [0, 2.2, -6.4, 0xf1b765, 1.0, 9]], amb: .6 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -2.6, z1: 3.1 }]; R.start = { x: .4, z: 2.2, yaw: 0 }; R.fog = [12, 32];
     const kn = new T.Group(), kk = cutMesh(art('key')); kk.position.y = .985; kk.scale.set(.6, .6, 1); kn.add(kk); const kg = new T.Mesh(new T.BoxGeometry(.7, .7, .7), new T.MeshBasicMaterial({ visible: false })); kg.position.y = 1.1; kn.add(kg);
-    const key = thing(R, { id: 'key', name: 'the key', node: kn, x: -1.4, z: 2 * MZ + 1.3, fixed: true, solid: false, hang: true, reach: 1.9, far: 'A key on a table. On the other side of the glass.',
+    const key = thing(R, { id: 'key', name: 'the key', node: kn, x: -.9, z: 2 * MZ - 1.9, fixed: true, solid: false, hang: true, reach: 1.9, far: 'A key on a table. On the other side of the glass.',
       use() { if (key.z < MZ) { Snd.tick(); caption('Your hand meets glass. The key is on the other side.', 3800); return; } takeKey(key, 'The key. It is the wrong way round, but it will do.'); } });
     thing(R, { id: 'door', node: new T.Group(), x: -2.9, z: -1.6, r: .4, reach: 1.9, solid: false, lookable: false, hitNodes: [(() => { const m = new T.Mesh(new T.BoxGeometry(.3, 2.2, 1.1), new T.MeshBasicMaterial({ visible: false })); m.position.set(-2.9, 1.1, -1.6); g.add(m); return m; })()],
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. There is no key on this side of the glass.', 4000); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = t => { if (t === key && key.z < MZ) { key.z = -1.3; key.node.position.z = key.z; R.came = true; Snd.slide(panOf(key), distTo(key)); buzz([20, 30, 20]); } else if (!R.came) R.tries = (R.tries || 0) + 1; };
+    const ride = () => { if (G.hasKey) return; key.x = tb.x; key.z = R.came ? tb.z : 2 * MZ - tb.z; key.node.position.x = key.x; key.node.position.z = key.z; };
+    R.onStep = t => {
+      R.msg = ''; if (t === tb && tb.moved) R.tbMoved = true; ride();
+      if (t !== key || R.came) return;
+      if (key.z > MZ - 1.5) { R.came = true; ride(); Snd.slide(panOf(key), distTo(key)); buzz([20, 30, 20]); R.msg = 'The key is on your table now. It came through the glass.'; }
+      else { R.tries = (R.tries || 0) + 1; Snd.strain(panOf(key)); R.msg = 'The key did not stir. Nothing on your side stirred either.'; }
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4400); };
+    R.tick = () => { tn2.position.set(tb.x, 0, 2 * MZ - tb.z); };
+    R.debug = () => ({ tb: [+tb.x.toFixed(2), +tb.z.toFixed(2)], key: [+key.x.toFixed(2), +key.z.toFixed(2)], came: !!R.came, tries: R.tries || 0 });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'I ran out of rooms, so I hung a glass and used this one twice. It is the same on both sides. Very nearly. You will notice that you are not in it.'];
       if (G.hasKey && !s.k) return ['k', 'You took it out of the glass. I did not know that could be done. I shall have to count the spoons.'];
-      if (R.came && !s.c) return ['c', 'It came through. Whatever you look at last, I fetch. Glass is no trouble to me.'];
-      if (R.tries >= 3 && !s.h) return ['h', 'There is a key on the table in the glass, and none on yours. Look at it last of all, and rest your eyes.'];
+      if (R.came && !s.c) return ['c', 'It came through. Only what stands at the glass can be handed across. I did not think you would bring it so far.'];
+      if (R.tbMoved && !R.came && !s.m) return ['m', 'Your table came. So did the other one. I do everything twice in here, once on each side.'];
+      if (R.tries && !R.came && !s.n) return ['n', 'It will not come. I do everything twice in here, or not at all. And you have no key of your own for me to fetch.'];
+      if (R.tries >= 3 && !R.tbMoved && !s.h) return ['h', 'There is a key on the table in the glass, and none on yours. The tables, at least, are a pair.'];
+      if (R.tbMoved && !R.came && R.n >= 10 && !s.h2) return ['h2', 'Glass is thin. A thing stood right up against it is nearly through already.'];
       if (R.n >= 2 && !s.b) return ['b', 'The cat prefers that side. I have never seen it on this one. Have you?'];
       return null;
     };
@@ -4275,7 +4292,7 @@
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
-    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
+    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',

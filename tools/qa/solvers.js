@@ -84,8 +84,10 @@ window.SOLVE = (() => {
       await Q.gaze('jar2'); await Q.gaze('jar4'); await Q.blink(); await Q.gaze('jar3'); await Q.gaze('jar5'); await Q.blink();
       await Q.until(() => R().open, 6000, 'scales never level'); if (!R().open) return 'scales not level'; await Q.use('door');
     },
-    async gates() {
-      await Q.gaze('gate0'); await Q.blink(); await Q.use('lever1'); await Q.sleep(1200); await Q.use('door');
+    async gates() {   // v8.4: looking at a lowered gate does nothing; raise two, stare one of them down, pull the lever for the other two
+      await Q.gaze('gate0'); await Q.blink(); if (R().drops) return 'a lowered gate moved'; await Q.use('lever1'); await Q.sleep(600); await Q.use('lever1'); await Q.sleep(600);
+      await Q.use('lever0'); await Q.sleep(1500); await Q.gaze('gate1'); await Q.blink(); if (R().drops !== 1) return 'gate II did not come down: drops ' + R().drops;
+      await Q.use('lever1'); await Q.sleep(1500); await Q.use('door');
     },
     async music() {
       for (let r = 0; r < 3; r++) {
@@ -167,8 +169,11 @@ window.SOLVE = (() => {
       for (let i = 0; i < 3; i++) { await Q.blink(); const c = R().debug(); if (c < 0) return 'nothing changed'; await Q.use('port' + c); await Q.sleep(500); if (G.mode !== 'play') return 'caught'; }
       if (!R().open) return 'not open after three'; await Q.use('door');
     },
-    async mirror() {
-      await Q.gaze('key'); await Q.blink(); if (!R().came) return 'key did not come through'; await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    async mirror() {   // v8.4: the key has no twin and will not come; fetch your own table up to the glass, its twin brings the key, then fetch the key through
+      await Q.gaze('key'); await Q.blink(); if (R().came) return 'key came through from across the room';
+      Q.goto({ x: -.9, z: -2.55 }); for (let i = 0; i < 6 && R().debug().key[1] < -4.5; i++) { await Q.gaze('table'); await Q.blink(); }
+      if (R().debug().key[1] < -4.5) return 'twin table never reached the glass: ' + JSON.stringify(R().debug());
+      await Q.gaze('key'); await Q.blink(); if (!R().came) return 'key did not come through: ' + JSON.stringify(R().debug()); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
     async safe() {
       const heard = []; for (let i = 0; i < 3; i++) { await Q.blink(4); heard.push(document.getElementById('said').textContent); }
