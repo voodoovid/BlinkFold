@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.2';   // shown in the game; bump on every release
+  const VERSION = 'v8.4';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -592,6 +592,21 @@
   function replay(text) { const e = $('said'); clearTimeout(replay.t); if (!text) { e.classList.remove('on'); return; } e.textContent = '\u201C' + text + '\u201D'; e.style.top = ''; e.classList.add('on'); topRoom(); replay.t = setTimeout(() => e.classList.remove('on'), 4000 + text.length * 75); }
   const RULES = [['Approach', ''], ['Neglect', 'What nobody watches is put away.'], ['Exchange', 'The last two things looked at trade places.'], ['Pour', 'The house leans as you lean.'], ['Duration', 'The longer the dark, the more happens.'], ['Bargain', 'One rule bent, once, for a price.'], ['Fold', 'What is paper can be creased. The House may finish a fold while you watch.']];
   const IDLE = ['Mm.', 'Again.', 'I am still here.', 'Go on.'];
+  // v8.3 (Thomas: "slow down the hints from the house voice"): a spoken hint (said-key h, h1, h2 ...) waits until you have been in the
+  // room HINT_FIRST seconds, and the next one HINT_GAP seconds after that. While held, the room's line() is asked as if that hint had
+  // been said, so it falls through to its other lines; the hint itself comes on a later blink once its time is up.
+  // The Long Hall's h1 to h6 are story beats, not hints, so they are never held.
+  const HINT_FIRST = 75, HINT_GAP = 60, isHintKey = k => typeof k === 'string' && /^h\d?$/.test(k);
+  function hintPaced(ask) {
+    if (!room || room.id === 'hall') return ask();
+    const t = now(); room.hintT0 = room.hintT0 || room.t0 || t;
+    const held = t - room.hintT0 < HINT_FIRST || (room.hintLast && t - room.hintLast < HINT_GAP);
+    const real = room.said;
+    if (held) room.said = new Proxy(real, { get: (o, k) => isHintKey(k) ? true : o[k] });
+    let l; try { l = ask(); } finally { room.said = real; }
+    if (l && isHintKey(l[0])) room.hintLast = t;
+    return l;
+  }
 
   // Room 1: the front desk. Teaches Approach.
   function roomDesk() {
@@ -833,7 +848,6 @@
       if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you. So where you stand is where it aims.'];
       if (R.n >= 3 && !sack.moved && !s.h) return ['h', 'Forty pounds of flour would hold a board down nicely. If only it would come when looked at.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat is not mine. It moves when it likes. I find that rude.'];
-      if (R.n >= 7 && !R.wasOn && !s.h2) return ['h2', 'Stand so the board lies between you and the flour. Then look, and rest.'];
       return null;
     };
     return R;
@@ -919,7 +933,6 @@
       if (R.went && !s.w) return ['w', 'There. Something behind you went pale, and then it went. Nobody was looking at it.'];
       if (R.strained && !s.k) return ['k', 'It will not come when looked at. Some things up here do the opposite.'];
       if (R.n >= 4 && ward.ng !== 2 && !s.h) return ['h', 'That wardrobe only stands there because you keep looking at it.'];
-      if (R.n >= 8 && ward.ng !== 2 && !s.h2) return ['h2', 'Turn your back on it. Shut your eyes. Then again. And once more. Then see.'];
       return null;
     };
     return R;
@@ -956,7 +969,6 @@
       if (R.swaps && !s.s) return ['s', 'There. I had those two the wrong way round. Or the right way. One of the two.'];
       if (R.swaps >= 2 && glass(key) && !s.b) return ['b', 'The glass does not mind what it keeps. It only minds that it keeps something.'];
       if (R.n >= 4 && !R.swaps && !s.h) return ['h', 'Look at one thing. Then look at another. Then rest. I will do the muddling.'];
-      if (R.n >= 8 && !G.hasKey && !s.h2) return ['h2', 'The key under the glass. Then the pear on its table. Then shut your eyes.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat does not muddle. The cat knows exactly where it is.'];
       return null;
     };
@@ -1022,7 +1034,7 @@
       sayMe: 'The board dips. The latch lifts. Step off, and it drops.', sayIt: 'The board dips under the trunk. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a hatbox.' });
     R.onStep = (t, moved) => { if ((t === trunk || t === box) && !moved) R.strained = true; };
     const boardTick = R.tick;   // the board and its latch live in this tick: keep it running
-    R.tick = () => { boardTick(); if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Slide the trunk onto the loose board by the far wall. ' + pourHow(), 16000); } };
+    R.tick = () => { boardTick(); };   // v8.3: no goal banner on entry (the aim is in the pause menu; the tilt how-to shows while the eyes are shut)
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The stairwell. While your eyes are shut, this part of me leans whichever way you tip it, and whatever is loose slides. The trunk wants to be on the loose board, by the door.'];
@@ -1031,7 +1043,7 @@
       if (R.strained && !s.k) return ['k', 'Looking will not fetch it. It is far too heavy to come when called. It only slides.'];
       if (R.n >= 2 && !R.pours && !s.t) return ['t', 'Tip me. Go on. Any way you like. Nothing in here is nailed down, except the posts.'];
       if (R.slid >= 2 && !R.wasOn && !s.l) return ['l', 'Pour it all at the door. Trust me. Everything ends up at the door in the end.'];
-      if (R.slid >= 5 && !R.wasOn && !s.h) return ['h', 'A trunk slides until something stops it. Face the door. Tip me right, then away from you, then left. The post by the board will stop it.'];
+      if (R.slid >= 5 && !R.wasOn && !s.h) return ['h', 'A trunk slides until something stops it. The post by the board is there for a reason.'];
       if (R.fidgets >= 4 && !s.f) return ['f', 'The stairs go up. They have always gone up. Do not count them.'];
       return null;
     };
@@ -1156,7 +1168,6 @@
       if (R.came && !s.c) return ['c', 'You looked at it, so it came down to you. Things do that here. Remember?'];
       if (R.pulls && !s.p) return ['p', 'Tug away. I had them level once. It lasted a week.'];
       if (R.n >= 5 && !R.level && !s.h) return ['h', 'The left one drags on the floor, and only the right-hand lamp can lift it. I would start on the right.'];
-      if (R.n >= 9 && !R.level && !s.h2) return ['h2', 'The right-hand one, twice. Then the second from the left, twice. Then the third, once. From where they started, that is.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat likes this room. It is the only one where the light comes to it.'];
       return null;
     };
@@ -1194,7 +1205,7 @@
     }
     thing(R, { id: 'on', node: standing(art('door', L.n), 0), x: 0, z: -5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The far door. The number on it is how many you have got right.', use() { pass(true); } });
     thing(R, { id: 'back', node: standing(art('door', 0), Math.PI), x: 0, z: 5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door you came in by.', use() { pass(false); } });
-    R.onOpen = () => { if (!L.told) { L.told = true; hint('Same as before: the far door. Anything changed: the door behind you. Nothing changes while you blink in here, only between doors.', 11000); } };
+    // v8.3: no rule banner on entry (the rule is in the pause menu's Aim)
     R.line = () => {
       const s = R.said;
       if (!L.a) { L.a = true; return ['a', 'The passage. Look at it well. If it is all as it was, go on through the far door. If anything has changed, go back the way you came. Four right, and I let you out.']; }
@@ -1288,7 +1299,7 @@
       if (!s.a) return ['a', 'The gallery. I cannot abide a crooked picture. Nor can the door. Straighten all six, and then rest your eyes.'];
       if (R.open && !s.w) return ['w', 'Six straight pictures. I could look at them all day. I do, in fact.'];
       if (R.slipped && !s.s) return ['s', 'Some of them slipped. Pictures only behave while somebody can see them.'];
-      if (R.slipped >= 4 && !s.h) return ['h', 'When you shut your eyes, be standing where all six are in front of you. Step right back, to the sofa. Take it all in.'];
+      if (R.slipped >= 4 && !s.h) return ['h', 'When you shut your eyes, all six should be in front of you. Take it all in.'];
       if (R.n >= 3 && !R.slipped && !s.b) return ['b', 'The cat is not a picture. Do not straighten the cat.'];
       return null;
     };
@@ -1566,7 +1577,7 @@
       if (R.open && !s.w) return ['w', 'All in the green. Listen to that. It is purring. Go on, while it is pleased with you.'];
       if (R.came && !s.c) return ['c', fright() ? 'It does not care for the noise. Every turn, it comes to complain.' : 'The Lodger likes to watch the needles.'];
       if (R.turns >= 2 && !s.b) return ['b', 'A valve turns its own needle and the needle on either side. The end ones have only one neighbour. Poor things.'];
-      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'From where it all started, I would have turned the first, the third and the fifth. But you have been turning things.'];
+      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'Every turn nudges the neighbours. It takes fewer turns than you think.'];
       if (R.crept && !s.d) return ['d', 'Do not doze. It takes naps as invitations.'];
       return null;
     };
@@ -1605,7 +1616,6 @@
       if (R.open && !s.w) return ['w', 'There. You saw a door, so there is a door. I do the same thing with you, you know.'];
       if (R.near && !s.n) return ['n', 'You are standing in the right place. Now look at it. Shut your eyes on the whole door, not on your shoes.'];
       if (R.tries >= 3 && !s.h) return ['h', 'Somebody has left their feet on the floor. Stand where they stood.'];
-      if (R.tries >= 6 && !s.h2) return ['h2', 'Stand on the feet. Turn until the three pieces sit one on top of another. Then rest your eyes.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'Nothing else in here is in pieces. I think.'];
       return null;
     };
@@ -1929,7 +1939,6 @@
       if (R.blinked && !s.b) return ['b', 'You looked at a gate and it moved, all on its own. Just the one. How odd. I shall watch them now. It will not happen twice.'];
       if (R.caughtOut && !s.c) return ['c', 'No. I said once. The levers are yours. The odd one was mine, and you have had it.'];
       if (R.pulls >= 4 && !R.blinked && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. I do odd ones. Look at a gate last of all, and rest your eyes.'];
-      if (R.pulls >= 9 && !all && !s.h2) return ['h2', 'Put them all down. Look at gate one, and rest your eyes. Then pull the lever for two and three.'];
       return null;
     };
     return R;
@@ -2021,7 +2030,7 @@
       if (!s.a) return ['a', 'The clock shop. They only run while nobody is looking. The left one gains an hour a beat. The middle one, two. The right one, three. Touch one to stop it. Only one of them will hold still at a time. I want all three at twelve.'];
       if (R.open && !s.w) return ['w', 'Twelve, twelve and twelve. For once I know what time it is.'];
       if (R.beats >= 3 && !s.b) return ['b', 'You need not run them all at once. A stopped clock is right twice a day. But stop a second, and the first sets off again.'];
-      if (R.beats >= 14 && !R.open && !s.h) return ['h', 'From where they began: stop the left one, and rest four beats. Then stop the middle one instead, and rest two.'];
+      if (R.beats >= 14 && !R.open && !s.h) return ['h', 'Only one of them holds still at a time. Let the others do the running.'];
       return null;
     };
     return R;
@@ -2234,7 +2243,7 @@
     };
     thing(R, { id: 'door', node: standing(art('door', 37), 0), x: px(GOAL[0]), z: -2.85, r: .4, reach: 1.0, solid: false, lookable: false, far: 'The door. The floor between is waxed: you cannot walk on it, only slide.',
       use() { if (!onMat()) { caption('The floor is waxed. You cannot walk to the door, only slide. Stop on the red mat.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.tick = () => { if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Slide yourself onto the red mat by the door. ' + pourHow(), 16000); } };
+    // v8.3: no goal banner on entry (aim in the pause menu)
     R.debug = () => [cx, cy];
     R.line = () => {
       const s = R.said;
@@ -2278,7 +2287,7 @@
       if (R.open && !s.w) return ['w', 'In order. One to five. I shall have them wrong again by supper.'];
       if (R.swaps && !s.s) return ['s', 'Those two have changed places. Four swaps will do it from the start, if every one of them sends a ledger home.'];
       if (R.resets && !s.r) return ['r', 'Back as they were. Do not swap two wrong ones for two other wrong ones. Each swap must put one ledger where it belongs.'];
-      if (R.resets >= 2 && !R.open && !s.h) return ['h', 'Find the stand where ledger one belongs. Look at whatever is on it. Then look at ledger one. Then rest.'];
+      if (R.resets >= 2 && !R.open && !s.h) return ['h', 'Ledger one has a home. Something else is sitting in it.'];
       return null;
     };
     return R;
@@ -2350,7 +2359,7 @@
       if (R.open && !s.w) return ['w', 'Full height, and too proud to stoop again. Go through. Mind its friend.'];
       if (R.grew && !s.g) return ['g', 'It grew. Nobody was looking at it. But nobody was looking at its friend, either.'];
       if (R.shrank >= 2 && !R.grew && !s.s) return ['s', 'Smaller again. It was in front of you when your eyes went. It felt that.'];
-      if (R.n >= 8 && !R.open && !s.h) return ['h', 'You cannot turn your back on both of them from there. Walk past its friend. Put the door behind you and the friend in front of you. Then rest, four times.'];
+      if (R.n >= 8 && !R.open && !s.h) return ['h', 'From where you stand, you cannot turn your back on one without facing the other. Move.'];
       return null;
     };
     return R;
@@ -2518,7 +2527,7 @@
       use() { if (!R.open) { Snd.rattle(); caption('Latched. It opens while both loose boards on the floor below are held down.', 4200); return; } Snd.creak(); nextRoom(); } });
     R.onStep = () => { if (R.reset) { R.reset = false; cr.forEach((k, i) => { k.c = FIRST[i][0]; k.r = FIRST[i][1]; }); place(); R.resets = (R.resets || 0) + 1; } };
     R.tick = () => {
-      if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Get both crates onto the two loose boards at once. ' + pourHow(), 16000); }
+      // v8.3: no goal banner on entry (aim in the pause menu)
       const d = down(); if (d !== !!R.open && B.phase === 'open') { R.open = d; Snd.latch(d); if (d) { Snd.ping(); caption('Both boards are down. The latch lifts.', 4200); } }
     };
     R.debug = () => cr.map(k => [k.c, k.r]);
@@ -2527,7 +2536,7 @@
       if (!s.a) return ['a', 'The packing room. Two crates, two loose boards, one latch. Both boards must be held down at once. The floor is mine to tip. You stay up there and say which way.'];
       if (down() && !s.w) return ['w', 'Both down. You pack better than I do. I only ever fold.'];
       if (R.pours && !s.s) return ['s', 'They slide together, and each one stops the other. Mind which is in front.'];
-      if (R.pours >= 8 && !down() && !s.h) return ['h', 'Ring the bell on the rail and I will put them back. Then: right, away, right, towards you, left. I did not say that.'];
+      if (R.pours >= 8 && !down() && !s.h) return ['h', 'Ring the bell on the rail and I will put them back. Then think where each crate stops before you say which way.'];
       return null;
     };
     return R;
@@ -2567,7 +2576,7 @@
       const s = R.said;
       if (!s.a) return ['a', 'Lost property. A key was handed in. I put it under a floorboard, and I forget which. Walk about. Each time you rest, I shall say if you are warmer or colder.'];
       if (G.hasKey && !s.k) return ['k', 'Found. Now if you come across an umbrella with a duck handle, that one is mine.'];
-      if (R.asks >= 9 && !R.found && !s.h) { return ['h', 'Oh, come along. It is ' + (sp[1] < -1.2 ? 'at the far end, ' : 'about the middle, ') + (sp[0] < 0 ? 'on the left as you came in.' : 'on the right as you came in.')]; }
+      if (R.asks >= 9 && !R.found && !s.h) { return ['h', 'Oh, come along. Warmer means warmer. Follow it.']; }
       return R.say ? ['d' + R.n, R.say] : null;
     };
     return R;
@@ -2620,21 +2629,21 @@
     const H = [.5, 1.6, 2.55], NAME = ['small', 'your own size', 'tall']; let level = 1, pitch = 0;
     const km = cutMesh(art('key')); km.position.y = top + .02; km.scale.set(.7, .7, 1);
     const key = thing(R, { id: 'key', name: 'the key', node: km, x: WX, z: -3.4, solid: false, hang: true, fixed: true, lookable: false, reach: 2.2, far: 'Something on top of the wardrobe.',
-      use() { if (level < 2) { Snd.tick(); caption('The key is on top of the wardrobe. You are not tall enough to reach it.', 4200); return; } takeKey(key, 'The key, from the top of the wardrobe.'); } });
+      use() { if (level < 2) { Snd.tick(); caption('The key is on top of the wardrobe. Out of reach.', 4200); return; } takeKey(key, 'The key, from the top of the wardrobe.'); } });
     const dn = standing(art('door', 47), 0); dn.scale.set(.26, .26, 1);
     thing(R, { id: 'door', node: dn, x: 1.2, z: -3.4, r: .2, reach: 1.8, solid: false, lookable: false, far: 'A very small door, in the skirting board.',
-      use() { if (!G.hasKey) { Snd.rattle(); caption('A very small door, with a very small lock. Locked.', 4000); return; } if (level > 0) { caption('You have the key, but you would never fit through. You need to be smaller.', 4400); return; } Snd.creak(); nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption('A very small door, with a very small lock. Locked.', 4000); return; } if (level > 0) { caption('You have the key, but you would never fit through.', 4400); return; } Snd.creak(); nextRoom(); } });
     R.onShut = () => { pitch = G.pitch; };
     R.onStep = () => { const was = level; if (pitch > .3 && level < 2) level++; else if (pitch < -.3 && level > 0) level--; if (level !== was) { R.eyeH = H[level]; R.changes = (R.changes || 0) + 1; R.grewTo = level; Snd.slide(0, 2); buzz([20, 30, 20]); R.msg = 'You are ' + NAME[level] + ' now.'; } else R.msg = ''; };
     R.onOpen = () => { if (R.msg) caption(R.msg, 3200); };
     R.debug = () => ({ level });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'I could not decide how big to make this room. So I left it to you. Look up when you rest, and I will make you taller. Look down, and I will make you small.'];
+      if (!s.a) return ['a', 'I could not decide how big to make this room. So I left it to you. Mind where your eyes are when you rest.'];
       if (G.hasKey && !s.k) return ['k', 'The key. Dusty. Nobody has been that tall in here for years.'];
       if (level === 2 && !s.t) return ['t', 'Taller. Mind your head on my ceiling. I have only just painted it.'];
       if (level === 0 && !s.s) return ['s', 'Smaller. The skirting board looks rather grand from down there, I expect.'];
-      if (R.n >= 5 && !R.changes && !s.h) return ['h', 'Tip your head right back and look at the ceiling. Then rest. Or look at your shoes.'];
+      if (R.n >= 5 && !R.changes && !s.h) return ['h', 'You keep looking straight ahead. There is more to a room than its walls.'];
       return null;
     };
     return R;
@@ -2687,7 +2696,7 @@
       if (G.hasKey && !s.k) return ['k', 'A whole key. Now find a door. There is one. Wide eyes will not show it to you.'];
       if (got && !s.p) return ['p', 'One piece. They pass the rest along, one place to the left hand, the moment your eyes go wide. All but the one you were holding in the slit.'];
       if (strikes && !s.s) return ['s', 'Empty. They do not care to be touched for nothing. Narrow your eyes and look for the glint first.'];
-      if (R.n >= 4 && !got && !s.h) return ['h', 'Look slowly round the circle while your eyes are narrow. Three of them have something bright in the hood. Hold one in the middle of the slit, open your eyes, and go to that one. The other two will have passed theirs on.'];
+      if (R.n >= 4 && !got && !s.h) return ['h', 'Look slowly round the circle while your eyes are narrow. Some of them have something bright in the hood.'];
       return null;
     };
     return R;
@@ -2738,10 +2747,9 @@
       if (!s.a) return ['a', 'A long strip of me, laid over a drop. Three pieces of one key lie along it. Choose a crease and rest. Everything beyond it folds back towards you, and lands as far this side of the crease as it lay beyond. What lands on a black square is gone. What lands on the nearest square is yours.'];
       if (G.hasKey && !s.k) return ['k', 'A whole key. The door is behind you. I shall iron the strip flat when you have gone.'];
       if (R.lostN && !s.l) return ['l', 'Through a black square. I have put them all back. Count the squares before you choose.'];
-      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Not the nearest crease first. Never the nearest first.'];
+      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Order matters, with folding.'];
       if (n && !s.p) return ['p', 'One piece. The others have moved too, you will notice. A fold moves everything beyond it.'];
-      if ((R.lostN || 0) + (R.stuckN || 0) >= 3 && !s.h) return ['h', 'A piece that lies one square beyond a crease lands one square this side of it. Two beyond, two this side. Begin at C.'];
-      if ((R.lostN || 0) + (R.stuckN || 0) >= 5 && !s.h2) return ['h2', 'C. Then B. Then A. And take what comes.'];
+      if ((R.lostN || 0) + (R.stuckN || 0) >= 3 && !s.h) return ['h', 'A piece that lies one square beyond a crease lands one square this side of it. Two beyond, two this side.'];
       return null;
     };
     lay0();
@@ -2795,7 +2803,7 @@
     lights(g, { spot: [0, 2.95, 2.6, 0, 0, -1.6, 1.15, 1.2], points: [[0, 2.2, 1.4, 0xf1b765, .9, 8], [0, 2.2, -4.2, 0xf1b765, .8, 7], [-3.0, 1.2, 1.0, 0xffffff, .5, 4]], amb: .5 });
     const WZ = -1.6, CH = .36, gap = { x0: -.45, x1: .45, z0: WZ - .45, z1: WZ + .45, off: true };
     R.walk = [{ x0: -3.1, x1: 3.1, z0: WZ + .4, z1: 4.0 }, gap, { x0: -3.1, x1: 3.1, z0: -5.5, z1: WZ - .4 }]; R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [12, 34];
-    const bm = [0x9c4a34, 0xa9553a, 0x8f432f].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0xcfc3a6, specular: 0, shininess: 0 });
+    const bm = [0xefebe2, 0xe6e1d5, 0xf4f1ea].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0x8f8a80, specular: 0, shininess: 0 });   // v8.3: white brick (Thomas), off-white card with grey mortar
     const brick = (x, c, w) => { const m = new T.Mesh(new T.BoxGeometry(w - .03, CH - .04, .24), bm[(Math.round(x * 7) + c * 2 + 30) % 3]); m.position.set(x, c * CH + CH / 2, WZ); m.castShadow = true; g.add(m); return m; };
     // the wall either side of the gap, left unfinished: the top steps down towards the middle
     [-1, 1].forEach(sd => { for (let c = 0; c < 7; c++) { const off = c % 2 ? .3 : 0; for (let x = .6 + off; x < 3.5; x += .6) { const top = sd < 0 ? (x > 2.2 ? 7 : x > 1.3 ? 6 : 4) : (x > 2.6 ? 6 : x > 1.5 ? 5 : 3); if (c >= top) continue; const w = Math.min(.6, 3.5 - x); brick(sd * (x + w / 2), c, w); } if (off) brick(sd * .75, c, .3); }
@@ -2841,7 +2849,7 @@
       if (G.hasKey && !s.k) return ['k', 'You have the key. The pig may keep the string. Now mind my wall.'];
       if (R.sealed && !s.l) return ['l', 'Finished. A whole wall, and you on the wrong side of it. I have taken it down to do again. I enjoy the work.'];
       if (R.n >= 3 && !s.b) return ['b', 'The pig is not mine. Nor is the bed. Things drift in at night. There is a great deal of room on the dark side of the ceiling.'];
-      if ((R.sealed || 0) >= 2 && !s.h) return ['h', 'The colours cannot be in two places. Clear the gap first. Then call the pig down. Then clear the gap again. Count the courses.'];
+      if ((R.sealed || 0) >= 2 && !s.h) return ['h', 'The colours cannot be in two places. Count the courses.'];
       return null;
     };
     lay0();
@@ -2893,7 +2901,6 @@
       if (R.whole && !s.k) return ['k', 'A door, out of two halves and a little folding. It was always there. So was the rest of it.'];
       if (R.lodgerN && !s.l) return ['l', 'You made him whole. He was so pleased. I have let it all out again.'];
       if (R.folds >= 5 && !R.whole && !s.h) return ['h', 'Three folds bring the door together. Look at what each one leaves side by side before you choose which comes first.'];
-      if (R.folds >= 9 && !R.whole && !s.h2) return ['h2', 'A. Then C. Then E. Never C first.'];
       return null;
     };
     lay0();
@@ -2955,8 +2962,7 @@
       if (R.stuckN && !s.u) return ['u', 'No. I have laid it out again. A fold turns the far end round: what was last comes first.'];
       if (R.longN && !s.l) return ['l', 'Too much beyond that one. Begin further off.'];
       if (R.folds === 1 && !R.stuckN && !s.p) return ['p', 'There. The door has passed my guest. The next fold will turn them about again. It is the last fold that counts.'];
-      if ((R.stuckN || 0) >= 3 && !s.h) return ['h', 'Count where the door lands. It must land on a hole to mend it, and it must end nearer than my guest. Begin at D.'];
-      if ((R.stuckN || 0) >= 5 && !s.h2) return ['h2', 'D. Then C. Then B. And walk.'];
+      if ((R.stuckN || 0) >= 3 && !s.h) return ['h', 'Count where the door lands. It must land on a hole to mend it, and it must end nearer than my guest.'];
       return null;
     };
     lay0();
@@ -3091,7 +3097,7 @@
       if (!s.a) return ['a', 'I kept a copy of you. It is slow. It stands wherever you stood the blink before. The loose boards only feel paper feet, I am afraid. The gates like the boards.'];
       if (G.z < GZ[1] - .3 && !s.w) return ['w', 'It would follow you out, if I let it. I shall keep it. I like to have one of everybody.'];
       if (open[0] && !s.g) return ['g', 'There. It is holding the board for you. It will let go when you blink again. Do not dawdle in the gateway.'];
-      if (R.n >= 7 && !R.opened && !s.h) return ['h', 'Stand on the loose board and rest. Walk to the gate and rest again. By then your copy has caught up with the board.'];
+      if (R.n >= 7 && !R.opened && !s.h) return ['h', 'Your copy is always a blink behind you. Make use of it.'];
       return null;
     };
     return R;
@@ -3169,9 +3175,9 @@
       if (G.hasKey && !s.k) return ['k', 'It handed you the key, and you were not even there when it set out. I do admire planning.'];
       if (through && !s.w) return ['w', 'Through the hatch. It is in the tray. Take it before your reflection wants it back.'];
       if (ev === 'met' && !s.m) return ['m', 'It does not like to be stared at while it is carrying. Do not stand where you stood two blinks ago. Keep moving.'];
-      if (ev === 'shut' && !s.h2) return ['h2', 'It came to the hatch and the hatch was shut. Be at the hatch first. Then be on the loose board two blinks later, when it arrives.'];
+      if (ev === 'shut' && !s.h2) return ['h2', 'It came to the hatch and the hatch was shut. Mind the order.'];
       if (held && !s.t) return ['t', 'It has the key. It will post it through the hatch if it finds the hatch open. The loose board on your side opens it. You cannot be in two places. It can.'];
-      if (R.idle >= 4 && !s.h) return ['h', 'Stand on the feet by the hooks and rest your eyes. Two blinks later it will be standing there, and it has longer arms than you.'];
+      if (R.idle >= 4 && !s.h) return ['h', 'It has longer arms than you. And it is always two blinks behind.'];
       return null;
     };
     return R;
@@ -3351,7 +3357,6 @@
       if (R.lost && !s.l) return ['l', 'You have folded the key away with the floor. Run a finger along the seam and rest, and I will let it out.'];
       if (R.oneN && !s.o) return ['o', 'One crease is only a mark. I need two, to fold between.'];
       if (R.n >= 4 && !R.folds && !s.h) return ['h', 'Crease the line on each side of a hole. Then rest your eyes.'];
-      if (R.folds >= 3 && !PITS.every(p => want[p]) && !s.h2) return ['h2', 'Four lines. One each side of the first hole, one each side of the second. Leave the floor with the key alone.'];
       return null;
     };
     return R;
@@ -3426,7 +3431,6 @@
       if (R.stuckN && !s.u) return ['u', 'Too late for folding. I have laid the wall out again. You have one pair of eyes. Choose which half deserves them.'];
       if (R.badN >= 2 && !s.b) return ['b', 'Blank strips only. One or two between your creases. I will not fold a door. I will not fold him.'];
       if (R.n >= 6 && !R.whole && !s.h) return ['h', 'Keep your eyes on the half at the far right. The other one is walking the way you want it to go. Fold the wall shorter behind it. And once in front.'];
-      if (R.n >= 12 && !R.whole && !s.h2) return ['h2', 'Look at the right-hand half before every rest. Tuck the two strips beside the left half of the door. Then the next two. Then the one strip between the walking half and the far half of the door. Then the last two.'];
       return null;
     };
     reset();
@@ -3671,7 +3675,7 @@
       const s = R.said;
       if (!s.a) return ['a', 'A folding table, and one sheet. Two creases to choose from: a valley, or a mountain. Choose, rest, and I fold. Three folds make a thing. The chart on the wall will tell you what.'];
       if (R.say) return ['r' + R.n, R.say];
-      if (R.folds >= 9 && !G.hasKey && !s.h) return ['h', 'The key borrows from the other two. The first fold of the boat. The second fold of the hat. The last fold of the boat.'];
+      if (R.folds >= 9 && !G.hasKey && !s.h) return ['h', 'The key borrows a little from each of the other two.'];
       return null;
     };
     return R;
@@ -3799,10 +3803,11 @@
   }
   function forceDark(dur, fn, line) { B.forced = now() + dur; B.onDark = fn; B.line = line || null; }
   // v5.4: rooms are ordered by difficulty. Each line introduces the room it leads into, with a remark when the time of day changes.
-  const BETWEEN = [
+  const BETWEEN = [   // v8.3: re-matched to the room order (the lines had drifted out of step as rooms were added); BETWEEN[k] is said leaving room k and describes room k + 1
     'Keep them shut. The kitchen. Mind the cat.',
     'Keep them shut. Lost property next. Something was handed in. I have mislaid it.',
     'Keep them shut. The Lodger is in the next room. He wants a game. Humour him.',
+    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
     'Keep them shut. You have been at it all day. It has got dark. The parlour. It has a guest.',
     'Keep them shut. Dinner is served. It has gone on ahead of you.',
     'Keep them shut. The night nursery. Somebody is asleep in it. Use your ears.',
@@ -3820,8 +3825,9 @@
     'Keep them shut. It is nearly morning. The box room. I have mixed it up a little.',
     'Keep them shut. I was cleaning a door, and it came apart.',
     'Keep them shut. I made the next room twice, to be sure.',
-    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory. Nothing in it bites.',
-    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
+    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory.',
+    'Keep them shut. More folding next door. The floor, this time. I do like a pleat.',
+    'Keep them shut. Next door, a paper figure. It is your turn to do the folding.',
     'Keep them shut. The pantry next. I am owed something in there.',
     'Keep them shut. I shall turn the next room for you. Several times.',
     'Keep them shut. The music room. I have been practising.',
@@ -3852,6 +3858,7 @@
     'Keep them shut. Next door I have cut a picture into strips. Some of it is a door. Some of it is not.',
     'Keep them shut. Dinner is served again. You are on the wrong side of it.',
     'Keep them shut. The long gallery. You will have to wait for the door. You will not be waiting alone.',
+    'Keep them shut. Another picture in strips next door. This one has company.',
     'Keep them shut. The next room does not allow shut eyes. You may only narrow them.',
     'Keep them shut. A map room next. The map is the floor. I do so like a sheet with creases in it.',
     'Keep them shut. It is nearly morning. Mind the next room. I have not finished the floor.',
@@ -3860,7 +3867,7 @@
     'Keep them shut. I made a copy of you while you were not looking. Come and meet it.',
     'Keep them shut. Another glass next door. You are in this one, but you are running late.',
     'Keep them shut. You have solved a great many of my rooms. It is my turn. Stand still. You are the piece.',
-    'Keep them shut. Last of all, the ledger room. Bring a pen.'
+    'Keep them shut. Last of all, the ledger room. Bring a pen.',
   ];
 
   // v6.4: the way out is a doorway, not a prop. Once the key is in hand the door stands open on the next room; walking into it is enough (no tap);
@@ -3927,7 +3934,7 @@
       const ts = n - B.shutT, tn = room.tenant;
       if (!B.stepped && ts > .3) doStep();
       if (!B.spoke && ts > (B.line ? 1.0 : .75)) {
-        B.spoke = true; const told = !!B.line; let l = B.line ? [null, B.line] : (room.line ? room.line(B.target, B.moved) : null); B.line = null;
+        B.spoke = true; const told = !!B.line; let l = B.line ? [null, B.line] : (room.line ? hintPaced(() => room.line(B.target, B.moved)) : null); B.line = null;
         if (!l && room.aside) { l = ['_aside', room.aside]; room.aside = null; }
         if (!l && (room.idle++ % 2 === 1)) l = [null, IDLE[(room.idle >> 1) % IDLE.length]];
         if (l) { B.lineId = l[0]; B.lineT = ts; if (l[0] || told) { B.heard = tr(l[1]); G.heard.push(B.heard); if (G.heard.length > 12) G.heard.shift(); } Voice.say(l[1]); }
@@ -4254,7 +4261,7 @@
     fan: 'Bring all three key pieces to the nearest square of the strip and take them. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond it. A piece that lands on a black square is lost, and everything starts again.',
     twin: 'Touch the one thing that does not match its twin. Three times, and each difference is smaller than the last.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
   };
-  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], Math.min(18000, Math.max(7000, 2500 + GOALS[room.id].length * 62))); }
+  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; }   // v8.3: the Aim banner no longer shows on entry (Thomas): the aim is in the pause menu only
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
   const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
