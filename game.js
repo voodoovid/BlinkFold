@@ -2823,7 +2823,7 @@
       if (!s.a) return ['a', 'A long strip of me, laid over a drop. Three pieces of one key lie along it. Choose a crease and rest. Everything beyond it folds back towards you, and lands as far this side of the crease as it lay beyond. What lands on a black square is gone. What lands on the nearest square is yours.'];
       if (G.hasKey && !s.k) return ['k', 'A whole key. The door is behind you. I shall iron the strip flat when you have gone.'];
       if (R.lostN && !s.l) return ['l', 'Through a black square. I have put them all back. Count the squares before you choose.'];
-      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Not the nearest crease first. Never the nearest first.'];
+      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Order matters, with folding.'];
       if (n && !s.p) return ['p', 'One piece. The others have moved too, you will notice. A fold moves everything beyond it.'];
       if ((R.lostN || 0) + (R.stuckN || 0) >= 3 && !s.h) return ['h', 'A piece that lies one square beyond a crease lands one square this side of it. Two beyond, two this side.'];
       return null;
@@ -2879,7 +2879,7 @@
     lights(g, { spot: [0, 2.95, 2.6, 0, 0, -1.6, 1.15, 1.2], points: [[0, 2.2, 1.4, 0xf1b765, .9, 8], [0, 2.2, -4.2, 0xf1b765, .8, 7], [-3.0, 1.2, 1.0, 0xffffff, .5, 4]], amb: .5 });
     const WZ = -1.6, CH = .36, gap = { x0: -.45, x1: .45, z0: WZ - .45, z1: WZ + .45, off: true };
     R.walk = [{ x0: -3.1, x1: 3.1, z0: WZ + .4, z1: 4.0 }, gap, { x0: -3.1, x1: 3.1, z0: -5.5, z1: WZ - .4 }]; R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [12, 34];
-    const bm = [0x9c4a34, 0xa9553a, 0x8f432f].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0xcfc3a6, specular: 0, shininess: 0 });
+    const bm = [0xefebe2, 0xe6e1d5, 0xf4f1ea].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0x8f8a80, specular: 0, shininess: 0 });   // v8.3: white brick (Thomas), off-white card with grey mortar
     const brick = (x, c, w) => { const m = new T.Mesh(new T.BoxGeometry(w - .03, CH - .04, .24), bm[(Math.round(x * 7) + c * 2 + 30) % 3]); m.position.set(x, c * CH + CH / 2, WZ); m.castShadow = true; g.add(m); return m; };
     // the wall either side of the gap, left unfinished: the top steps down towards the middle
     [-1, 1].forEach(sd => { for (let c = 0; c < 7; c++) { const off = c % 2 ? .3 : 0; for (let x = .6 + off; x < 3.5; x += .6) { const top = sd < 0 ? (x > 2.2 ? 7 : x > 1.3 ? 6 : 4) : (x > 2.6 ? 6 : x > 1.5 ? 5 : 3); if (c >= top) continue; const w = Math.min(.6, 3.5 - x); brick(sd * (x + w / 2), c, w); } if (off) brick(sd * .75, c, .3); }
@@ -3881,10 +3881,11 @@
   }
   function forceDark(dur, fn, line) { B.forced = now() + dur; B.onDark = fn; B.line = line || null; }
   // v5.4: rooms are ordered by difficulty. Each line introduces the room it leads into, with a remark when the time of day changes.
-  const BETWEEN = [
+  const BETWEEN = [   // v8.3: re-matched to the room order (the lines had drifted out of step as rooms were added); BETWEEN[k] is said leaving room k and describes room k + 1
     'Keep them shut. The kitchen. Mind the cat.',
     'Keep them shut. Lost property next. Something was handed in. I have mislaid it.',
     'Keep them shut. The Lodger is in the next room. He wants a game. Humour him.',
+    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
     'Keep them shut. You have been at it all day. It has got dark. The parlour. It has a guest.',
     'Keep them shut. Dinner is served. It has gone on ahead of you.',
     'Keep them shut. The night nursery. Somebody is asleep in it. Use your ears.',
@@ -3902,8 +3903,9 @@
     'Keep them shut. It is nearly morning. The box room. I have mixed it up a little.',
     'Keep them shut. I was cleaning a door, and it came apart.',
     'Keep them shut. I made the next room twice, to be sure.',
-    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory. Nothing in it bites.',
-    'Keep them shut. Now, a new rule. I am made of paper, you know. Paper folds.',
+    'Keep them shut. That floor is walked. A new day, and more rooms than there were. You have earned a sit down. The conservatory.',
+    'Keep them shut. More folding next door. The floor, this time. I do like a pleat.',
+    'Keep them shut. Next door, a paper figure. It is your turn to do the folding.',
     'Keep them shut. The pantry next. I am owed something in there.',
     'Keep them shut. I shall turn the next room for you. Several times.',
     'Keep them shut. The music room. I have been practising.',
@@ -3934,6 +3936,7 @@
     'Keep them shut. Next door I have cut a picture into strips. Some of it is a door. Some of it is not.',
     'Keep them shut. Dinner is served again. You are on the wrong side of it.',
     'Keep them shut. The long gallery. You will have to wait for the door. You will not be waiting alone.',
+    'Keep them shut. Another picture in strips next door. This one has company.',
     'Keep them shut. The next room does not allow shut eyes. You may only narrow them.',
     'Keep them shut. A map room next. The map is the floor. I do so like a sheet with creases in it.',
     'Keep them shut. It is nearly morning. Mind the next room. I have not finished the floor.',
@@ -3942,7 +3945,7 @@
     'Keep them shut. I made a copy of you while you were not looking. Come and meet it.',
     'Keep them shut. Another glass next door. You are in this one, but you are running late.',
     'Keep them shut. You have solved a great many of my rooms. It is my turn. Stand still. You are the piece.',
-    'Keep them shut. Last of all, the ledger room. Bring a pen.'
+    'Keep them shut. Last of all, the ledger room. Bring a pen.',
   ];
 
   // v6.4: the way out is a doorway, not a prop. Once the key is in hand the door stands open on the next room; walking into it is enough (no tap);
