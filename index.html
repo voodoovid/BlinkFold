@@ -386,6 +386,24 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
   </div>
 </section>
 
+<script>
+/* v9.4.2: if anything stops the game starting, say what on the title screen (the Home Screen app has no console to look in). */
+(function () {
+  var seen = 0;
+  function show(msg) {
+    if (seen++ > 3) return; var e = document.getElementById('bootErr');
+    if (!e) { e = document.createElement('p'); e.id = 'bootErr'; e.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;margin:0;padding:8px 10px;background:#3a0d08;color:#ffd9c9;font:12px/1.4 monospace;border-radius:6px;white-space:pre-wrap;pointer-events:none'; (document.body || document.documentElement).appendChild(e); }
+    e.textContent += (e.textContent ? '\n' : 'BlinkFold could not start. Please send a screenshot of this.\n') + msg;
+  }
+  window.__bootErr = show;
+  window.addEventListener('error', function (ev) {
+    var t = ev.target; if (t && t !== window && (t.src || t.href)) { show('could not load ' + (t.src || t.href)); return; }
+    show(String(ev.message || ev.error) + ' @ ' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno + ':' + ev.colno);
+  }, true);
+  window.addEventListener('unhandledrejection', function (ev) { var r = ev.reason; if (r && /WebGL|THREE|is not/.test(String(r && r.message || r))) show('promise: ' + String(r && r.message || r)); });
+  window.addEventListener('load', function () { setTimeout(function () { if (!window.__shuteye) show('the game script did not finish starting' + (window.THREE ? '' : ' (three.min.js missing)') + (window.Art ? '' : ' (art.js missing)') + (navigator.serviceWorker && navigator.serviceWorker.controller ? ' · offline copy' : ' · network')); }, 1500); });
+})();
+</script>
 <script src="update.js"></script>
 <script src="three.min.js"></script>
 <script src="art.js"></script>

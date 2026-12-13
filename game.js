@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.4.1';   // shown in the game; bump on every release
+  const VERSION = 'v9.4.2';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -296,7 +296,11 @@
 
   // ------------------------------------------------------------------ renderer
   const canvas = $('view');
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // v9.4.2: if the device refuses the best settings, ask again more simply before giving up
+  let renderer = null;
+  for (const o of [{ antialias: true, powerPreference: 'high-performance' }, { antialias: true }, { antialias: false }, { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }]) {
+    try { renderer = new T.WebGLRenderer(Object.assign({ canvas }, o)); break; } catch (e) { if (window.__bootErr) window.__bootErr('WebGL ' + JSON.stringify(o) + ': ' + (e && e.message || e)); }
+  }
   renderer.outputEncoding = T.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; 
   const scene = new T.Scene(); scene.fog = new T.Fog(0x000000, 7, 24);
   const cam = new T.PerspectiveCamera(66, 1, .05, 60); cam.rotation.order = 'YXZ';
