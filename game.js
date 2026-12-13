@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.3';   // shown in the game; bump on every release
+  const VERSION = 'v8.4';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -689,7 +689,7 @@
     const W = walls(g, -3.5, 3.5, -5.6, 4);
     W.e(art('bookshelf', 2), -.3, 0); deco(g, art('sofa'), -1.3, 0, 3.93, Math.PI, true); deco(g, art('sideboard'), 2.2, 0, -2.94, 0, true);
     deco(g, art('candles'), 1.72, .9, -2.86, 0, true); glow(g, 1.72, 1.4, -2.8, 1.4); odd(R, deco(g, art('radio'), 2.7, .9, -2.86, 0, true), { spots: [[2.7, .9, -2.86, 0], [-1.45, .52, 1.2, .4]] });
-    W.w(art('candles', 0), -1.5, 1.46); odd(R, W.w(art('vase', 1), -.28, 1.46)); odd(R, W.w(art('mirror'), -.9, 1.85), { flip: true }); W.w(art('longClock', 11), 3.35, 0);
+    W.w(art('candles', 0), -1.5, 1.46); odd(R, W.w(art('vase', 1), -.28, 1.46)); const glassM = W.w(art('mirror'), -.9, 1.85); W.w(art('longClock', 11), 3.35, 0);
     odd(R, W.e(art('picture', 3), 2.35, 1.6), { flip: true }); W.s(art('picture', 5), 2.9, 1.5); odd(R, W.s(art('picture', 2), -2.9, 1.5), { flip: true });
     deco(g, art('plant'), 3.12, 0, 3.62, -.6); deco(g, art('stool'), -1.45, 0, 1.2, .3, true); blocker(R, -1.45, 1.2, .25); odd(R, deco(g, art('teaset'), -1.45, .52, 1.2, .3, true)); deco(g, art('books'), -2.75, 0, 1.6, .8);
     const pl = hanging(art('pendant'), 2.4); pl.position.set(0, 0, .8); g.add(pl); glow(g, 0, 2.45, .8, 1.5); glow(g, 2.5, 1.5, -1.5, 1.9);
@@ -714,8 +714,19 @@
     const ten = thing(R, makeTenant(R, 0, -3.05)); R.tenant = ten;
     const km = cutMesh(art('key'), false); km.scale.set(.6, .6, 1); km.position.set(.03, 1.02, .03); ten.node.add(km);
     const str = new T.Mesh(new T.BoxGeometry(.01, .42, .01), new T.MeshBasicMaterial({ color: 0x1d1712 })); str.position.set(.03, 1.52, .03); ten.node.add(str);
+    // v8.4: it will not give up the key while it is facing you. Look at the glass over the mantel and blink, and it goes to its own reflection
+    // instead of to you, with its back to the room: then the key comes off its neck from behind. (The clock at four still puts it to sleep.)
+    const MP = { x: -2.75, z: -.9 }, glass = thing(R, { id: 'glass', name: 'the glass', node: glassM, x: glassM.position.x, z: glassM.position.z, fixed: true, solid: false, reach: 2.2,
+      far: 'A glass over the mantel. The doorway is in it. So is what stands in the doorway.', use() { caption('The glass over the mantel. It shows the room behind you, and the thing in it. The thing seems to like that.', 4600); } });
+    const behind = () => R.turned && (G.x - ten.x) * (MP.x - ten.x) + (G.z - ten.z) * (MP.z - ten.z) < 0;
+    R.onStep = (t, moved) => {
+      if (t === ten && moved) R.turned = false;
+      if (t !== glass || R.asleep) return; const dx = MP.x - ten.x, dz = MP.z - ten.z, d = Math.hypot(dx, dz), mv = Math.min(ten.step, d - .7); R.turned = true; R.glassN = (R.glassN || 0) + 1;
+      if (mv > .05) { trail(R, ten.x, ten.z, ten.x + dx / d * mv, ten.z + dz / d * mv); ten.x += dx / d * mv; ten.z += dz / d * mv; ten.node.position.x = ten.x; ten.node.position.z = ten.z; Snd.drag(panOf(ten), distTo(ten)); buzz([40, 40, 90]); }
+    };
     const tk = { id: 'tkey', lookable: false, host: ten, reach: 1.6, far: 'Closer. It cannot move while you watch it.',
-      use() { tk.gone = true; km.visible = str.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key, off its neck. It did not move.'); } };
+      use() { if (!R.asleep && !behind()) { R.snatch = (R.snatch || 0) + 1; Snd.rattle(); buzz(40); caption(R.turned ? 'It sees your hand in the glass, and covers the key. Not from this side.' : 'Its hand closes over the key. It will not give it up while it is looking at you.', 4600); return; }
+        tk.gone = true; km.visible = str.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption(R.asleep ? 'The key, off its neck. It did not move.' : 'The key, off its neck, from behind. It is busy with the glass.'); } };
     km.userData.thing = tk; R.hits.push(km);
     thing(R, { id: 'door', node: standing(art('door', 3), 0), x: 0, z: -5.0, r: .4, reach: 1.8, solid: false,
       far: 'It is standing in the doorway.',
@@ -724,6 +735,8 @@
       const s = R.said;
       if (!s.a) return ['a', 'That was the Lodger. After dark it is the Tenant, and it does not nestle.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
+      if (R.turned && !G.hasKey && !s.t) return ['t', 'There. It has found itself in the glass. It was handsome once. Let it look.'];
+      if (R.snatch && !R.turned && !s.g) return ['g', 'It will not let go while it is looking at you. And it is always looking at you. It has nothing better to look at.'];
       if (ten.moved && !s.p) return ['p', 'Closer. You asked for that, you know.'];
       if (G.hasKey && !s.k) return ['k', 'It will want that back.'];
       if (R.asleep && !s.z) return ['z', 'Who told you about the clock? No matter. It only wanted a nap.'];
@@ -731,6 +744,7 @@
       if (R.n >= 4 && !R.asleep && !s.m) return ['m', 'Do not trouble with the card on the mantel. It was not written for you.'];
       if (R.fidgets >= 4 && !s.f) return ['f', 'Stop counting the pictures. There are as many as there need to be.'];
       if (!s.l) return ['l', 'I do not want it to reach you. I only want your rounds done by morning.'];
+      if (R.n >= 8 && R.snatch && !R.turned && !R.asleep && !G.hasKey && !s.h) return ['h', 'It was vain, when it was the Lodger. I took down every glass but one.'];
       return null;
     };
     R.onOpen = () => { if (G.ledger && !G.ledgerSeen) { G.ledgerSeen = true; $('btnLedger').classList.add('new'); Snd.scratch(); } };

@@ -19,10 +19,12 @@ window.SOLVE = (() => {
       Q.goto(C); for (let i = 0; i < 6 && !R().itOn; i++) { await Q.gaze('stool'); await Q.blink(); }
       if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2) + ' stool ' + stool.x.toFixed(2) + ',' + stool.z.toFixed(2); await Q.use('door');
     },
-    async parlour() {
+    async parlour() {   // v8.4: it keeps the key while it faces you; send it to the glass over the mantel and take the key from behind
       const ten = R().tenant; Q.goto({ x: 0, z: -.25 }); await Q.gaze(ten); await Q.blink();
-      const d = Math.hypot(ten.x - G.x, ten.z - G.z); if (d < 1) return 'tenant too close ' + d;
-      await Q.use('tkey', { stay: true }); if (!G.hasKey) return 'no key, tenant at ' + d.toFixed(2); await Q.use('door');
+      await Q.use('tkey', { stay: true }); if (G.hasKey) return 'key came off from the front';
+      Q.goto({ x: 2.2, z: .6 }); for (let i = 0; i < 4 && Math.hypot(ten.x + 2.75, ten.z + .9) > .8; i++) { await Q.gaze('glass'); await Q.blink(); }
+      if (!R().turned) return 'it never went to the glass'; Q.goto({ x: ten.x + 1.1, z: ten.z - .5 });
+      await Q.use('tkey', { stay: true }); if (!G.hasKey) return 'no key from behind, tenant at ' + ten.x.toFixed(1) + ',' + ten.z.toFixed(1); await Q.use('door');
     },
     async dining() {
       const ten = R().tenant, p = lineUp({ x: .6, z: -.2 }, ten, 1.4); Q.goto(p);
