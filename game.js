@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.1';   // shown in the game; bump on every release
+  const VERSION = 'v8.3';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -592,6 +592,21 @@
   function replay(text) { const e = $('said'); clearTimeout(replay.t); if (!text) { e.classList.remove('on'); return; } e.textContent = '\u201C' + text + '\u201D'; e.style.top = ''; e.classList.add('on'); topRoom(); replay.t = setTimeout(() => e.classList.remove('on'), 4000 + text.length * 75); }
   const RULES = [['Approach', ''], ['Neglect', 'What nobody watches is put away.'], ['Exchange', 'The last two things looked at trade places.'], ['Pour', 'The house leans as you lean.'], ['Duration', 'The longer the dark, the more happens.'], ['Bargain', 'One rule bent, once, for a price.'], ['Fold', 'What is paper can be creased. The House may finish a fold while you watch.']];
   const IDLE = ['Mm.', 'Again.', 'I am still here.', 'Go on.'];
+  // v8.3 (Thomas: "slow down the hints from the house voice"): a spoken hint (said-key h, h1, h2 ...) waits until you have been in the
+  // room HINT_FIRST seconds, and the next one HINT_GAP seconds after that. While held, the room's line() is asked as if that hint had
+  // been said, so it falls through to its other lines; the hint itself comes on a later blink once its time is up.
+  // The Long Hall's h1 to h6 are story beats, not hints, so they are never held.
+  const HINT_FIRST = 75, HINT_GAP = 60, isHintKey = k => typeof k === 'string' && /^h\d?$/.test(k);
+  function hintPaced(ask) {
+    if (!room || room.id === 'hall') return ask();
+    const t = now(); room.hintT0 = room.hintT0 || room.t0 || t;
+    const held = t - room.hintT0 < HINT_FIRST || (room.hintLast && t - room.hintLast < HINT_GAP);
+    const real = room.said;
+    if (held) room.said = new Proxy(real, { get: (o, k) => isHintKey(k) ? true : o[k] });
+    let l; try { l = ask(); } finally { room.said = real; }
+    if (l && isHintKey(l[0])) room.hintLast = t;
+    return l;
+  }
 
   // Room 1: the front desk. Teaches Approach.
   function roomDesk() {
@@ -1022,7 +1037,7 @@
       sayMe: 'The board dips. The latch lifts. Step off, and it drops.', sayIt: 'The board dips under the trunk. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a hatbox.' });
     R.onStep = (t, moved) => { if ((t === trunk || t === box) && !moved) R.strained = true; };
     const boardTick = R.tick;   // the board and its latch live in this tick: keep it running
-    R.tick = () => { boardTick(); if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Slide the trunk onto the loose board by the far wall. ' + pourHow(), 16000); } };
+    R.tick = () => { boardTick(); };   // v8.3: no goal banner on entry (the aim is in the pause menu; the tilt how-to shows while the eyes are shut)
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The stairwell. While your eyes are shut, this part of me leans whichever way you tip it, and whatever is loose slides. The trunk wants to be on the loose board, by the door.'];
@@ -1194,7 +1209,7 @@
     }
     thing(R, { id: 'on', node: standing(art('door', L.n), 0), x: 0, z: -5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The far door. The number on it is how many you have got right.', use() { pass(true); } });
     thing(R, { id: 'back', node: standing(art('door', 0), Math.PI), x: 0, z: 5.3, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door you came in by.', use() { pass(false); } });
-    R.onOpen = () => { if (!L.told) { L.told = true; hint('Same as before: the far door. Anything changed: the door behind you. Nothing changes while you blink in here, only between doors.', 11000); } };
+    // v8.3: no rule banner on entry (the rule is in the pause menu's Aim)
     R.line = () => {
       const s = R.said;
       if (!L.a) { L.a = true; return ['a', 'The passage. Look at it well. If it is all as it was, go on through the far door. If anything has changed, go back the way you came. Four right, and I let you out.']; }
@@ -2234,7 +2249,7 @@
     };
     thing(R, { id: 'door', node: standing(art('door', 37), 0), x: px(GOAL[0]), z: -2.85, r: .4, reach: 1.0, solid: false, lookable: false, far: 'The door. The floor between is waxed: you cannot walk on it, only slide.',
       use() { if (!onMat()) { caption('The floor is waxed. You cannot walk to the door, only slide. Stop on the red mat.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.tick = () => { if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Slide yourself onto the red mat by the door. ' + pourHow(), 16000); } };
+    // v8.3: no goal banner on entry (aim in the pause menu)
     R.debug = () => [cx, cy];
     R.line = () => {
       const s = R.said;
@@ -2518,7 +2533,7 @@
       use() { if (!R.open) { Snd.rattle(); caption('Latched. It opens while both loose boards on the floor below are held down.', 4200); return; } Snd.creak(); nextRoom(); } });
     R.onStep = () => { if (R.reset) { R.reset = false; cr.forEach((k, i) => { k.c = FIRST[i][0]; k.r = FIRST[i][1]; }); place(); R.resets = (R.resets || 0) + 1; } };
     R.tick = () => {
-      if (!R.told && G.mode === 'play' && B.phase === 'open') { R.told = true; hint('Get both crates onto the two loose boards at once. ' + pourHow(), 16000); }
+      // v8.3: no goal banner on entry (aim in the pause menu)
       const d = down(); if (d !== !!R.open && B.phase === 'open') { R.open = d; Snd.latch(d); if (d) { Snd.ping(); caption('Both boards are down. The latch lifts.', 4200); } }
     };
     R.debug = () => cr.map(k => [k.c, k.r]);
@@ -3927,7 +3942,7 @@
       const ts = n - B.shutT, tn = room.tenant;
       if (!B.stepped && ts > .3) doStep();
       if (!B.spoke && ts > (B.line ? 1.0 : .75)) {
-        B.spoke = true; const told = !!B.line; let l = B.line ? [null, B.line] : (room.line ? room.line(B.target, B.moved) : null); B.line = null;
+        B.spoke = true; const told = !!B.line; let l = B.line ? [null, B.line] : (room.line ? hintPaced(() => room.line(B.target, B.moved)) : null); B.line = null;
         if (!l && room.aside) { l = ['_aside', room.aside]; room.aside = null; }
         if (!l && (room.idle++ % 2 === 1)) l = [null, IDLE[(room.idle >> 1) % IDLE.length]];
         if (l) { B.lineId = l[0]; B.lineT = ts; if (l[0] || told) { B.heard = tr(l[1]); G.heard.push(B.heard); if (G.heard.length > 12) G.heard.shift(); } Voice.say(l[1]); }
@@ -4254,7 +4269,7 @@
     fan: 'Bring all three key pieces to the nearest square of the strip and take them. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back towards you and lands as far this side of the crease as it lay beyond it. A piece that lands on a black square is lost, and everything starts again.',
     twin: 'Touch the one thing that does not match its twin. Three times, and each difference is smaller than the last.', ledger: 'Get past the Tenant in the doorway. Pull one cord. One bargain only.'
   };
-  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; hint('Aim: ' + GOALS[room.id], Math.min(18000, Math.max(7000, 2500 + GOALS[room.id].length * 62))); }
+  function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; }   // v8.3: the Aim banner no longer shows on entry (Thomas): the aim is in the pause menu only
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
   const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   $('optRooms').addEventListener('click', () => {
