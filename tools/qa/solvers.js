@@ -89,10 +89,19 @@ window.SOLVE = (() => {
       const tr = th('trunk'); if (!R().itOn) return 'trunk not on board: ' + tr.x.toFixed(2) + ',' + tr.z.toFixed(2); await Q.use('door');
     },
     async attic() {
-      await Q.blink(20, () => B.beats >= 7); if (!R().unlocked) return 'not unlocked after 7 beats'; await Q.use('door');
+      // v8.8: one long rest only winds four hours and the hands fly back if the clock is in view. Open facing away from it: 4 ticks, then 3.
+      await Q.blink(20, () => B.beats >= 7); if (R().unlocked) return 'unlocked by one long rest';
+      if (R().debug().hour !== 5) return 'clock did not run back when seen ' + JSON.stringify(R().debug());
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3);
+      await Q.blink(20, () => B.beats >= 4); if (R().debug().hour !== 9) return 'clock did not hold at nine ' + JSON.stringify(R().debug());
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3);
+      await Q.blink(20, () => B.beats >= 3); if (!R().unlocked) return 'not unlocked ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async box() {
-      await Q.gaze('door'); await Q.gaze('trunk'); await Q.blink(); if (th('door').z < 0) return 'door did not come over';
+      // v8.8: the door will not trade with the trunk. Bring the Tenant over, trade it back for the door, then fetch the key.
+      await Q.gaze('door'); await Q.gaze('trunk'); await Q.blink(); if (th('door').z > 0) return 'door came over for the trunk'; if (!R().debug().refused) return 'no refusal counted';
+      await Q.gaze('tenant'); await Q.gaze('trunk'); await Q.blink(); if (!R().debug().ten) return 'tenant did not come over'; if (G.mode !== 'play') return 'caught bringing it over';
+      await Q.gaze('door'); await Q.gaze('tenant'); await Q.blink(); const d = R().debug(); if (!d.door || d.ten) return 'door and tenant did not trade ' + JSON.stringify(d);
       await Q.gaze('key'); await Q.gaze('stand'); await Q.blink(); if (th('key').z < 0) return 'key did not come over';
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },

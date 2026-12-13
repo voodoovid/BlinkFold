@@ -1135,23 +1135,32 @@
       use() { if (!R.unlocked) { Snd.rattle(); caption('The lock is a clock. It opens at twelve. It says ' + ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][hour] + '.', 4200); return; } Snd.creak(); G.ledger = Math.max(G.ledger, 5); nextRoom(); } });
     R.onShut = () => { const d = distTo(ten); ten.step = Math.max(.25, (d - 1.15) / 7); ten.min = .55; };
     R.onBeat = n => {
-      if (!R.unlocked) setHour((hour % 12) + 1);
+      if (!R.unlocked && n <= 4) setHour((hour % 12) + 1);   // v8.8: the spring only has four ticks in it per rest
+      if (n === 5 && !R.unlocked) { R.ran = (R.ran || 0) + 1; Snd.rattle(); if (R.ran <= 2) Voice.say('That is all the spring has. Four.'); }
       if (fright()) { const m = approach(ten); if (m) { Snd.foot(panOf(ten), distTo(ten)); buzz(25); } checkCaught(); }
       if (!G.opts.sound) { $('sub').textContent = '· '.repeat(n); $('sub').classList.add('on'); }   // with the sound off there is nothing to count, so the dark shows it
-      if (fright() && R.tries >= 2 && !R.unlocked) { if (n === 2) Voice.say('Four.'); if (n === 5) Voice.say('Seven. Open them.'); }
     };
+    // v8.8: seven ticks are needed and one rest only gives four. The hands fly back to five only if the clock is in view when your eyes open,
+    // and the one behind you only goes home if IT is in view. So open them facing away from the clock: it keeps its place, and three more will do.
+    const CK = { x: clockM.position.x, z: clockM.position.z, eyeY: 1.75 };
     R.onOpen = () => {
       if (R.unlocked) return;
       if (hour === 12) { R.unlocked = true; Snd.latch(true); caption('Twelve. The lock lets go.', 4200); return; }
-      if (B.beats) { R.tries++; Snd.rattle(); caption(B.beats > 7 ? 'Past twelve. The hands fly back to five.' : 'Not twelve. The hands fly back to five.', 4200); }
-      setHour(5); put(HOME.x, HOME.z);
+      if (inView(ten)) put(HOME.x, HOME.z); else if (B.beats) R.unseen = (R.unseen || 0) + 1;
+      if (!B.beats) return;
+      if (inView(CK)) { if (hour !== 5) { R.tries++; Snd.rattle(); caption('Not twelve. You looked, and the hands flew back to five.', 4200); } setHour(5); }
+      else { R.held = (R.held || 0) + 1; caption('Behind you the ticking has stopped. Nothing ran back.', 4200); }
     };
+    R.tick = () => { if (B.phase === 'open' && G.mode === 'play' && (ten.x !== HOME.x || ten.z !== HOME.z) && inView(ten)) { put(HOME.x, HOME.z); Snd.foot(0, 3); R.sent = (R.sent || 0) + 1; } };   // seen at any time with your eyes open, it is back where it started
+    R.debug = () => ({ hour, held: R.held || 0, tries: R.tries, ten: +distTo(ten).toFixed(2) });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The attic. The lock on that door is a clock. It opens at twelve. It says five. It only runs while your eyes are shut.'];
       if (R.unlocked && !s.u) return ['u', 'Twelve. It is right behind you. I would not have blinked again.'];
-      if (R.tries >= 1 && !s.b) return ['b', 'It runs back when you look. So does the one behind you. Seven ticks. Open your eyes on the seventh.'];
-      if (R.tries >= 2 && !s.c) return ['c', 'You are hopeless with numbers. I shall count for you.'];
+      if (R.tries >= 1 && !s.b) return ['b', 'It runs back when you look at it. So does the one behind you. Neither likes to be caught at it.'];
+      if (R.held && hour !== 12 && !s.k) return ['k', 'It has kept its place. Nobody looked. I find that most things do, when nobody looks.'];
+      if (R.tries >= 3 && !R.held && !s.h) return ['h', 'Seven ticks wanted, and four to a rest. You are hopeless with numbers. So is the clock, unless it is watched.'];
+      if (R.tries >= 5 && !R.held && !s.h2) return ['h2', 'You open your eyes and there it is, every time, caught out. You need not be facing it when you do.'];
       return null;
     };
     return R;
@@ -1179,6 +1188,10 @@
     sw('stand', 'the coat stand', standing(art('coatStand'), .3), -1.7, 1.2);
     sw('trunk', 'the trunk', standing(art('trunk'), -.3), 1.6, 1.5, { r: .42 });
     const ten = thing(R, makeTenant(R, 1.9, -3.6)); R.tenant = ten; ten.sw = true; ten.active = false; ten.name = torn() ? 'the tall one' : 'the Lodger';
+    // v8.8: the door is only ever muddled with something that could be mistaken for it, and the one thing that tall is standing over there.
+    // So the thing the House keeps daring you to bring over has to be brought over, and then traded back for the door.
+    R.canSwap = (a, b) => { if ((a === door || b === door) && a !== ten && b !== ten) { R.refused = (R.refused || 0) + 1; return false; } return true; };
+    R.debug = () => ({ refused: R.refused || 0, door: door.z > 0, ten: ten.z > 0, key: key.z > 0 });
     R.tick = () => { const on = ten.z > 0; if (on && !ten.active) { faceMe(ten); R.brought = true; } ten.active = on; };
     R.onOpen = () => { if (ten.active && !R.stung) { R.stung = true; Snd.sting(); buzz([120, 50, 220]); } };
     R.line = () => {
@@ -1190,7 +1203,8 @@
       if (G.hasKey && !s.k) return ['k', 'The key. Now you only want a door to go with it.'];
       if (R.swaps && !s.s) return ['s', 'There. You remember. The last two things you look at, I muddle.'];
       if (R.n >= 3 && !R.swaps && !s.l) return ['l', fright() ? 'If I were you, I would look at the tall one over there, and then at something near you. It is so lonely on that side.' : 'Look at something over there. Then at something near you. Then rest.'];
-      if (R.n >= 8 && door.z < 0 && !s.h) return ['h', 'The door, then the trunk. Then rest. I should not have to say it.'];
+      if (R.refused && door.z < 0 && !s.r) return ['r', 'A door, for that? I am absent-minded. I am not blind. I only muddle a thing with something I might take it for.'];
+      if (R.n >= 8 && R.refused && door.z < 0 && !s.h) return ['h', 'What in this house has ever been mistaken for a door? You have seen it stand in enough of them.'];
       if (R.fidgets >= 3 && !s.f) return ['f', 'Everything is exactly where you left it. More or less.'];
       return null;
     };
@@ -1948,8 +1962,8 @@
       if (!s.a) return ['a', 'The dark room. The lamp has gone, and I cannot find it. For a moment after you open your eyes, you will still see the room. Then you will have to remember it.'];
       if (G.hasKey && !s.k) return ['k', 'You have it. The door is in the far right corner. It has not moved. I think.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
-      if (R.looks >= 3 && !G.hasKey && !s.b) return ['b', 'The key is on the little table, far corner, on your left. And you are not the only one feeling your way about.'];
-      if (R.shifted && !s.m) return ['m', 'Oh. I heard it go. The door is not where I said. Something that size does not go far. Try the wall you came in by.'];
+      if (R.looks >= 3 && !G.hasKey && !s.b) return ['b', 'The key is in here somewhere. So is something else. I should find the first before the second finds you.'];
+      if (R.shifted && !s.m) return ['m', 'Oh. I heard it go. The door is not where I said. Something that size does not go far.'];
       if (R.looks >= 6 && !G.hasKey && !s.h) return ['h', 'You know how things are here. Look at the key last of all, and it will come some of the way to you.'];
       return null;
     };
@@ -2437,7 +2451,7 @@
       if (R.open && !s.w) return ['w', 'Five. You looked behind you. Nobody takes my word any more.'];
       if (round === 1 && !s.r1) return ['r1', 'One tumbler. I have lit some, and snuffed some. Seven candles on the table. Count them again.'];
       if (round === 2 && !s.r2) return ['r2', 'Two. Now there are three candles. Only three. There is no need to look behind you.'];
-      if (round === 2 && R.late >= 3 && !s.h2) return ['h2', 'Oh, very well. There are two more on the table behind you.'];
+      if (round === 2 && R.late >= 3 && !s.h2) return ['h2', 'I said three. I have been known to say things. You have a neck. It turns.'];
       if (R.tries >= 2 && !s.h) return ['h', 'Count the flames before you rest. Then count the ticks. Open your eyes on the last one, not after it.'];
       return null;
     };
@@ -4053,7 +4067,7 @@
     if (room.tabs && room.pick == null && room.gazeTab != null) room.pick = room.gazeTab;   // the sign you were looking at when your eyes shut
     if (room.tabs) room.gazeTab = null;
     const t = B.target, a = G.seat || G.swA, b = G.swB; let moved = 0; G.swA = G.swB = null;
-    if (room.exchange && a && b && a !== b && !a.gone && !b.gone) { swap(a, b); if (G.seat) { G.x = G.seat.x; G.z = G.seat.z; } moved = 1; Snd.swap(panOf(a), panOf(b)); buzz([20, 30, 20]); room.swaps = (room.swaps || 0) + 1; }
+    if (room.exchange && a && b && a !== b && !a.gone && !b.gone && (!room.canSwap || room.canSwap(a, b))) { swap(a, b); if (G.seat) { G.x = G.seat.x; G.z = G.seat.z; } moved = 1; Snd.swap(panOf(a), panOf(b)); buzz([20, 30, 20]); room.swaps = (room.swaps || 0) + 1; }
     else if (t && !t.gone && !room.beat) {
       moved = approach(t); const pan = panOf(t), d = distTo(t);
       if (moved) { if (t.isTenant) Snd.drag(pan, d); else if (t.rail) Snd.haul(pan, d); else Snd.slide(pan, d); buzz(t.isTenant ? [40, 40, 90] : 30); }
@@ -4371,20 +4385,20 @@
     desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
     parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The far door opens only while something heavy enough rests on the loose board.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Leave by the door behind the wardrobe. It is locked.', linen: 'Get the key. It is under the glass dome.',
-    nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
+    nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. It opens at twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Open the door. It wants all six pictures hanging straight.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
-    dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
+    dark: 'Find the key, then the door. The lamp has gone.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. Each time you shut your eyes the House tells you about one of the three numbers; you must work out the second and third from what came before. Touch the dial left or right to turn it, the middle to set.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
     wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
-    count: 'Keep your eyes shut for as many beats as there are candles burning, then open them. Three times. Snuffed candles do not count, and not every candle is in front of you.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
+    count: 'Open the lock. It has three tumblers, and it listens for the number of candles burning.', small: 'Make the door full size. It grows each time it is NOT in view as you shut your eyes, and shrinks each time it is. The figure is the other way about: it comes closer unless it IS in view.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. Find the wall, and touch it.',
     prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
