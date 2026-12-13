@@ -1,2 +1,4 @@
 tools/models/
 __pycache__/
+tools/.venv/
+tools/.cache/
