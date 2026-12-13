@@ -26,10 +26,15 @@ window.SOLVE = (() => {
       if (!R().turned) return 'it never went to the glass'; Q.goto({ x: ten.x + 1.1, z: ten.z - .5 });
       await Q.use('tkey', { stay: true }); if (!G.hasKey) return 'no key from behind, tenant at ' + ten.x.toFixed(1) + ',' + ten.z.toFixed(1); await Q.use('door');
     },
-    async dining() {
-      const ten = R().tenant, p = lineUp({ x: .6, z: -.2 }, ten, 1.4); Q.goto(p);
-      for (let i = 0; i < 5 && !R().itOn; i++) { await Q.gaze(ten); await Q.blink(); }
-      if (!R().itOn) return 'tenant not on board'; await Q.use('door');
+    async dining() {   // v8.4: standing on the board it weighs nothing; put the armchair on the board, then fetch it into the chair so it sits
+      const ten = R().tenant, arm = th('armchair'), bd = { x: .6, z: -.2 }, on = t => Math.hypot(t.x - bd.x, t.z - bd.z) < .55;
+      Q.goto(lineUp(bd, ten, 1.4)); for (let i = 0; i < 5 && !on(ten); i++) { await Q.gaze(ten); await Q.blink(); }
+      if (R().weighted) return 'the board dipped under it standing'; if (!on(ten)) return 'tenant never reached the board';
+      Q.goto({ x: 2.6, z: -3.6 }); for (let i = 0; i < 3 && on(ten); i++) { await Q.gaze(ten); await Q.blink(); }   // draw it off again
+      Q.goto(lineUp(bd, arm, .95)); for (let i = 0; i < 5 && !on(arm); i++) { await Q.gaze('armchair'); await Q.blink(); }
+      if (!on(arm)) return 'armchair not on board at ' + arm.x.toFixed(2) + ',' + arm.z.toFixed(2);
+      Q.goto(lineUp(arm, ten, 1.7)); for (let i = 0; i < 6 && !R().sat; i++) { await Q.gaze(ten); await Q.blink(); }
+      if (!R().sat) return 'it never sat'; if (!R().itOn) return 'sat, but the board did not dip'; await Q.use('door');
     },
     async hall() {
       const wall = th('endwall');
@@ -121,9 +126,11 @@ window.SOLVE = (() => {
       const h = th('hatch'); Q.goto({ x: 1.2, z: .8 }); Q.face({ x: h.x, y: 2.97, z: h.z }); await Q.frames(3); await Q.blink();
       if (h.ng === 2) return 'hatch did not come back'; await Q.use('cord'); if (!R().down) return 'cord did nothing'; await Q.sleep(300); await Q.use('ladder');
     },
-    async drawers() {
-      G.opts.sound = false; await Q.blink(2.2); const m = /knock: (\w+)/.exec(sub()); G.opts.sound = true; if (!m) return 'no knock shown: ' + sub();
-      const i = ['top', 'second', 'middle', 'fourth', 'bottom'].indexOf(m[1]); await Q.use('drawer' + i); await Q.sleep(300); if (!G.hasKey) return 'key not in drawer ' + i; await Q.use('door');
+    async drawers() {   // v8.4: the trap: pull out an empty drawer, keep the eyes shut until the knocking stops, take the key from it
+      const i = (R().debug().pos + 3) % 5; await Q.use('drawer' + i); await Q.sleep(300); if (G.hasKey) return 'key was in the drawer opened as a trap';
+      await Q.blink(12, () => R().trapped); await Q.sleep(400); const d = R().debug(); if (!d.trapped || d.pos !== i) return 'key not trapped: ' + JSON.stringify(d);
+      await Q.blink(4); if (R().debug().pos !== i) return 'key left the open drawer';
+      await Q.use('drawer' + i); await Q.sleep(300); if (!G.hasKey) return 'key not taken from drawer ' + i; await Q.use('door');
     },
     async boiler() {   // v8.4: 11001 at the start; a blink with no valve in view flips all, a valve flips its neighbours only
       Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3); await Q.blink(); if (R().debug().on !== '00110') return 'no breath: ' + JSON.stringify(R().debug());

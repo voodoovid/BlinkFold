@@ -908,21 +908,32 @@
 
     const ten = thing(R, makeTenant(R, -2.3, -3.25)); R.tenant = ten; ten.node.rotation.y = .6;
     const armc = thing(R, { id: 'armchair', node: standing(art('armchair'), -.6), x: 2.5, z: 1.9, r: .45 });
-    boardPuzzle(R, { x: .6, z: -.2, dx: 2.3, dz: -5, num: 4, heavy: [ten], light: [armc], rot: .75,
+    // v8.4: standing, it weighs nothing: the board does not dip under it. It has to SIT. Fetch it so that it walks into the armchair and it sits down
+    // in it (and stays sat: it no longer comes for anyone). The chair with it in it is heavy, and can still be fetched, so there is no dead end.
+    const BD = { x: .6, z: -.2 }, sat = { get x() { return armc.x; }, get z() { return armc.z; }, get gone() { return !R.sat; } }; ten.bumps = [armc];
+    R.onStep = t => {
+      R.msg = '';
+      if (R.sat) { ten.x = armc.x; ten.z = armc.z; ten.node.position.x = ten.x; ten.node.position.z = ten.z; return; }
+      if (t === ten && ten.bumped === armc) { R.sat = true; ten.fixed = true; ten.active = false; ten.lookable = false; ten.solid = false; ten.x = armc.x; ten.z = armc.z; ten.node.position.set(ten.x, 0, ten.z); ten.node.scale.set(1, .8, 1); ten.node.rotation.y = armc.node.children[0].rotation.y; Snd.latch(false); buzz([30, 30, 60]); R.msg = 'It walked into the armchair, and sat down in it. It looks as if it means to stay.'; return; }
+      if (Math.hypot(ten.x - BD.x, ten.z - BD.z) < .62) { R.stoodOn = true; R.msg = 'It is standing on the loose board. The board has not dipped.'; }
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
+    boardPuzzle(R, { x: .6, z: -.2, dx: 2.3, dz: -5, num: 4, heavy: [sat], light: [armc], rot: .75,
       latched: 'Latched. The wire runs to a loose board, out in the middle of the floor.',
-      sayMe: 'The board dips. The far door unlatches. It is a long way to run.', sayIt: 'The board dips under it. The far door unlatches.', sayOff: 'The latch drops.', tooLight: 'Too light. The board wants more than an armchair.' });
+      sayMe: 'The board dips. The far door unlatches. It is a long way to run.', sayIt: 'The board dips under the chair and what sits in it. The far door unlatches.', sayOff: 'The latch drops.', tooLight: 'Too light. The board wants more than an empty armchair.' });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The dining room. Dinner is at eight. It has been eight for forty years. It is still at the table.'];
-      if (R.itOn && !s.w) return ['w', gentle() ? 'Oh. That is clever. It weighs more than it looks. Go on, while it holds the door.' : 'Oh. That is clever. It is made of forty years of unpaid bills. It weighs. Do not look back at it.'];
+      if (R.itOn && !s.w) return ['w', gentle() ? 'Oh. That is clever. It weighs more than it looks, sat down. Go on, while it holds the door.' : 'Oh. That is clever. It is made of forty years of unpaid bills, and now it has put them down. Go on.'];
+      if (R.sat && !R.itOn && !s.s) return ['s', 'It sat. It always did like that chair. It will not get up for you now. But the chair still comes when it is looked at.'];
+      if (R.stoodOn && !R.sat && !s.n) return ['n', 'It is on the board, and the board has not noticed. Standing, it weighs nothing. It has not put its weight down since dinner.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
-      if (R.wasOn && !R.itOn && !s.o) return ['o', 'It has stepped off. You looked again. You always look again.'];
       if (R.meOn && !s.m) return ['m', 'See, it opens. Now run for it. You are quicker than you think.'];
       if (!s.b) return ['b', 'The far door is on a latch. The latch is on a board. You have met my boards.'];
-      if (ten.moved && !R.wasOn && !s.k) return ['k', 'It has left the table. It never leaves the table. What did you do?'];
+      if (ten.moved && !R.sat && !s.k) return ['k', 'It has left the table. It never leaves the table. What did you do?'];
       if (R.n >= 3 && !R.meOn && !s.l) return ['l', 'Stand on the board yourself, and run. I would not lie to you about a door.'];
       if (R.fidgets >= 4 && !s.f) return ['f', 'There were always nine chairs. Sit down.'];
-      if (R.n >= 7 && !R.wasOn && !s.h) return ['h', 'It walks straight at you. Everything here does. I do hope you are not thinking of the board.'];
+      if (R.n >= 7 && !R.sat && !s.h) return ['h', 'Forty years at that table, and never once on its feet. It is the sitting that weighs.'];
       return null;
     };
     return R;
@@ -1353,6 +1364,7 @@
       const knob = new T.Mesh(new T.SphereGeometry(.035, 8, 6), new T.MeshBasicMaterial({ color: 0xc39a45 })); knob.position.z = .26; m.add(knob);
       const d = { id: 'drawer' + i, lookable: false, solid: false, reach: 2.0, moved: 0, x: CX, z: CZ + .3, out: 0, m, far: 'A tallboy. Five drawers.',
         use() {
+          if (d.out && R.trapped && i === pos && !G.hasKey) { G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key, lying still in the open drawer. It had nowhere to drop to.', 4400); return; }
           if (d.out) { d.out = 0; Snd.tick(); return; } d.out = 1; Snd.latch(false);
           if (G.hasKey) { caption('Empty.'); return; }
           if (i === pos) { G.hasKey = true; $('inv').classList.add('on'); setTimeout(() => Snd.ping(), 200); buzz(20); caption('The key. It was still moving.', 4000); return; }
@@ -1364,14 +1376,19 @@
     blocker(R, CX, CZ + .1, .62);
     const ten = thing(R, makeTenant(R, 2.3, 2.9)); R.tenant = ten; ten.node.rotation.y = -2.4; ten.step = 1.6;
     thing(R, { id: 'door', node: standing(art('door', 15), 0), x: -1.9, z: -3.5, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the tall chest of drawers beside this door. Shut your eyes, then open the drawer that rattles.', 4600); return; } Snd.creak(); nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the tall chest of drawers beside this door, and it will not keep still.', 4600); return; } Snd.creak(); nextRoom(); } });
     const NAMES = ['top', 'second', 'middle', 'fourth', 'bottom']; let heard = 0, rattle = 0;
     R.onBeat = n => { if (G.hasKey) return; if (Snd.ducked()) { R.talked = true; return; }   // never knock under the House's voice: everything else is turned right down while it speaks, which is why the knocks could not be heard
+      if (drawers[pos].out) { if (!R.trapped) { R.trapped = true; Snd.latch(false); buzz([60, 30, 60]); } return; }   // v8.4: it cannot drop out of an open drawer
       pos = (pos + 1) % 5; Snd.knock(NOTE[pos]); Snd.knock(NOTE[pos] * 2); buzz(30); if (!G.opts.sound) { $('sub').textContent = 'knock: ' + NAMES[pos]; $('sub').classList.add('on'); } R.knocks = (R.knocks || 0) + 1; heard++; };
     R.onStep = () => { heard = 0; R.talked = false; R.onBeat(0); };
+    R.debug = () => ({ pos, trapped: !!R.trapped, out: drawers.map(d => d.out).join('') });
     // so the room can be done without sound: for a moment after the eyes open, the drawer the key stopped in is still rattling
-    R.onOpen = () => { if (G.hasKey) return; if (!heard) { if (R.talked) caption('The House was talking, so nothing knocked. Shut your eyes again and keep them shut a little longer.', 4600); return; } rattle = 110; Snd.rattle(); caption(heard + (heard === 1 ? ' knock' : ' knocks') + ' in the dark. One drawer of the tallboy is still rattling. The key is in that one, until you blink again.', 5200); };
-    R.tick = () => { if (rattle > 0) rattle--; drawers.forEach((d, i) => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; d.m.position.x = CX + (rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 1.9) * .022 : 0); d.m.rotation.z = rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 2.3) * .012 : 0; }); };
+    // v8.4: no rattling drawer to point at the answer. Either follow the key by ear (the lower the knock, the lower the drawer), or set a trap: the key
+    // falls through shut drawers but stays in an open one. Pull a drawer out, keep the eyes shut until the knocking stops, and it is lying there.
+    R.onOpen = () => { if (G.hasKey) return; if (R.trapped) { caption(heard ? heard + (heard === 1 ? ' knock' : ' knocks') + ', then a small thud, and no more knocking.' : 'No knocking at all this time.', 5000); return; }
+      if (!heard) { if (R.talked) caption('The House was talking, so nothing knocked. Shut your eyes again and keep them shut a little longer.', 4600); return; } caption(heard + (heard === 1 ? ' knock' : ' knocks') + ' in the dark.', 4200); };
+    R.tick = () => { if (rattle > 0) rattle--; drawers.forEach((d, i) => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; d.m.position.x = CX; d.m.rotation.z = 0; }); };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The night nursery. The key is in the tallboy, and it will not keep still. Each knock is the key, dropping one drawer. From the bottom, it goes back to the top.'];
@@ -1379,6 +1396,8 @@
       if (R.wrongs && !s.w) return ['w', 'Wrong drawer. You woke it. It was having such a nice dream about you.'];
       if (R.knocks >= 3 && !s.b) return ['b', 'The lower the knock, the lower the drawer. When it jumps up high again, that was the top one.'];
       if (R.knocks >= 8 && fright() && !s.l) return ['l', 'That last one was the middle drawer. I am almost sure. Would I lie about furniture?'];
+      if (R.trapped && !G.hasKey && !s.t) return ['t', 'It has stopped. I did not say it could stop. What have you left open?'];
+      if (R.knocks >= 14 && !R.trapped && !s.h) return ['h', 'It falls through a shut drawer as if the drawer were not there. I have never once seen it fall through an open one.'];
       return null;
     };
     return R;
@@ -4298,14 +4317,14 @@
   // what each room wants, in plain words: shown on the way in and in the pause menu. The House may riddle; this does not.
   const GOALS = {
     desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
-    parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The door opens only while something heavy stands on the loose board. Only the Tenant is heavy enough.',
+    parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The far door opens only while something heavy enough rests on the loose board.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
     gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
-    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',
+    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
     boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
