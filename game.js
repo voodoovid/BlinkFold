@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.8';   // shown in the game; bump on every release
+  const VERSION = 'v8.9';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -963,7 +963,7 @@
       use() { if (!G.hasKey) { Snd.rattle(); R.locked = true; caption(key.gone ? 'Locked. And the key went wherever the wardrobe went.' : 'Locked. The key is on top of the wardrobe.', 4400); return; } Snd.creak(); G.ledger = Math.max(G.ledger, 2); nextRoom(); } });
     const ward = thing(R, { id: 'wardrobe', node: standing(art('wardrobe'), 0), x: 0, z: -1.72, r: .85, fixed: true, ngOn: true, eyeY: 1.2,
       use() { caption('A wardrobe, across the doorway. Far too heavy to shift. There is a key on top of it.', 4200); } });
-    // v8.8: the door behind the wardrobe is locked and its key lies on top of the wardrobe, out of reach. The chair can be fetched to stand on,
+    // v8.9: the door behind the wardrobe is locked and its key lies on top of the wardrobe, out of reach. The chair can be fetched to stand on,
     // but the wardrobe (and the key with it) is put away if nobody looks at it for two blinks, and so is the chair. Attention has to be shared out.
     const km = cutMesh(art('key')); km.position.y = 2.24; km.scale.set(.6, .6, 1);
     const key = thing(R, { id: 'key', name: 'the key', node: km, x: 0, z: -1.5, solid: false, hang: true, fixed: true, lookable: false, reach: 2.3, far: 'A key, on top of the wardrobe.',
@@ -1003,7 +1003,7 @@
     secret(R, odd(R, W.s(art('door', 3), -.2, 0), { off: true, spots: [[-.2, 0, 3.47, Math.PI], [2.97, 0, 2.85, -H2]] }), 'moth', 'linen');
     lights(g, { spot: [.4, 2.95, 1.8, 0, 0, -.6, 1.15, 1.1], points: [[0, 2.2, .3, 0xf1b765, .7, 6]], amb: .52 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.2, z1: 3.1 }]; R.start = { x: 0, z: 2.6, yaw: 0 }; R.fog = [8, 26];
-    // v8.8: one low table with a glass dome, and two tall stands nobody can reach the top of. Muddling the key with the pear or the candle only
+    // v8.9: one low table with a glass dome, and two tall stands nobody can reach the top of. Muddling the key with the pear or the candle only
     // puts the key up high. The dome is a thing as well: look at its knob and it can be muddled away, leaving whatever it kept on the low table.
     const TOPS = [[-1.7, .2], [1.7, .9], [-.2, -2.5]], HT = [.95, 1.95, 1.95];
     TOPS.forEach((p, i) => { table(g, p[0], p[1], i ? .5 : .7, i ? .5 : .6, HT[i]); blocker(R, p[0], p[1], .42); });
@@ -1135,12 +1135,12 @@
       use() { if (!R.unlocked) { Snd.rattle(); caption('The lock is a clock. It opens at twelve. It says ' + ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][hour] + '.', 4200); return; } Snd.creak(); G.ledger = Math.max(G.ledger, 5); nextRoom(); } });
     R.onShut = () => { const d = distTo(ten); ten.step = Math.max(.25, (d - 1.15) / 7); ten.min = .55; };
     R.onBeat = n => {
-      if (!R.unlocked && n <= 4) setHour((hour % 12) + 1);   // v8.8: the spring only has four ticks in it per rest
+      if (!R.unlocked && n <= 4) setHour((hour % 12) + 1);   // v8.9: the spring only has four ticks in it per rest
       if (n === 5 && !R.unlocked) { R.ran = (R.ran || 0) + 1; Snd.rattle(); if (R.ran <= 2) Voice.say('That is all the spring has. Four.'); }
       if (fright()) { const m = approach(ten); if (m) { Snd.foot(panOf(ten), distTo(ten)); buzz(25); } checkCaught(); }
       if (!G.opts.sound) { $('sub').textContent = '· '.repeat(n); $('sub').classList.add('on'); }   // with the sound off there is nothing to count, so the dark shows it
     };
-    // v8.8: seven ticks are needed and one rest only gives four. The hands fly back to five only if the clock is in view when your eyes open,
+    // v8.9: seven ticks are needed and one rest only gives four. The hands fly back to five only if the clock is in view when your eyes open,
     // and the one behind you only goes home if IT is in view. So open them facing away from the clock: it keeps its place, and three more will do.
     const CK = { x: clockM.position.x, z: clockM.position.z, eyeY: 1.75 };
     R.onOpen = () => {
@@ -1188,7 +1188,7 @@
     sw('stand', 'the coat stand', standing(art('coatStand'), .3), -1.7, 1.2);
     sw('trunk', 'the trunk', standing(art('trunk'), -.3), 1.6, 1.5, { r: .42 });
     const ten = thing(R, makeTenant(R, 1.9, -3.6)); R.tenant = ten; ten.sw = true; ten.active = false; ten.name = torn() ? 'the tall one' : 'the Lodger';
-    // v8.8: the door is only ever muddled with something that could be mistaken for it, and the one thing that tall is standing over there.
+    // v8.9: the door is only ever muddled with something that could be mistaken for it, and the one thing that tall is standing over there.
     // So the thing the House keeps daring you to bring over has to be brought over, and then traded back for the door.
     R.canSwap = (a, b) => { if ((a === door || b === door) && a !== ten && b !== ten) { R.refused = (R.refused || 0) + 1; return false; } return true; };
     R.debug = () => ({ refused: R.refused || 0, door: door.z > 0, ten: ten.z > 0, key: key.z > 0 });
@@ -1355,7 +1355,7 @@
   function roomGallery() {
     const R = newRoom('gallery'), g = R.group, W = walls(g, -3, 3, -5, 8);
     shell(g, -3, 3, -5, 8, Tex.wall6); flap(R, -2.98, 1.5, -1.5, H2);   // v7.2: a square of wall that folds down
-    const spots = [[-1.9, 1.5, -4.97, 0], [0, 1.6, -4.97, 0], [2.42, 1.5, -4.97, 0], [-2.0, 1.55, 7.97, Math.PI], [0, 1.7, 7.97, Math.PI], [2.0, 1.55, 7.97, Math.PI]];   // v8.8: three at each end, never all in one view
+    const spots = [[-1.9, 1.5, -4.97, 0], [0, 1.6, -4.97, 0], [2.42, 1.5, -4.97, 0], [-2.0, 1.55, 7.97, Math.PI], [0, 1.7, 7.97, Math.PI], [2.0, 1.55, 7.97, Math.PI]];   // v8.9: three at each end, never all in one view
     const pics = spots.map((q, i) => {
       const m = deco(g, art('picture', i), q[0], q[1], q[2], q[3]), t = { id: 'pic' + i, lookable: false, solid: false, reach: 2.0, moved: 0, x: q[0], z: q[2], eyeY: q[1] + .3, tilt: (i % 2 ? 1 : -1) * (.16 + i * .02), m, far: 'A picture. It hangs crooked.',
         use() { if (R.open) { caption('Straight. Leave it be.'); return; } t.tilt = t.tilt ? 0 : (Math.random() < .5 ? -.2 : .2); Snd.tick(); buzz(10); const n = pics.filter(p => !p.tilt).length; caption(t.tilt ? 'Crooked again.' : n === 6 ? 'All six hang straight. For now.' : 'Straight. ' + n + ' of six.', 3600); } };
@@ -1370,7 +1370,7 @@
     const eyes = W.n(art('sign', 'SIX STRAIGHT'), 1.2, 2.35);
     thing(R, { id: 'door', node: standing(art('door', 13), 0), x: 1.2, z: -4.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. The lock is an eye, and it is shut. It opens when yours do.', 4200); return; } Snd.creak(); nextRoom(); } });
-    // v8.8: a portrait on an easel. Its sitter never blinks, so the pictures in front of HIM stay straight too. He comes when looked at, like anything,
+    // v8.9: a portrait on an easel. Its sitter never blinks, so the pictures in front of HIM stay straight too. He comes when looked at, like anything,
     // and ends up facing wherever you stood when you called him. Call him from one end, then go and watch the other end yourself.
     const en = new T.Group(), pm = cutMesh(art('sitter', 0)); pm.position.y = .72; en.add(pm);
     [[-.24, 0], [.24, 0], [0, -.3]].forEach(q => { const l = new T.Mesh(new T.BoxGeometry(.05, 1.3, .05), mat(Tex.wood)); l.position.set(q[0], .65, q[1] - .04); l.rotation.x = q[1] ? .2 : 0; l.castShadow = true; en.add(l); });
@@ -2560,7 +2560,7 @@
     const SP = [[-2.3, 1.5], [-1.5, 2.2], [-.8, 1.3], [0, 2.0], [.8, 1.45], [1.5, 2.25], [2.3, 1.6], [-.2, .9], [1.9, .8], [-1.9, .75]];
     const eyes = K.map(k => SP.map(p => { const m = W[k](art('eye'), p[0], p[1]); m.scale.set(1.5, 1.5, 1); m.visible = false; return m; }));
     const POS = [[0, -2.55, 0], [2.55, 0, -H2], [0, 2.55, Math.PI], [-2.55, 0, H2]];
-    // v8.8: the door is under one wall, the same wall all along. That wall has its eyes open only while it is NOT what you are looking straight at:
+    // v8.9: the door is under one wall, the same wall all along. That wall has its eyes open only while it is NOT what you are looking straight at:
     // turn to it and they shut. Touching it only counts while they are open, so it has to be touched out of the corner of the eye (at the edge of the screen).
     let watch = Math.random() * 4 | 0, found = -1, openT = 0; const fw = new T.Vector3();
     const facing = () => { cam.getWorldDirection(fw); const c = [[0, -1], [1, 0], [0, 1], [-1, 0]]; let best = 0, bt = 1e9; c.forEach((d, i) => { const k = fw.x * d[0] + fw.z * d[1]; if (k <= .001) return; const t = (3 - (G.x * d[0] + G.z * d[1])) / k; if (t < bt) { bt = t; best = i; } }); return best; };
