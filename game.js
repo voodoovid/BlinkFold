@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.3';   // shown in the game; bump on every release
+  const VERSION = 'v9.4';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -4475,17 +4475,21 @@
   // where the way out leads: the next room, or with the switch on the next changed room after this one (in order; none left = carry on as normal)
   function nextIx() { if (G.opts.onlyChanged) { const n = changedList().find(i => i > G.ix); if (n != null) return n; } return G.ix + 1; }
   function syncChanged() {
-    const on = !!G.opts.onlyChanged, n = changedList().length; $('optChanged').textContent = on ? 'On' : 'Off';
+    const on = !!G.opts.onlyChanged, n = changedList().length; $('optChanged').textContent = on ? 'On' : 'Off'; const f = firstChanged(); $('rowChgGo').style.display = on && f != null ? '' : 'none'; if (f != null) $('chgFirst').textContent = (f + 1) + '. ' + (ROOM_NAMES[f] || '');
     $('chgNote').textContent = on ? (n ? '(' + n + ' to play: Go to a room lists them; doors lead to the next one)' : '(none left: you have finished every room in its latest version)') : '(rooms you have not finished, or that were reworked since you last finished them' + (n ? ': ' + n + ' now' : '') + ')';
   }
   $('optChanged').addEventListener('click', () => { G.opts.onlyChanged = !G.opts.onlyChanged; save(); syncChanged(); });
+  // v9.4: jump straight to the first new or changed room (the first that is not the one you are in, if there is another)
+  function goRoom(i) { overlay('rooms', false); overlay('menu', false); G.loop = null; G.seat = null; G.mode = 'moving'; hint(''); forceDark(1.6, () => { loadRoom(i); save(); }); }
+  const firstChanged = () => { const L = changedList(); return L.find(i => i !== G.ix) ?? L[0]; };
+  $('optChgGo').addEventListener('click', () => { const i = firstChanged(); if (i != null) goRoom(i); });
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
     const only = !!G.opts.onlyChanged, show = new Set(changedList());
-    if (only) { const h = document.createElement('p'); h.style.cssText = 'font-size:13px;opacity:.8;margin:0 0 6px;text-align:left'; h.textContent = show.size ? 'New or changed rooms (' + show.size + '). Turn the switch off in the pause menu to see all.' : 'No new or changed rooms left to play. Turn the switch off in the pause menu to see all.'; L.appendChild(h); }
-    let hereRow = null; ROOMS.forEach((f, i) => { if (only && !show.has(i) && i !== G.ix) return; if (L.lastChild == null || L.lastChild.dataset.ph !== PHASES[i]) { const h = document.createElement('div'); h.dataset.ph = PHASES[i]; h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; d.dataset.ph = PHASES[i]; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (isChanged(rid) ? '\u2605 ' : isNew(rid) && G.opts.onlyChanged ? '\u2022 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
-      const b = document.createElement('button'); b.textContent = i === G.ix ? 'Here' : 'Go'; b.addEventListener('click', () => { overlay('rooms', false); G.loop = null; G.seat = null; G.mode = 'moving'; hint(''); forceDark(1.6, () => { loadRoom(i); save(); }); }); d.appendChild(sp); d.appendChild(b); L.appendChild(d); });
-    overlay('menu', false); overlay('rooms', true); if (hereRow) hereRow.scrollIntoView({ block: 'center' });
+    if (only) { const h = document.createElement('p'); h.style.cssText = 'font-size:13px;opacity:.8;margin:0 0 6px;text-align:left'; if (show.size) { const g = document.createElement('button'); g.className = 'go'; g.style.cssText = 'width:100%;margin:0 0 10px'; const f = firstChanged(); g.textContent = 'Go to the first: ' + (f + 1) + '. ' + (ROOM_NAMES[f] || ''); g.addEventListener('click', () => goRoom(f)); L.appendChild(g); } h.textContent = show.size ? 'New or changed rooms (' + show.size + '). Turn the switch off in the pause menu to see all.' : 'No new or changed rooms left to play. Turn the switch off in the pause menu to see all.'; L.appendChild(h); }
+    let hereRow = null; ROOMS.forEach((f, i) => { if (only && !show.has(i)) return; if (L.lastChild == null || L.lastChild.dataset.ph !== PHASES[i]) { const h = document.createElement('div'); h.dataset.ph = PHASES[i]; h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; d.dataset.ph = PHASES[i]; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (isChanged(rid) ? '\u2605 ' : isNew(rid) && G.opts.onlyChanged ? '\u2022 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
+      const b = document.createElement('button'); b.textContent = i === G.ix ? 'Here' : 'Go'; b.addEventListener('click', () => goRoom(i)); d.appendChild(sp); d.appendChild(b); L.appendChild(d); });
+    overlay('menu', false); overlay('rooms', true); if (hereRow && !only) hereRow.scrollIntoView({ block: 'center' });
   });
   if ($('optKeeps')) $('optKeeps').addEventListener('click', showKeeps);
   $('optRoom').addEventListener('click', () => { overlay('menu', false); G.mode = 'moving'; forceDark(1.6, () => loadRoom(G.ix)); });
