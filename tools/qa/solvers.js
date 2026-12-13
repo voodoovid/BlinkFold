@@ -136,7 +136,10 @@ window.SOLVE = (() => {
       if (!R().open) return 'not open ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async garden() {
-      await Q.blink(20, () => B.beats >= 5); if (!R().bloom) return 'no bloom'; await Q.use('bud'); if (!G.hasKey) return 'no key from bud'; await Q.use('door');
+      // v9.0: the vine stops at four joints, under the sun. Bring the blind (and the sun) down to it.
+      await Q.blink(20, () => B.beats >= 7); if (R().bloom) return 'bloomed by resting alone'; if (R().debug().grown !== 4) return 'vine did not stop at four ' + JSON.stringify(R().debug());
+      for (let i = 0; i < 2; i++) { await Q.gaze('blind', { move: false }); await Q.blink(.5); }
+      if (!R().bloom) return 'no bloom ' + JSON.stringify(R().debug()); await Q.use('bud'); if (!G.hasKey) return 'no key from bud'; await Q.use('door');
     },
     async turn() {
       G.yaw = Math.PI; await Q.frames(3); await Q.blink(); const k = R().real; if (k < 0) return 'no door behind'; await Q.use('door' + k);
@@ -171,8 +174,13 @@ window.SOLVE = (() => {
       if (G.z > -1.5) return 'did not cross'; G.seat = null; await Q.frames(3); await Q.use('door');
     },
     async view() {
-      Q.goto({ x: 1.7, z: 3.4 }); Q.face({ x: -1.3, y: 1.6, z: -5.97 }); await Q.frames(3); await Q.blink();
-      if (!R().open) return 'door not made: near ' + R().near; await Q.use('door');
+      // v9.0: from the spot the coat stand is in the picture, and calling it from there keeps it in the picture. Call it aside first.
+      const V = { x: 1.7, z: 3.4 }, D = { x: -1.3, y: 1.6, z: -5.97 }, at = async () => { G.x = V.x; G.z = V.z; Q.face(D); G.pitch = 0; await Q.frames(3); await Q.sleep(350); };
+      await at(); await Q.blink(); if (R().open) return 'door made with the coat stand in the way'; if (!R().debug().spoiled) return 'spoilt picture not counted ' + JSON.stringify(R().debug());
+      await at(); await Q.blink(); if (R().open) return 'door made on the second try from the spot';
+      G.x = -2.2; G.z = -1.0; await Q.gaze('stand', { move: false }); await Q.blink(); if (th('stand').x > -.2) await Q.blink();
+      await at(); if (R().debug().spoilt) return 'stand still in the way ' + JSON.stringify(R().debug()); await Q.blink();
+      if (!R().open) return 'door not made ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async bridge() {
       const p = i => th('plank' + i);
@@ -330,8 +338,13 @@ window.SOLVE = (() => {
     },
     // Fold rooms: touch the tab, look at it, shut the eyes
     async pleat() {
+      // v9.0: the key hangs in the hole, out of reach from the near side, and is folded away with it. Cross, then smooth the pleat out from the far side.
+      await Q.use('key'); if (G.hasKey) return 'key reached from the near side';
       if (!await pickTab('tab2')) return 'could not choose the tab over the hole'; await Q.blink(); if (!R().debug().want[2]) return 'hole not pleated: ' + JSON.stringify(R().debug());
-      await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+      if (!th('key').gone) return 'key not folded away with the hole';
+      await Q.walk({ x: 1.2, z: G.z - 2.6 }); if (!await pickTab('tab2')) return 'could not choose the hole tab from the far side'; await Q.blink();
+      if (R().debug().want[2]) return 'hole still pleated: ' + JSON.stringify(R().debug());
+      await Q.use('key'); if (!G.hasKey) return 'no key ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async half() {
       if (!await pickTab('tab1')) return 'could not choose the middle crease'; await Q.blink(); const d = R().debug(); if (d.ten !== 'gone' || d.key < -1) return 'after fold ' + JSON.stringify(d);
