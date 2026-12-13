@@ -2803,7 +2803,7 @@
     lights(g, { spot: [0, 2.95, 2.6, 0, 0, -1.6, 1.15, 1.2], points: [[0, 2.2, 1.4, 0xf1b765, .9, 8], [0, 2.2, -4.2, 0xf1b765, .8, 7], [-3.0, 1.2, 1.0, 0xffffff, .5, 4]], amb: .5 });
     const WZ = -1.6, CH = .36, gap = { x0: -.45, x1: .45, z0: WZ - .45, z1: WZ + .45, off: true };
     R.walk = [{ x0: -3.1, x1: 3.1, z0: WZ + .4, z1: 4.0 }, gap, { x0: -3.1, x1: 3.1, z0: -5.5, z1: WZ - .4 }]; R.start = { x: 0, z: 3.2, yaw: 0 }; R.fog = [12, 34];
-    const bm = [0x9c4a34, 0xa9553a, 0x8f432f].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0xcfc3a6, specular: 0, shininess: 0 });
+    const bm = [0xefebe2, 0xe6e1d5, 0xf4f1ea].map(c => new T.MeshPhongMaterial({ color: c, specular: 0, shininess: 0 })), mortar = new T.MeshPhongMaterial({ color: 0x8f8a80, specular: 0, shininess: 0 });   // v8.3: white brick (Thomas), off-white card with grey mortar
     const brick = (x, c, w) => { const m = new T.Mesh(new T.BoxGeometry(w - .03, CH - .04, .24), bm[(Math.round(x * 7) + c * 2 + 30) % 3]); m.position.set(x, c * CH + CH / 2, WZ); m.castShadow = true; g.add(m); return m; };
     // the wall either side of the gap, left unfinished: the top steps down towards the middle
     [-1, 1].forEach(sd => { for (let c = 0; c < 7; c++) { const off = c % 2 ? .3 : 0; for (let x = .6 + off; x < 3.5; x += .6) { const top = sd < 0 ? (x > 2.2 ? 7 : x > 1.3 ? 6 : 4) : (x > 2.6 ? 6 : x > 1.5 ? 5 : 3); if (c >= top) continue; const w = Math.min(.6, 3.5 - x); brick(sd * (x + w / 2), c, w); } if (off) brick(sd * .75, c, .3); }
