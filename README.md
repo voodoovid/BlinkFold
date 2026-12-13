@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v8.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v8.3 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -13,6 +13,11 @@ One shift in three phases: **Day** (Front Desk, Kitchen: calm, you meet the Lodg
 Two puzzles use the phone itself. At night, a card on the mantel is written to be read edge-on: it stays blank until the phone lies flat, and only reads when you sight along the screen (elsewhere, a slider tilts the card). At dawn there are two doors, and with headphones you can hear which one something is breathing behind, whatever the House tells you (a little light under that door is the clue without stereo).
 
 Drag to look, press and hold to walk the way you are facing (let go to stop), tap a thing to use it. While walking, sliding the finger turns the view exactly as it does standing still, so left and right mean one thing; a second finger can look around too. The Kitchen and Dining Room share one puzzle idea: a door latched to a loose floorboard that only something heavy holds down, and things come straight at where you stand. What the House says in the dark is shown again when your eyes reopen and kept in the Ledger, with a chime when it has finished speaking, so the game can be played face-down. The House also fidgets: from the third blink in each room, things that no puzzle needs come and go while your eyes are shut, a little by day, a lot at night, and some only ever show in the corner of your eye. Everything else goes quiet while the House speaks.
+
+
+## Hints (v8.3)
+
+No written hint shows at the top of a room on entering (the "Aim:" banner and the goal banners of the tilt rooms and The Passage are gone, at Thomas's ask); each room's aim is still in the pause menu. Spoken House hints (said-keys `h`, `h1`, `h2` ...) are paced by `hintPaced` in `game.js`: none before `HINT_FIRST` (75 s) in a room, then at least `HINT_GAP` (60 s) apart. While one is held, the room's `line()` is asked as if it had been said, so the House says its other lines instead. The Long Hall's `h1` to `h6` are story, never held. The control how-tos (first room, narrowed eyes, tilt tip while shut) stay. `tools/qa/hints.js` and `aim.js` still expect the old banner.
 
 ## Upstairs (v1.8)
 
