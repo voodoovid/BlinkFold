@@ -27,19 +27,46 @@ const said = (t, p) => p === 'night' ? [t] : p === 'dawn' ? [GENTLE[t], DAWN[t] 
 const groups = {};   // group -> ordered unique texts
 const add = (g, t) => { (groups[g] || (groups[g] = [])); if (!Object.values(groups).some(L => L.includes(t))) groups[g].push(t); };
 
+// Lines that R.line builds from pieces at run time. Each entry lists every line the room can build, so all of them get recorded.
+// Any other R.line return that is not plain text is reported below (UNHANDLED) so a new room cannot slip through silently.
+const arr = (body, name) => Function('return ' + new RegExp('\\b' + name + ' = (\\[[^\\]]*\\])').exec(body)[1])();
+const DYNAMIC = {
+  // "That time, your back was to the door that now stands by <the clock|...>. Go and find it."
+  roomTurn: body => arr(body, 'NAMES').map(n => 'That time, your back was to the door that now stands by ' + n + '. Go and find it.'),
+  // "This time it is the one on the <far wall, left|...>. Would I lie about family?"
+  roomPortraits: body => arr(body, 'WHERE').map(w => 'This time it is the one on the ' + w + '. Would I lie about family?'),
+  // the spot-the-difference loop's verdicts, said in the dark (forceDark in roomLoop)
+  roomLoop: body => [...arr(body, 'SAY_OK'), 'No. Nothing had changed. You imagined it. From the beginning.', ...arr(body, 'WHAT').map(w => 'No. ' + w + ' You walked straight past it. From the beginning.')],
+  // the hot/cold room's last nudge: "Oh, come along. It is <at the far end, |about the middle, ><on the left|on the right> as you came in."
+  roomWarm: () => [].concat(...['at the far end, ', 'about the middle, '].map(a => ['on the left as you came in.', 'on the right as you came in.'].map(b => 'Oh, come along. It is ' + a + b))),
+  // the safe's three clues, for every code of three different digits 1 to 9 (mirrors TELL in roomSafe)
+  roomSafe: body => { const WORDS = arr(body, 'WORDS'), out = new Set();
+    for (let a = 1; a < 10; a++) for (let b = 1; b < 10; b++) for (let c = 1; c < 10; c++) { if (a === b || b === c || a === c) continue;
+      const d2 = b - a, d3 = c - a - b;
+      out.add('The first number is ' + WORDS[a] + '.');
+      out.add('The second number is the first, ' + (d2 > 0 ? 'and ' + WORDS[d2] + ' more.' : 'less ' + WORDS[-d2] + '.'));
+      out.add('The third number is the first two added together' + (d3 > 0 ? ', and ' + WORDS[d3] + ' more.' : d3 < 0 ? ', less ' + WORDS[-d3] + '.' : '. Nothing more.')); }
+    return [...out]; },
+};
 const perRoom = [];
 ROOMS.forEach((fn, i) => {
   const a = src.indexOf('function ' + fn + '()'), b = src.indexOf('\n  }\n', a), body = src.slice(a, b);
   let found = [];
   const m = /R\.line = [\s\S]*?\n    \};/.exec(body); if (m) found = found.concat(lits(m[0]));
   body.replace(/Voice\.say\(('(?:[^'\\]|\\.)*')\)/g, (_, l) => { found.push(Function('return ' + l)()); });
+  // lines set while you play and handed to R.line through R.say (the hot/cold room, the origami table)
+  body.replace(/R\.say = [\s\S]*?;/g, m => { found.push(...lits(m)); });
+  if (DYNAMIC[fn]) found.push(...DYNAMIC[fn](body));
+  else if (m) for (const r of m[0].matchAll(/return \[[^,]+,([^\n]*)\];/g)) { const e = r[1].replace(LIT, "''"); if (/\+|\b[A-Z][A-Z_]*\[/.test(e)) console.warn('UNHANDLED: ' + fn + ' builds a line at run time; add it to DYNAMIC in tools/voice.js:' + r[1].slice(0, 90)); }
   perRoom.push([fn, [].concat(...found.map(t => said(t, PHASES[i])))]);
 });
 const common = [];
 // a line spoken in more than one room lives in "common", which is always loaded
 perRoom.forEach(([fn, L]) => L.forEach(t => { if (perRoom.filter(q => q[1].includes(t)).length > 1) common.push(t); }));
-[/const BETWEEN = \[[\s\S]*?\];/, /const IDLE = \[[^\]]*\];/].forEach(re => { const m = re.exec(src); if (m) common.push(...lits(m[0].replace(/^const \w+ = /, ''))); });
+// BETWEEN and IDLE are all speech, so every string counts, however short ("Mm." was skipped by the length filter and fell back to the phone voice)
+[/const BETWEEN = \[[\s\S]*?\];/, /const IDLE = \[[^\]]*\];/].forEach(re => { const m = re.exec(src); if (m) common.push(...(m[0].match(LIT) || []).map(l => Function('return ' + l)())); });
 src.replace(/forceDark\([^\n]*?,\s*('(?:[^'\\]|\\.)*')\)/g, (_, l) => { common.push(Function('return ' + l)()); });
+for (const m of src.matchAll(/forceDark\([^\n]*/g)) { const a = m[0].replace(LIT, "''"); if (/,\s*[^,]*(\+|\b[A-Z][A-Z_]*\[)[^,]*\);?/.test(a) && !/roomLoop|SAY_OK|BETWEEN\[/.test(m[0]) && !/\},\s*'(?:[^'\\]|\\.)*'\)/.test(m[0])) console.warn('UNHANDLED: a forceDark line is built at run time; add it to DYNAMIC in tools/voice.js: ' + m[0].slice(0, 90)); }
 common.push('I am the house.');
 common.forEach(t => ['day', 'night', 'dawn'].forEach(p => said(t, p).forEach(x => add('common', x))));
 perRoom.forEach(([fn, L]) => L.forEach(t => add(fn, t)));
