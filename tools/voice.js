@@ -38,7 +38,8 @@ ROOMS.forEach((fn, i) => {
 const common = [];
 // a line spoken in more than one room lives in "common", which is always loaded
 perRoom.forEach(([fn, L]) => L.forEach(t => { if (perRoom.filter(q => q[1].includes(t)).length > 1) common.push(t); }));
-[/const BETWEEN = \[[\s\S]*?\];/, /const IDLE = \[[^\]]*\];/].forEach(re => { const m = re.exec(src); if (m) common.push(...lits(m[0].replace(/^const \w+ = /, ''))); });
+// BETWEEN and IDLE are all speech, so every string counts, however short ("Mm." was skipped by the length filter and fell back to the phone voice)
+[/const BETWEEN = \[[\s\S]*?\];/, /const IDLE = \[[^\]]*\];/].forEach(re => { const m = re.exec(src); if (m) common.push(...(m[0].match(LIT) || []).map(l => Function('return ' + l)())); });
 src.replace(/forceDark\([^\n]*?,\s*('(?:[^'\\]|\\.)*')\)/g, (_, l) => { common.push(Function('return ' + l)()); });
 common.push('I am the house.');
 common.forEach(t => ['day', 'night', 'dawn'].forEach(p => said(t, p).forEach(x => add('common', x))));
