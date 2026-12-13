@@ -11,20 +11,30 @@ window.SOLVE = (() => {
       for (let i = 0; i < 6 && !G.hasKey; i++) { await Q.gaze('key'); await Q.blink(); if (Math.hypot(key.x - G.x, key.z - G.z) <= key.reach) await Q.use('key', { stay: true }); }
       if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async kitchen() {
-      const sack = th('sack'), p = lineUp({ x: -1.2, z: 1.2 }, sack, 1.3); Q.goto(p);
-      for (let i = 0; i < 5 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }
-      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2); await Q.use('door');
+    async kitchen() {   // v8.4: from the corner the flour stops short on its own; the stool, fetched from behind it, shoves it onto the board
+      const sack = th('sack'), stool = th('stool'), C = { x: -2.6, z: 3.0 }; Q.goto(C);
+      for (let i = 0; i < 7 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }
+      if (R().itOn) return 'flour reached the board without the stool'; if (S.ARG === 'nostool') return 'ok: stops short at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2);
+      Q.goto({ x: -2.5, z: -3.0 }); for (let i = 0; i < 6 && stool.z > -1.2; i++) { await Q.gaze('stool'); await Q.blink(); }   // bring the stool round behind the flour
+      Q.goto(C); for (let i = 0; i < 6 && !R().itOn; i++) { await Q.gaze('stool'); await Q.blink(); }
+      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2) + ' stool ' + stool.x.toFixed(2) + ',' + stool.z.toFixed(2); await Q.use('door');
     },
-    async parlour() {
+    async parlour() {   // v8.4: it keeps the key while it faces you; send it to the glass over the mantel and take the key from behind
       const ten = R().tenant; Q.goto({ x: 0, z: -.25 }); await Q.gaze(ten); await Q.blink();
-      const d = Math.hypot(ten.x - G.x, ten.z - G.z); if (d < 1) return 'tenant too close ' + d;
-      await Q.use('tkey', { stay: true }); if (!G.hasKey) return 'no key, tenant at ' + d.toFixed(2); await Q.use('door');
+      await Q.use('tkey', { stay: true }); if (G.hasKey) return 'key came off from the front';
+      Q.goto({ x: 2.2, z: .6 }); for (let i = 0; i < 4 && Math.hypot(ten.x + 2.75, ten.z + .9) > .8; i++) { await Q.gaze('glass'); await Q.blink(); }
+      if (!R().turned) return 'it never went to the glass'; Q.goto({ x: ten.x + 1.1, z: ten.z - .5 });
+      await Q.use('tkey', { stay: true }); if (!G.hasKey) return 'no key from behind, tenant at ' + ten.x.toFixed(1) + ',' + ten.z.toFixed(1); await Q.use('door');
     },
-    async dining() {
-      const ten = R().tenant, p = lineUp({ x: .6, z: -.2 }, ten, 1.4); Q.goto(p);
-      for (let i = 0; i < 5 && !R().itOn; i++) { await Q.gaze(ten); await Q.blink(); }
-      if (!R().itOn) return 'tenant not on board'; await Q.use('door');
+    async dining() {   // v8.4: standing on the board it weighs nothing; put the armchair on the board, then fetch it into the chair so it sits
+      const ten = R().tenant, arm = th('armchair'), bd = { x: .6, z: -.2 }, on = t => Math.hypot(t.x - bd.x, t.z - bd.z) < .55;
+      Q.goto(lineUp(bd, ten, 1.4)); for (let i = 0; i < 5 && !on(ten); i++) { await Q.gaze(ten); await Q.blink(); }
+      if (R().weighted) return 'the board dipped under it standing'; if (!on(ten)) return 'tenant never reached the board';
+      Q.goto({ x: 2.6, z: -3.6 }); for (let i = 0; i < 3 && on(ten); i++) { await Q.gaze(ten); await Q.blink(); }   // draw it off again
+      Q.goto(lineUp(bd, arm, .95)); for (let i = 0; i < 5 && !on(arm); i++) { await Q.gaze('armchair'); await Q.blink(); }
+      if (!on(arm)) return 'armchair not on board at ' + arm.x.toFixed(2) + ',' + arm.z.toFixed(2);
+      Q.goto(lineUp(arm, ten, 1.7)); for (let i = 0; i < 6 && !R().sat; i++) { await Q.gaze(ten); await Q.blink(); }
+      if (!R().sat) return 'it never sat'; if (!R().itOn) return 'sat, but the board did not dip'; await Q.use('door');
     },
     async hall() {
       const wall = th('endwall');
@@ -79,8 +89,10 @@ window.SOLVE = (() => {
       await Q.gaze('jar2'); await Q.gaze('jar4'); await Q.blink(); await Q.gaze('jar3'); await Q.gaze('jar5'); await Q.blink();
       await Q.until(() => R().open, 6000, 'scales never level'); if (!R().open) return 'scales not level'; await Q.use('door');
     },
-    async gates() {
-      await Q.gaze('gate0'); await Q.blink(); await Q.use('lever1'); await Q.sleep(1200); await Q.use('door');
+    async gates() {   // v8.4: looking at a lowered gate does nothing; raise two, stare one of them down, pull the lever for the other two
+      await Q.gaze('gate0'); await Q.blink(); if (R().drops) return 'a lowered gate moved'; await Q.use('lever1'); await Q.sleep(600); await Q.use('lever1'); await Q.sleep(600);
+      await Q.use('lever0'); await Q.sleep(1500); await Q.gaze('gate1'); await Q.blink(); if (R().drops !== 1) return 'gate II did not come down: drops ' + R().drops;
+      await Q.use('lever1'); await Q.sleep(1500); await Q.use('door');
     },
     async music() {
       for (let r = 0; r < 3; r++) {
@@ -114,13 +126,16 @@ window.SOLVE = (() => {
       const h = th('hatch'); Q.goto({ x: 1.2, z: .8 }); Q.face({ x: h.x, y: 2.97, z: h.z }); await Q.frames(3); await Q.blink();
       if (h.ng === 2) return 'hatch did not come back'; await Q.use('cord'); if (!R().down) return 'cord did nothing'; await Q.sleep(300); await Q.use('ladder');
     },
-    async drawers() {
-      G.opts.sound = false; await Q.blink(2.2); const m = /knock: (\w+)/.exec(sub()); G.opts.sound = true; if (!m) return 'no knock shown: ' + sub();
-      const i = ['top', 'second', 'middle', 'fourth', 'bottom'].indexOf(m[1]); await Q.use('drawer' + i); await Q.sleep(300); if (!G.hasKey) return 'key not in drawer ' + i; await Q.use('door');
+    async drawers() {   // v8.4: the trap: pull out an empty drawer, keep the eyes shut until the knocking stops, take the key from it
+      const i = (R().debug().pos + 3) % 5; await Q.use('drawer' + i); await Q.sleep(300); if (G.hasKey) return 'key was in the drawer opened as a trap';
+      await Q.blink(12, () => R().trapped); await Q.sleep(400); const d = R().debug(); if (!d.trapped || d.pos !== i) return 'key not trapped: ' + JSON.stringify(d);
+      await Q.blink(4); if (R().debug().pos !== i) return 'key left the open drawer';
+      await Q.use('drawer' + i); await Q.sleep(300); if (!G.hasKey) return 'key not taken from drawer ' + i; await Q.use('door');
     },
-    async boiler() {
-      for (const v of [0, 2, 4]) { await Q.gaze('valve' + v); await Q.blink(); }
-      if (!R().open) return 'gauges not green'; await Q.sleep(900); await Q.use('door');
+    async boiler() {   // v8.4: 11001 at the start; a blink with no valve in view flips all, a valve flips its neighbours only
+      Q.face({ x: G.x, y: 1.6, z: G.z + 5 }); await Q.frames(3); await Q.blink(); if (R().debug().on !== '00110') return 'no breath: ' + JSON.stringify(R().debug());
+      Q.goto({ x: -2.6, z: -2.2 }); for (const v of [1, 3, 0]) { await Q.gaze('valve' + v); await Q.blink(); }
+      if (!R().open) return 'gauges not green: ' + JSON.stringify(R().debug()); await Q.sleep(900); await Q.use('door');
     },
     async lift() { await Q.use('lever'); await Q.blink(20, () => B.beats >= 1); await Q.blink(20, () => B.beats >= 2); if (!R().there) return 'not at five'; await Q.use('door'); },
     async dark() { await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.blink(); if (!R().shifted) return 'door did not move'; await Q.use('door'); },   // v5.6: the door moves on the first blink after the key is taken
@@ -162,8 +177,11 @@ window.SOLVE = (() => {
       for (let i = 0; i < 3; i++) { await Q.blink(); const c = R().debug(); if (c < 0) return 'nothing changed'; await Q.use('port' + c); await Q.sleep(500); if (G.mode !== 'play') return 'caught'; }
       if (!R().open) return 'not open after three'; await Q.use('door');
     },
-    async mirror() {
-      await Q.gaze('key'); await Q.blink(); if (!R().came) return 'key did not come through'; await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    async mirror() {   // v8.4: the key has no twin and will not come; fetch your own table up to the glass, its twin brings the key, then fetch the key through
+      await Q.gaze('key'); await Q.blink(); if (R().came) return 'key came through from across the room';
+      Q.goto({ x: -.9, z: -2.55 }); for (let i = 0; i < 6 && R().debug().key[1] < -4.5; i++) { await Q.gaze('table'); await Q.blink(); }
+      if (R().debug().key[1] < -4.5) return 'twin table never reached the glass: ' + JSON.stringify(R().debug());
+      await Q.gaze('key'); await Q.blink(); if (!R().came) return 'key did not come through: ' + JSON.stringify(R().debug()); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
     async safe() {
       const heard = []; for (let i = 0; i < 3; i++) { await Q.blink(4); heard.push(document.getElementById('said').textContent); }
@@ -217,12 +235,16 @@ window.SOLVE = (() => {
       for (const d of ['right', 'away', 'right', 'towards', 'left']) { G.yaw = 0; await pourDir(d); }
       await Q.sleep(600); if (!R().open) return 'crates at ' + JSON.stringify(R().debug()); await Q.use('door');
     },
-    async warm() {
-      await Q.blink(4); const said = document.getElementById('said').textContent; const d = R().debug(); Q.goto({ x: d.sp[0], z: d.sp[1] }); await Q.blink(); if (!R().found) return 'not found standing on it';
-      note('first line: ' + said.slice(-40)); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    async warm() {   // v8.4: the trunk stands on the spot; fetch it off, then rest on the spot
+      const d = R().debug(), sp = { x: d.sp[0], z: d.sp[1] }, k = Math.hypot(sp.x, sp.z) || 1, near = { x: sp.x - sp.x / k * 1.5, z: sp.z - sp.z / k * 1.5 }, trunk = th('trunk');
+      Q.goto(near); await Q.blink(); if (R().found) return 'found with the trunk still on it'; if (!R().hot) return 'not hot beside the trunk';
+      for (let i = 0; i < 4 && R().debug().under; i++) { Q.goto({ x: near.x - sp.x / k * 1.2, z: near.z - sp.z / k * 1.2 }); await Q.gaze('trunk'); await Q.blink(); }
+      if (R().debug().under) return 'trunk would not come off the spot'; Q.goto(sp); await Q.blink(); if (!R().found) return 'not found standing on it, trunk at ' + trunk.x.toFixed(1) + ',' + trunk.z.toFixed(1);
+      await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async hide() {
-      for (let i = 0; i < 3; i++) { await Q.blink(); await Q.use('lodger'); await Q.sleep(400); if (R().debug().found !== i + 1) return 'could not touch him at piece ' + R().debug().at + ' (found ' + R().debug().found + ')'; }
+    async hide() {   // v8.4: first find by walking round; then look at one neighbour, blink, and guess the other
+      await Q.blink(); let at = R().debug().at; await Q.use('pc' + at); await Q.sleep(400); if (R().debug().found !== 1) return 'first find failed at piece ' + at;
+      for (let i = 2; i <= 3; i++) { await Q.gaze('pc' + (at + 1) % 5); await Q.blink(); const d = R().debug(); if (!d.forced || d.at !== (at + 4) % 5) return 'he was not forced: at ' + d.at + ' from ' + at; at = d.at; await Q.use('pc' + at); await Q.sleep(400); if (R().debug().found !== i) return 'find ' + i + ' failed'; }
       if (!R().open) return 'not open'; await Q.use('door');
     },
     async sizes() {
@@ -247,7 +269,11 @@ window.SOLVE = (() => {
     }
     ,
     // Crease rooms (v7.2): touch each dotted line, then shut the eyes
-    async dotted() {
+    async dotted() {   // v8.4: nothing but a seam at first; let the pleat out, then fold each hole shut
+      if (R().debug().want.join('') !== '01110') return 'does not start folded: ' + JSON.stringify(R().debug());
+      await Q.use('door', { stay: true }); if (G.hasKey || S.room !== R()) return 'door opened without the key';
+      if (!await Q.use('crease1', { stay: true })) return 'could not crease the seam'; await Q.blink(); await Q.sleep(1600);
+      if (R().debug().want.join('') !== '00000') return 'pleat not let out: ' + JSON.stringify(R().debug());
       for (const id of ['crease1', 'crease2', 'crease3', 'crease4']) { if (!await Q.use(id, { stay: true })) return 'could not crease ' + id; await Q.sleep(150); }
       if (R().debug().on.join() !== '1,2,3,4') return 'creases not set: ' + JSON.stringify(R().debug()); await Q.blink();
       if (R().debug().want.join('') !== '01010') return 'holes not folded: ' + JSON.stringify(R().debug());

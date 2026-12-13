@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v8.3.1';   // shown in the game; bump on every release
+  const VERSION = 'v8.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -215,7 +215,7 @@
       ok: !!I, stop, get busy() { return !!cur; }, has: t => !!(I && I.lines[t]), missed: [], played: 0, stalled: 0,
       keep(list) { if (list) want = list; Object.keys(bufs).forEach(g => { if (want.indexOf(g) < 0) delete bufs[g]; }); want.forEach(need); },
       play(text, onend, stalled) {
-        const L = I && I.lines[text], ac = Snd.ctx; if (!L) this.missed.push(text);
+        const L = I && I.lines[text], ac = Snd.ctx; if (I && !L && this.missed.indexOf(text) < 0) { this.missed.push(text); console.warn('[voice] no Natural recording, phone voice used: ' + text + ' (re-run node tools/voice.js)'); }
         if (!L || !ac || !bufs[L[0]]) { if (L) need(L[0]); return false; }
         if (ac.state !== 'running') { Snd.wake(); return false; }
         stop(); const s = ac.createBufferSource(); s.buffer = bufs[L[0]]; s.connect(Snd.voiceOut());   // always at her own speed (the night slow-down lowered and dragged the recorded voice)
@@ -435,7 +435,17 @@
     if (!t || t.gone || t.fixed || t.ng === 2) return 0;
     let nx = t.x, nz = t.z;
     if (t.rail) nz = Math.min(t.stopZ, t.z + t.step);
-    else { const dx = G.x - t.x, dz = G.z - t.z, d = Math.hypot(dx, dz), mv = Math.min(t.step, d - t.min); if (mv < .05) return 0; nx += dx / d * mv; nz += dz / d * mv; }
+    else {
+      const dx = G.x - t.x, dz = G.z - t.z, d = Math.hypot(dx, dz); let mv = Math.min(t.step, d - t.min); t.bumped = null; if (mv < .05) return 0;
+      (t.bumps || []).forEach(o => {   // v8.4: a thing stops against another thing, or (o.pushed) shoves it along ahead of itself, never onto the guest
+        if (o.gone) return; const rr = t.r + o.r, ox = o.x - t.x, oz = o.z - t.z, b = (ox * dx + oz * dz) / d, c = ox * ox + oz * oz - rr * rr, q = b * b - c;
+        let hit; if (c <= 0) { if (b <= 0) return; hit = 0; } else { if (q < 0 || b < 0) return; hit = b - Math.sqrt(q); }
+        if (hit >= mv) return; t.bumped = o; let push = 0;
+        if (o.pushed) { const od = Math.hypot(G.x - o.x, G.z - o.z); push = Math.max(0, Math.min(mv - hit, od - o.pushed)); if (push > .02) { o.x += dx / d * push; o.z += dz / d * push; const w0 = room.walk && room.walk[0]; if (w0) { o.x = Math.max(w0.x0 + .1, Math.min(w0.x1 - .1, o.x)); o.z = Math.max(w0.z0 + .1, Math.min(w0.z1 - .1, o.z)); } o.node.position.x = o.x; o.node.position.z = o.z; o.moved++; t.shoved = o; } else push = 0; }
+        mv = Math.max(0, hit) + push;
+      });
+      if (mv < .05) return 0; nx += dx / d * mv; nz += dz / d * mv;
+    }
     const moved = Math.hypot(nx - t.x, nz - t.z); if (moved < .05) return 0;
     if (!t.hang && !t.rail) trail(room, t.x, t.z, nx, nz);
     t.x = nx; t.z = nz; t.node.position.x = nx; t.node.position.z = nz; t.moved++;
@@ -679,7 +689,7 @@
     const W = walls(g, -3.5, 3.5, -5.6, 4);
     W.e(art('bookshelf', 2), -.3, 0); deco(g, art('sofa'), -1.3, 0, 3.93, Math.PI, true); deco(g, art('sideboard'), 2.2, 0, -2.94, 0, true);
     deco(g, art('candles'), 1.72, .9, -2.86, 0, true); glow(g, 1.72, 1.4, -2.8, 1.4); odd(R, deco(g, art('radio'), 2.7, .9, -2.86, 0, true), { spots: [[2.7, .9, -2.86, 0], [-1.45, .52, 1.2, .4]] });
-    W.w(art('candles', 0), -1.5, 1.46); odd(R, W.w(art('vase', 1), -.28, 1.46)); odd(R, W.w(art('mirror'), -.9, 1.85), { flip: true }); W.w(art('longClock', 11), 3.35, 0);
+    W.w(art('candles', 0), -1.5, 1.46); odd(R, W.w(art('vase', 1), -.28, 1.46)); const glassM = W.w(art('mirror'), -.9, 1.85); W.w(art('longClock', 11), 3.35, 0);
     odd(R, W.e(art('picture', 3), 2.35, 1.6), { flip: true }); W.s(art('picture', 5), 2.9, 1.5); odd(R, W.s(art('picture', 2), -2.9, 1.5), { flip: true });
     deco(g, art('plant'), 3.12, 0, 3.62, -.6); deco(g, art('stool'), -1.45, 0, 1.2, .3, true); blocker(R, -1.45, 1.2, .25); odd(R, deco(g, art('teaset'), -1.45, .52, 1.2, .3, true)); deco(g, art('books'), -2.75, 0, 1.6, .8);
     const pl = hanging(art('pendant'), 2.4); pl.position.set(0, 0, .8); g.add(pl); glow(g, 0, 2.45, .8, 1.5); glow(g, 2.5, 1.5, -1.5, 1.9);
@@ -704,8 +714,19 @@
     const ten = thing(R, makeTenant(R, 0, -3.05)); R.tenant = ten;
     const km = cutMesh(art('key'), false); km.scale.set(.6, .6, 1); km.position.set(.03, 1.02, .03); ten.node.add(km);
     const str = new T.Mesh(new T.BoxGeometry(.01, .42, .01), new T.MeshBasicMaterial({ color: 0x1d1712 })); str.position.set(.03, 1.52, .03); ten.node.add(str);
+    // v8.4: it will not give up the key while it is facing you. Look at the glass over the mantel and blink, and it goes to its own reflection
+    // instead of to you, with its back to the room: then the key comes off its neck from behind. (The clock at four still puts it to sleep.)
+    const MP = { x: -2.75, z: -.9 }, glass = thing(R, { id: 'glass', name: 'the glass', node: glassM, x: glassM.position.x, z: glassM.position.z, fixed: true, solid: false, reach: 2.2,
+      far: 'A glass over the mantel. The doorway is in it. So is what stands in the doorway.', use() { caption('The glass over the mantel. It shows the room behind you, and the thing in it. The thing seems to like that.', 4600); } });
+    const behind = () => R.turned && (G.x - ten.x) * (MP.x - ten.x) + (G.z - ten.z) * (MP.z - ten.z) < 0;
+    R.onStep = (t, moved) => {
+      if (t === ten && moved) R.turned = false;
+      if (t !== glass || R.asleep) return; const dx = MP.x - ten.x, dz = MP.z - ten.z, d = Math.hypot(dx, dz), mv = Math.min(ten.step, d - .7); R.turned = true; R.glassN = (R.glassN || 0) + 1;
+      if (mv > .05) { trail(R, ten.x, ten.z, ten.x + dx / d * mv, ten.z + dz / d * mv); ten.x += dx / d * mv; ten.z += dz / d * mv; ten.node.position.x = ten.x; ten.node.position.z = ten.z; Snd.drag(panOf(ten), distTo(ten)); buzz([40, 40, 90]); }
+    };
     const tk = { id: 'tkey', lookable: false, host: ten, reach: 1.6, far: 'Closer. It cannot move while you watch it.',
-      use() { tk.gone = true; km.visible = str.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key, off its neck. It did not move.'); } };
+      use() { if (!R.asleep && !behind()) { R.snatch = (R.snatch || 0) + 1; Snd.rattle(); buzz(40); caption(R.turned ? 'It sees your hand in the glass, and covers the key. Not from this side.' : 'Its hand closes over the key. It will not give it up while it is looking at you.', 4600); return; }
+        tk.gone = true; km.visible = str.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption(R.asleep ? 'The key, off its neck. It did not move.' : 'The key, off its neck, from behind. It is busy with the glass.'); } };
     km.userData.thing = tk; R.hits.push(km);
     thing(R, { id: 'door', node: standing(art('door', 3), 0), x: 0, z: -5.0, r: .4, reach: 1.8, solid: false,
       far: 'It is standing in the doorway.',
@@ -714,6 +735,8 @@
       const s = R.said;
       if (!s.a) return ['a', 'That was the Lodger. After dark it is the Tenant, and it does not nestle.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
+      if (R.turned && !G.hasKey && !s.t) return ['t', 'There. It has found itself in the glass. It was handsome once. Let it look.'];
+      if (R.snatch && !R.turned && !s.g) return ['g', 'It will not let go while it is looking at you. And it is always looking at you. It has nothing better to look at.'];
       if (ten.moved && !s.p) return ['p', 'Closer. You asked for that, you know.'];
       if (G.hasKey && !s.k) return ['k', 'It will want that back.'];
       if (R.asleep && !s.z) return ['z', 'Who told you about the clock? No matter. It only wanted a nap.'];
@@ -721,6 +744,7 @@
       if (R.n >= 4 && !R.asleep && !s.m) return ['m', 'Do not trouble with the card on the mantel. It was not written for you.'];
       if (R.fidgets >= 4 && !s.f) return ['f', 'Stop counting the pictures. There are as many as there need to be.'];
       if (!s.l) return ['l', 'I do not want it to reach you. I only want your rounds done by morning.'];
+      if (R.n >= 8 && R.snatch && !R.turned && !R.asleep && !G.hasKey && !s.h) return ['h', 'It was vain, when it was the Lodger. I took down every glass but one.'];
       return null;
     };
     R.onOpen = () => { if (G.ledger && !G.ledgerSeen) { G.ledgerSeen = true; $('btnLedger').classList.add('new'); Snd.scratch(); } };
@@ -820,7 +844,7 @@
     odd(R, W.w(art('shelfJars'), -2.5, 1.5), { spots: [[-2.97, 1.5, -2.5, H2], [-2.97, 2.0, -2.5, H2]] }); W.w(art('shelfJars', 1), -1.0, 1.9); W.w(art('windowMoon'), 1.3, .95);
     W.e(art('dresser'), -1.6, 0); W.e(art('windowMoon'), 1.7, .95); odd(R, W.e(art('picture', 0), .1, 1.6), { flip: true }); W.e(art('coatHooks'), 3.0, 1.0);
     W.s(art('noticeboard'), -1.6, 1.3); odd(R, W.s(art('picture', 5), .2, 1.5), { spots: [[.2, 1.5, 3.47, Math.PI], [.95, 1.5, 3.47, Math.PI]] }); W.s(art('shelfJars', 2), 1.9, 1.6);
-    deco(g, art('mop'), -2.7, 0, 3.2, .5, true); deco(g, art('crate'), -2.6, 0, -1.7, .7, true); deco(g, art('plant', 1), 2.72, 0, 3.25, -.5);
+    deco(g, art('mop'), -2.7, 0, .9, .5, true); deco(g, art('crate'), -2.6, 0, -1.7, .7, true); deco(g, art('plant', 1), 2.72, 0, 3.25, -.5);
     // the table, laid for nobody
     table(g, 1.3, .2, 1.7, .95, .78); blocker(R, .85, .2, .62); blocker(R, 1.75, .2, .62);
     deco(g, art('bowl'), .85, .81, .3, 0, true); odd(R, deco(g, art('bread'), 1.6, .81, .45, .2, true)); odd(R, deco(g, art('teaset'), 1.5, .81, -.05, -.1, true), { off: true });
@@ -828,26 +852,30 @@
     const pl = hanging(art('pendant'), 2.4); pl.position.set(1.3, 0, .2); g.add(pl); glow(g, 1.3, 2.45, .2, 1.5);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-.7, 0, -3.3, .3], [1.25, .81, .2, 0], [2.55, 0, 2.9, -.6], [-2.5, 0, .3, .9], [-.2, 0, 3.2, 2.8]] });
     const st2 = deco(g, art('stool'), -1.9, 3, 1.9, .4); st2.rotation.z = Math.PI; odd(R, st2, { off: true });   // a stool, sat on the ceiling
-    odd(R, W.w(art('door', 0), 2.6, 0), { shy: true, spots: [[-2.97, 0, 2.6, H2], [-2.97, 0, -.2, H2]] });
+    odd(R, W.w(art('door', 0), 1.0, 0), { shy: true, spots: [[-2.97, 0, 1.0, H2], [-2.97, 0, -.2, H2]] });
     lay(g, art('letters'), -.4, .012, 2.6, .4);
     secret(R, odd(R, W.s(art('door', 5), -.4, 0), { off: true }), 'bricks');
     lights(g, { spot: [.2, 2.95, 1.6, -.2, 0, -.6, 1.15, 1.1], points: [[-2.1, 1.0, -3.2, 0xf1b765, .9, 5.5]], amb: .5 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.3, z1: 3.1 }]; R.start = { x: .3, z: 2.8, yaw: 0 }; R.fog = [8, 26];
 
-    const sack = thing(R, { id: 'sack', node: standing(art('sack'), .2), x: -2.3, z: -2.8, r: .34, step: 1.3 });
-    const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: .1, z: 1.0, r: .25 });
-    boardPuzzle(R, { x: -1.2, z: 1.2, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
+    // v8.4: the board lies in the corner, where nobody can stand beyond it, and the flour keeps its distance from people (min 1.6): on its own it
+    // always stops short of the board. The stool is not shy, and things shove things: get the stool behind the flour and fetch it, and it pushes the flour on.
+    const sack = thing(R, { id: 'sack', node: standing(art('sack'), .2), x: -2.3, z: -2.8, r: .34, step: 1.3, min: 1.6 });
+    const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: 1.9, z: 2.2, r: .25, min: .5 }); sack.bumps = [stool]; stool.bumps = [sack]; sack.pushed = .5;
+    boardPuzzle(R, { x: -2.15, z: 2.55, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
       latched: 'Latched. A wire runs from the latch, under the floor, to the loose board.',
       sayMe: 'The board dips. Across the room, the latch lifts. Step off, and it drops.', sayIt: 'The board dips under the flour. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a stool.' });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board. Houses are simple, really.'];
+      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board, in the corner behind you. Houses are simple, really.'];
       if (R.itOn && !s.w) return ['w', 'There. The flour is holding the door for you. Polite of it.'];
       if (R.wasOn && !R.itOn && !s.o) return ['o', 'One look too many. It came on past the board. Things do not know when to stop.'];
       if (R.meOn && !s.m) return ['m', 'Yes. It opens while you stand there. You cannot be in two places. I can, but I am a house.'];
-      if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you. So where you stand is where it aims.'];
+      if (stool.shoved && !R.wasOn && !s.b) return ['b', 'The stool gave the flour a shove. Furniture has no manners. It does not go round.'];
+      if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you, and stops a good step short. It is shy of people.'];
       if (R.n >= 3 && !sack.moved && !s.h) return ['h', 'Forty pounds of flour would hold a board down nicely. If only it would come when looked at.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat is not mine. It moves when it likes. I find that rude.'];
+      if (R.n >= 10 && !R.wasOn && !s.h2) return ['h2', 'The flour will not come nearer to you than that. It is shy of people. The stool is not shy of anything, and it does not go round.'];
       return null;
     };
     return R;
@@ -880,21 +908,32 @@
 
     const ten = thing(R, makeTenant(R, -2.3, -3.25)); R.tenant = ten; ten.node.rotation.y = .6;
     const armc = thing(R, { id: 'armchair', node: standing(art('armchair'), -.6), x: 2.5, z: 1.9, r: .45 });
-    boardPuzzle(R, { x: .6, z: -.2, dx: 2.3, dz: -5, num: 4, heavy: [ten], light: [armc], rot: .75,
+    // v8.4: standing, it weighs nothing: the board does not dip under it. It has to SIT. Fetch it so that it walks into the armchair and it sits down
+    // in it (and stays sat: it no longer comes for anyone). The chair with it in it is heavy, and can still be fetched, so there is no dead end.
+    const BD = { x: .6, z: -.2 }, sat = { get x() { return armc.x; }, get z() { return armc.z; }, get gone() { return !R.sat; } }; ten.bumps = [armc];
+    R.onStep = t => {
+      R.msg = '';
+      if (R.sat) { ten.x = armc.x; ten.z = armc.z; ten.node.position.x = ten.x; ten.node.position.z = ten.z; return; }
+      if (t === ten && ten.bumped === armc) { R.sat = true; ten.fixed = true; ten.active = false; ten.lookable = false; ten.solid = false; ten.x = armc.x; ten.z = armc.z; ten.node.position.set(ten.x, 0, ten.z); ten.node.scale.set(1, .8, 1); ten.node.rotation.y = armc.node.children[0].rotation.y; Snd.latch(false); buzz([30, 30, 60]); R.msg = 'It walked into the armchair, and sat down in it. It looks as if it means to stay.'; return; }
+      if (Math.hypot(ten.x - BD.x, ten.z - BD.z) < .62) { R.stoodOn = true; R.msg = 'It is standing on the loose board. The board has not dipped.'; }
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
+    boardPuzzle(R, { x: .6, z: -.2, dx: 2.3, dz: -5, num: 4, heavy: [sat], light: [armc], rot: .75,
       latched: 'Latched. The wire runs to a loose board, out in the middle of the floor.',
-      sayMe: 'The board dips. The far door unlatches. It is a long way to run.', sayIt: 'The board dips under it. The far door unlatches.', sayOff: 'The latch drops.', tooLight: 'Too light. The board wants more than an armchair.' });
+      sayMe: 'The board dips. The far door unlatches. It is a long way to run.', sayIt: 'The board dips under the chair and what sits in it. The far door unlatches.', sayOff: 'The latch drops.', tooLight: 'Too light. The board wants more than an empty armchair.' });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The dining room. Dinner is at eight. It has been eight for forty years. It is still at the table.'];
-      if (R.itOn && !s.w) return ['w', gentle() ? 'Oh. That is clever. It weighs more than it looks. Go on, while it holds the door.' : 'Oh. That is clever. It is made of forty years of unpaid bills. It weighs. Do not look back at it.'];
+      if (R.itOn && !s.w) return ['w', gentle() ? 'Oh. That is clever. It weighs more than it looks, sat down. Go on, while it holds the door.' : 'Oh. That is clever. It is made of forty years of unpaid bills, and now it has put them down. Go on.'];
+      if (R.sat && !R.itOn && !s.s) return ['s', 'It sat. It always did like that chair. It will not get up for you now. But the chair still comes when it is looked at.'];
+      if (R.stoodOn && !R.sat && !s.n) return ['n', 'It is on the board, and the board has not noticed. Standing, it weighs nothing. It has not put its weight down since dinner.'];
       if (R.crept && !s.c) return ['c', 'Do not doze. It takes naps as invitations.'];
-      if (R.wasOn && !R.itOn && !s.o) return ['o', 'It has stepped off. You looked again. You always look again.'];
       if (R.meOn && !s.m) return ['m', 'See, it opens. Now run for it. You are quicker than you think.'];
       if (!s.b) return ['b', 'The far door is on a latch. The latch is on a board. You have met my boards.'];
-      if (ten.moved && !R.wasOn && !s.k) return ['k', 'It has left the table. It never leaves the table. What did you do?'];
+      if (ten.moved && !R.sat && !s.k) return ['k', 'It has left the table. It never leaves the table. What did you do?'];
       if (R.n >= 3 && !R.meOn && !s.l) return ['l', 'Stand on the board yourself, and run. I would not lie to you about a door.'];
       if (R.fidgets >= 4 && !s.f) return ['f', 'There were always nine chairs. Sit down.'];
-      if (R.n >= 7 && !R.wasOn && !s.h) return ['h', 'It walks straight at you. Everything here does. I do hope you are not thinking of the board.'];
+      if (R.n >= 7 && !R.sat && !s.h) return ['h', 'Forty years at that table, and never once on its feet. It is the sitting that weighs.'];
       return null;
     };
     return R;
@@ -1325,6 +1364,7 @@
       const knob = new T.Mesh(new T.SphereGeometry(.035, 8, 6), new T.MeshBasicMaterial({ color: 0xc39a45 })); knob.position.z = .26; m.add(knob);
       const d = { id: 'drawer' + i, lookable: false, solid: false, reach: 2.0, moved: 0, x: CX, z: CZ + .3, out: 0, m, far: 'A tallboy. Five drawers.',
         use() {
+          if (d.out && R.trapped && i === pos && !G.hasKey) { G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key, lying still in the open drawer. It had nowhere to drop to.', 4400); return; }
           if (d.out) { d.out = 0; Snd.tick(); return; } d.out = 1; Snd.latch(false);
           if (G.hasKey) { caption('Empty.'); return; }
           if (i === pos) { G.hasKey = true; $('inv').classList.add('on'); setTimeout(() => Snd.ping(), 200); buzz(20); caption('The key. It was still moving.', 4000); return; }
@@ -1336,14 +1376,19 @@
     blocker(R, CX, CZ + .1, .62);
     const ten = thing(R, makeTenant(R, 2.3, 2.9)); R.tenant = ten; ten.node.rotation.y = -2.4; ten.step = 1.6;
     thing(R, { id: 'door', node: standing(art('door', 15), 0), x: -1.9, z: -3.5, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the tall chest of drawers beside this door. Shut your eyes, then open the drawer that rattles.', 4600); return; } Snd.creak(); nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is in the tall chest of drawers beside this door, and it will not keep still.', 4600); return; } Snd.creak(); nextRoom(); } });
     const NAMES = ['top', 'second', 'middle', 'fourth', 'bottom']; let heard = 0, rattle = 0;
     R.onBeat = n => { if (G.hasKey) return; if (Snd.ducked()) { R.talked = true; return; }   // never knock under the House's voice: everything else is turned right down while it speaks, which is why the knocks could not be heard
+      if (drawers[pos].out) { if (!R.trapped) { R.trapped = true; Snd.latch(false); buzz([60, 30, 60]); } return; }   // v8.4: it cannot drop out of an open drawer
       pos = (pos + 1) % 5; Snd.knock(NOTE[pos]); Snd.knock(NOTE[pos] * 2); buzz(30); if (!G.opts.sound) { $('sub').textContent = 'knock: ' + NAMES[pos]; $('sub').classList.add('on'); } R.knocks = (R.knocks || 0) + 1; heard++; };
     R.onStep = () => { heard = 0; R.talked = false; R.onBeat(0); };
+    R.debug = () => ({ pos, trapped: !!R.trapped, out: drawers.map(d => d.out).join('') });
     // so the room can be done without sound: for a moment after the eyes open, the drawer the key stopped in is still rattling
-    R.onOpen = () => { if (G.hasKey) return; if (!heard) { if (R.talked) caption('The House was talking, so nothing knocked. Shut your eyes again and keep them shut a little longer.', 4600); return; } rattle = 110; Snd.rattle(); caption(heard + (heard === 1 ? ' knock' : ' knocks') + ' in the dark. One drawer of the tallboy is still rattling. The key is in that one, until you blink again.', 5200); };
-    R.tick = () => { if (rattle > 0) rattle--; drawers.forEach((d, i) => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; d.m.position.x = CX + (rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 1.9) * .022 : 0); d.m.rotation.z = rattle > 0 && i === pos && !G.hasKey ? Math.sin(rattle * 2.3) * .012 : 0; }); };
+    // v8.4: no rattling drawer to point at the answer. Either follow the key by ear (the lower the knock, the lower the drawer), or set a trap: the key
+    // falls through shut drawers but stays in an open one. Pull a drawer out, keep the eyes shut until the knocking stops, and it is lying there.
+    R.onOpen = () => { if (G.hasKey) return; if (R.trapped) { caption(heard ? heard + (heard === 1 ? ' knock' : ' knocks') + ', then a small thud, and no more knocking.' : 'No knocking at all this time.', 5000); return; }
+      if (!heard) { if (R.talked) caption('The House was talking, so nothing knocked. Shut your eyes again and keep them shut a little longer.', 4600); return; } caption(heard + (heard === 1 ? ' knock' : ' knocks') + ' in the dark.', 4200); };
+    R.tick = () => { if (rattle > 0) rattle--; drawers.forEach((d, i) => { const z = CZ + .06 + d.out * .3; d.m.position.z += (z - d.m.position.z) * .25; d.m.position.x = CX; d.m.rotation.z = 0; }); };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The night nursery. The key is in the tallboy, and it will not keep still. Each knock is the key, dropping one drawer. From the bottom, it goes back to the top.'];
@@ -1351,6 +1396,8 @@
       if (R.wrongs && !s.w) return ['w', 'Wrong drawer. You woke it. It was having such a nice dream about you.'];
       if (R.knocks >= 3 && !s.b) return ['b', 'The lower the knock, the lower the drawer. When it jumps up high again, that was the top one.'];
       if (R.knocks >= 8 && fright() && !s.l) return ['l', 'That last one was the middle drawer. I am almost sure. Would I lie about furniture?'];
+      if (R.trapped && !G.hasKey && !s.t) return ['t', 'It has stopped. I did not say it could stop. What have you left open?'];
+      if (R.knocks >= 14 && !R.trapped && !s.h) return ['h', 'It falls through a shut drawer as if the drawer were not there. I have never once seen it fall through an open one.'];
       return null;
     };
     return R;
@@ -1548,7 +1595,10 @@
     secret(R, odd(R, W.e(art('door', 9), 3.0, 0), { off: true }), 'moth', 'boiler');
     lights(g, { spot: [0, 2.95, 2.4, 0, 0, -2.6, 1.05, 1.15], points: [[0, 1.6, -3.2, 0xa2472a, 1.0, 6.5], [-2.6, 2.2, 2.6, 0x9bb34a, .6, 5]], amb: .42 });
     R.walk = [{ x0: -3.2, x1: 3.2, z0: -3.1, z1: 3.6 }]; R.start = { x: 0, z: .4, yaw: 0 }; R.fog = [8, 26];
-    const pipeM = new T.MeshBasicMaterial({ color: 0x4a3320 }), XS = [-2.0, -1.0, 0, 1.0, 2.0], on = [0, 1, 0, 1, 0];   // solved by turning the first, third and fifth (or the middle three); never fewer than three turns
+    const pipeM = new T.MeshBasicMaterial({ color: 0x4a3320 }), XS = [-2.0, -1.0, 0, 1.0, 2.0], on = [1, 1, 0, 0, 1];
+    // v8.4: a watched needle never moves: a valve swings the needles either side of it and not its own. Valves alone can then never put this row right
+    // (the first, third and fifth needles only ever move in pairs). A blink with no valve looked at lets the boiler breathe out: every needle goes over.
+    // Solve: breathe out once, then valves 2 and 4 (ends in), then valve 1. Four blinks, in any order.
     [1.25, 2.25].forEach(y => { const p = new T.Mesh(new T.BoxGeometry(6.6, .09, .09), pipeM); p.position.set(0, y, -3.9); g.add(p); });
     const gauges = [], wheels = [];
     XS.forEach((x, i) => {
@@ -1560,24 +1610,28 @@
       const t = thing(R, { id: 'valve' + i, name: 'valve ' + (i + 1), node: n, x, z: -3.8, fixed: true, solid: false, hang: true, reach: 2.0, valve: i, far: 'A valve wheel, on a hot pipe.',
         use() { Snd.rattle(); caption('Too hot to hold. It will not turn for a hand.', 3600); } }); t.m = m; t.spin = 0; wheels.push(t);
     });
-    const ten = thing(R, makeTenant(R, 2.6, 3.4)); R.tenant = ten; ten.node.rotation.y = -2.5; ten.step = 1.0;
+    const ten = thing(R, makeTenant(R, 2.6, 3.4)); R.tenant = ten; ten.node.rotation.y = -2.5; ten.step = .75;
     const done = () => on.every(v => v);
     thing(R, { id: 'door', node: standing(art('door', 18), 0), x: -2.9, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!done()) { Snd.rattle(); caption('Locked, and hot. It opens when all five needles sit in the green.', 4200); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = t => {
-      if (!t || t.valve == null || done()) return; const i = t.valve;
-      [i - 1, i, i + 1].forEach(k => { if (k >= 0 && k < 5) on[k] = on[k] ? 0 : 1; }); t.spin += Math.PI; R.turns = (R.turns || 0) + 1; Snd.haul(panOf(t), distTo(t)); buzz([30, 40, 30]);
-      if (done()) { R.open = true; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 700); return; }
-      if (fright()) { const mv = approach(ten); if (mv) { Snd.drag(panOf(ten), distTo(ten)); faceMe(ten); R.came = true; } if (distTo(ten) < 1.0) B.caught = true; }
+    R.onStep = t0 => {
+      R.msg = ''; if (done()) return; const t = G.gaze && G.gaze.valve != null ? G.gaze : null;   // the valve in view as the eyes shut; a valve looked at earlier does not count here
+      if (!t) { for (let k = 0; k < 5; k++) on[k] = on[k] ? 0 : 1; R.sighs = (R.sighs || 0) + 1; Snd.haul(0, 3); buzz([20, 20, 20, 20, 60]); R.msg = 'The boiler let out a long breath. Every needle swung over at once.'; }
+      else { const i = t.valve; [i - 1, i + 1].forEach(k => { if (k >= 0 && k < 5) on[k] = on[k] ? 0 : 1; }); t.spin += Math.PI; R.turns = (R.turns || 0) + 1; Snd.haul(panOf(t), distTo(t)); buzz([30, 40, 30]); R.msg = i === 0 || i === 4 ? 'Valve ' + (i + 1) + ' turned. The needle beside it swung over. Its own did not move.' : 'Valve ' + (i + 1) + ' turned. The needles either side of it swung over. Its own did not move.'; }
+      if (done()) { R.open = true; R.msg = 'All five needles sit in the green.'; setTimeout(() => { Snd.latch(true); Snd.ping(); }, 700); return; }
+      if (fright()) { const mv = t0 === ten ? 0 : approach(ten); if (mv) { Snd.drag(panOf(ten), distTo(ten)); faceMe(ten); R.came = true; } if (distTo(ten) < 1.0) B.caught = true; }
     };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4400); };
+    R.debug = () => ({ on: on.join(''), turns: R.turns || 0, sighs: R.sighs || 0 });
     R.tick = () => { gauges.forEach((q, i) => { q.face.material.color.setHex(on[i] ? 0x9bb34a : 0xa2472a); const a = on[i] ? -.7 : .7; q.nd.rotation.z += (a - q.nd.rotation.z) * .12; }); wheels.forEach(t => { t.m.rotation.z += (t.spin - t.m.rotation.z) * .1; }); };
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The boiler room. Five valves, too hot for hands. Look at one last of all, shut your eyes, and I will give it a turn. Each one nudges its neighbours.'];
+      if (!s.a) return ['a', 'The boiler room. Five valves, too hot for hands. Look straight at one as you shut your eyes, and I will give it a turn. Look at none, and the boiler does as it likes.'];
       if (R.open && !s.w) return ['w', 'All in the green. Listen to that. It is purring. Go on, while it is pleased with you.'];
-      if (R.came && !s.c) return ['c', fright() ? 'It does not care for the noise. Every turn, it comes to complain.' : 'The Lodger likes to watch the needles.'];
-      if (R.turns >= 2 && !s.b) return ['b', 'A valve turns its own needle and the needle on either side. The end ones have only one neighbour. Poor things.'];
-      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'Every turn nudges the neighbours. It takes fewer turns than you think.'];
+      if (R.came && !s.c) return ['c', fright() ? 'It does not care for the noise. Every blink in here, it comes to complain.' : 'The Lodger likes to watch the needles.'];
+      if (R.turns >= 2 && !s.b) return ['b', 'A watched needle never moves. That is not a saying. That is this boiler.'];
+      if (R.turns >= 5 && !R.open && !s.h) return ['h', 'A valve moves the needles beside it and never its own. The end ones have only one neighbour. Poor things.'];
+      if (R.turns >= 8 && !R.open && !s.h2) return ['h2', 'Some of those needles only ever go over two at a time. Count them. Then think what else in here moves a needle.'];
       if (R.crept && !s.d) return ['d', 'Do not doze. It takes naps as invitations.'];
       return null;
     };
@@ -1929,16 +1983,18 @@
         use() { t.dn = t.dn ? 0 : 1; pr.forEach(flip); R.pulls = (R.pulls || 0) + 1; Snd.latch(false); Snd.slide(0, 2); buzz(15); caption('Gates ' + NUM[pr[0]] + ' and ' + NUM[pr[1]] + ' move.', 2600); } }); return t;
     });
     thing(R, { id: 'door', node: standing(art('door', 29), 0), x: 0, z: -5.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door is at the far end, behind three gates.', use() { Snd.creak(); nextRoom(); } });
-    R.msg = ''; R.onStep = t => { R.msg = ''; if (t && t.gate != null) { if (R.blinked) { R.caughtOut = (R.caughtOut || 0) + 1; R.msg = 'The House was watching the gates this time. Nothing moved. That trick works once.'; Snd.strain(0); return; } flip(t.gate); R.blinked = 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); R.msg = 'Gate ' + NUM[t.gate] + ' moved on its own while your eyes were shut. Just the once.'; } };
+    // v8.4: no free move. Levers move two gates, so three up is out of reach by levers alone. But a gate that is UP comes down if it was the last thing
+    // looked at as the eyes shut (it hangs overhead, so that means looking up at it). The nuisance is the odd move: raise two, stare one down, pull the lever for the other two.
+    R.msg = ''; R.onStep = t => { R.msg = ''; if (t && t.gate != null && open[t.gate]) { flip(t.gate); R.drops = (R.drops || 0) + 1; Snd.slide(0, distTo(t)); buzz([20, 30, 20]); R.msg = 'Gate ' + NUM[t.gate] + ' came down while your eyes were shut. You were looking straight at it.'; } };
     R.onOpen = () => { if (R.msg) caption(R.msg, 4600); };
     R.tick = () => { gates.forEach((t, i) => { const y = open[i] ? 2.45 : 0; t.bars.position.y += (y - t.bars.position.y) * .15; segs[i + 1].off = !open[i] && !(G.z < segs[i + 1].z1 && G.z > segs[i + 1].z0 && Math.abs(G.x) < 1.05); }); levers.forEach(t => { t.arm.rotation.x += ((t.dn ? -.6 : .6) - t.arm.rotation.x) * .2; }); };
     R.line = () => {
       const s = R.said, all = open.every(v => v);
       if (!s.a) return ['a', 'The gate room. Three gates, three levers. I had them made so that every lever moves two gates. It seemed thrifty.'];
       if (all && !s.w) return ['w', 'All three up at once. That is not supposed to be possible. Go on, before I work out what you did.'];
-      if (R.blinked && !s.b) return ['b', 'You looked at a gate and it moved, all on its own. Just the one. How odd. I shall watch them now. It will not happen twice.'];
-      if (R.caughtOut && !s.c) return ['c', 'No. I said once. The levers are yours. The odd one was mine, and you have had it.'];
-      if (R.pulls >= 4 && !R.blinked && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. I do odd ones. Look at a gate last of all, and rest your eyes.'];
+      if (R.drops && !s.b) return ['b', 'You stared up at a gate and down it came. They are shy, held up like that. Do not look at what you want kept.'];
+      if (R.pulls >= 4 && !all && !s.h) return ['h', 'Two at a time will never make three. You want an odd one. My levers do not do odd ones.'];
+      if (R.pulls >= 8 && !all && !s.h2) return ['h2', 'A gate that is stared at comes down. A nuisance. Unless one gate down is exactly what you are short of.'];
       return null;
     };
     return R;
@@ -2086,24 +2142,39 @@
       const z = v => mir ? 2 * MZ - v : v, back = mir ? -9.47 : 3.47, br = mir ? 0 : Math.PI;
       deco(g, art('sofa'), .6, 0, mir ? -9.42 : 3.42, br, true); deco(g, art('picture', 3), -1.6, 1.5, back, br); deco(g, art('plant'), -2.6, 0, z(2.8), .5); deco(g, art('stool'), 2.3, 0, z(.6), -.3, true); deco(g, art('vase'), 2.3, .52, z(.6), -.3);
       lay(g, art('rug'), 0, .008, z(.6), 0); pendant(g, 0, z(.4)); deco(g, art('picture', 0), -2.97, 1.6, z(1.2), H2); deco(g, art('longClock', 5), 2.97, 0, z(1.6), -H2); deco(g, art('windowMoon'), 2.97, .95, z(-1.0), -H2); deco(g, art('door', 33), -2.97, 0, z(-1.6), H2);
-      table(g, -1.4, z(-1.3), .7, .6, .95);
     };
-    dress(false); dress(true); blocker(R, -1.4, -1.3, .45);
+    dress(false); dress(true);
+    // v8.4: the key has no twin, so it will not come when looked at. But the two tables are a pair and move together: fetch your own table up to the
+    // glass and the table in the glass comes up to it too, carrying the key. Only what stands at the glass can be handed through.
+    const tn = new T.Group(), tn2 = new T.Group(); table(tn, 0, 0, .7, .6, .95); table(tn2, 0, 0, .7, .6, .95); g.add(tn2); { const hb = new T.Mesh(new T.BoxGeometry(.7, .95, .6), new T.MeshBasicMaterial({ visible: false })); hb.position.y = .5; tn.add(hb); }
+    const tb = thing(R, { id: 'table', name: 'the table', node: tn, x: -.9, z: 1.9, r: .45, step: 1.3, min: .95, far: 'A small table, with nothing on it. Its twin in the glass has a key on it.' });
     deco(g, art('cat'), 1.2, 0, -5.2, .6, true);                                  // only in the glass
     lights(g, { spot: [.3, 2.95, 2.6, 0, 0, -1.0, 1.2, 1.15], points: [[0, 2.2, .4, 0xf1b765, .7, 7], [0, 2.2, -6.4, 0xf1b765, 1.0, 9]], amb: .6 });
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -2.6, z1: 3.1 }]; R.start = { x: .4, z: 2.2, yaw: 0 }; R.fog = [12, 32];
     const kn = new T.Group(), kk = cutMesh(art('key')); kk.position.y = .985; kk.scale.set(.6, .6, 1); kn.add(kk); const kg = new T.Mesh(new T.BoxGeometry(.7, .7, .7), new T.MeshBasicMaterial({ visible: false })); kg.position.y = 1.1; kn.add(kg);
-    const key = thing(R, { id: 'key', name: 'the key', node: kn, x: -1.4, z: 2 * MZ + 1.3, fixed: true, solid: false, hang: true, reach: 1.9, far: 'A key on a table. On the other side of the glass.',
+    const key = thing(R, { id: 'key', name: 'the key', node: kn, x: -.9, z: 2 * MZ - 1.9, fixed: true, solid: false, hang: true, reach: 1.9, far: 'A key on a table. On the other side of the glass.',
       use() { if (key.z < MZ) { Snd.tick(); caption('Your hand meets glass. The key is on the other side.', 3800); return; } takeKey(key, 'The key. It is the wrong way round, but it will do.'); } });
     thing(R, { id: 'door', node: new T.Group(), x: -2.9, z: -1.6, r: .4, reach: 1.9, solid: false, lookable: false, hitNodes: [(() => { const m = new T.Mesh(new T.BoxGeometry(.3, 2.2, 1.1), new T.MeshBasicMaterial({ visible: false })); m.position.set(-2.9, 1.1, -1.6); g.add(m); return m; })()],
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. There is no key on this side of the glass.', 4000); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = t => { if (t === key && key.z < MZ) { key.z = -1.3; key.node.position.z = key.z; R.came = true; Snd.slide(panOf(key), distTo(key)); buzz([20, 30, 20]); } else if (!R.came) R.tries = (R.tries || 0) + 1; };
+    const ride = () => { if (G.hasKey) return; key.x = tb.x; key.z = R.came ? tb.z : 2 * MZ - tb.z; key.node.position.x = key.x; key.node.position.z = key.z; };
+    R.onStep = t => {
+      R.msg = ''; if (t === tb && tb.moved) R.tbMoved = true; ride();
+      if (t !== key || R.came) return;
+      if (key.z > MZ - 1.5) { R.came = true; ride(); Snd.slide(panOf(key), distTo(key)); buzz([20, 30, 20]); R.msg = 'The key is on your table now. It came through the glass.'; }
+      else { R.tries = (R.tries || 0) + 1; Snd.strain(panOf(key)); R.msg = 'The key did not stir. Nothing on your side stirred either.'; }
+    };
+    R.onOpen = () => { if (R.msg) caption(R.msg, 4400); };
+    R.tick = () => { tn2.position.set(tb.x, 0, 2 * MZ - tb.z); };
+    R.debug = () => ({ tb: [+tb.x.toFixed(2), +tb.z.toFixed(2)], key: [+key.x.toFixed(2), +key.z.toFixed(2)], came: !!R.came, tries: R.tries || 0 });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'I ran out of rooms, so I hung a glass and used this one twice. It is the same on both sides. Very nearly. You will notice that you are not in it.'];
       if (G.hasKey && !s.k) return ['k', 'You took it out of the glass. I did not know that could be done. I shall have to count the spoons.'];
-      if (R.came && !s.c) return ['c', 'It came through. Whatever you look at last, I fetch. Glass is no trouble to me.'];
-      if (R.tries >= 3 && !s.h) return ['h', 'There is a key on the table in the glass, and none on yours. Look at it last of all, and rest your eyes.'];
+      if (R.came && !s.c) return ['c', 'It came through. Only what stands at the glass can be handed across. I did not think you would bring it so far.'];
+      if (R.tbMoved && !R.came && !s.m) return ['m', 'Your table came. So did the other one. I do everything twice in here, once on each side.'];
+      if (R.tries && !R.came && !s.n) return ['n', 'It will not come. I do everything twice in here, or not at all. And you have no key of your own for me to fetch.'];
+      if (R.tries >= 3 && !R.tbMoved && !s.h) return ['h', 'There is a key on the table in the glass, and none on yours. The tables, at least, are a pair.'];
+      if (R.tbMoved && !R.came && R.n >= 10 && !s.h2) return ['h2', 'Glass is thin. A thing stood right up against it is nearly through already.'];
       if (R.n >= 2 && !s.b) return ['b', 'The cat prefers that side. I have never seen it on this one. Have you?'];
       return null;
     };
@@ -2547,7 +2618,7 @@
     const R = newRoom('warm'), g = R.group, W = walls(g, -3.2, 3.2, -4, 4); R.noCreep = true;
     shell(g, -3.2, 3.2, -4, 4, Tex.wall2);
     W.w(art('coatHooks'), -2.4, 1.0); W.w(art('pigeonholes'), .4, 1.2); W.w(art('windowMoon'), 2.6, .95); W.e(art('windowMoon'), -2.0, .95); W.e(art('noticeboard'), .6, 1.2); W.e(art('coatHooks'), 2.6, 1.0); W.s(art('sideboard'), -1.2, 0); odd(R, W.s(art('picture', 5), 1.6, 1.5), { flip: true }); W.n(art('shelfJars', 1), -1.8, 1.7); odd(R, W.n(art('picture', 3), .2, 1.7), { flip: true });
-    deco(g, art('umbrellas'), -2.8, 0, -3.5, .5, true); deco(g, art('boots'), 2.7, 0, -1.2, -.6, true); deco(g, art('hatbox'), -2.7, 0, 1.4, .5, true); deco(g, art('trunk'), 2.6, 0, 2.9, -.7, true); blocker(R, 2.6, 2.9, .5); deco(g, art('boots'), -2.6, 0, 3.4, .8, true); deco(g, art('hatbox'), 2.7, 0, -3.4, -.4, true);
+    deco(g, art('umbrellas'), -2.8, 0, -3.5, .5, true); deco(g, art('boots'), 2.7, 0, -1.2, -.6, true); deco(g, art('hatbox'), -2.7, 0, 1.4, .5, true); deco(g, art('boots'), -2.6, 0, 3.4, .8, true); deco(g, art('hatbox'), 2.7, 0, -3.4, -.4, true);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-2.2, 0, -.6, .8], [2.2, 0, .8, -.8], [-.4, 0, 3.4, 2.9]] });
     pendant(g, 0, -1.6); pendant(g, 0, 1.8);
     secret(R, odd(R, W.n(art('door', 8), 2.2, 0), { off: true }), 'coats', 'warm');
@@ -2559,11 +2630,16 @@
     const key = thing(R, { id: 'key', name: 'the key', node: km, x: sp[0], z: sp[1], solid: false, fixed: true, lookable: false, gone: true, reach: 2.0, use() { takeKey(key, 'The key, from under the floorboard.'); } });
     thing(R, { id: 'door', node: standing(art('door', 45), 0), x: 0, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is under a floorboard somewhere in this room.', 4000); return; } Snd.creak(); nextRoom(); } });
+    // v8.4: the trunk stands on the board. Warmer and colder lead to a spot nobody can stand on, until the trunk is fetched off it.
+    const trunk = thing(R, { id: 'trunk', name: 'the trunk', node: standing(art('trunk'), -.7), x: sp[0], z: sp[1], r: .6, step: 1.3, min: 1.15, far: 'A trunk, handed in and never claimed.' });
+    const under = () => Math.hypot(trunk.x - sp[0], trunk.z - sp[1]) < .95;
     let prev = null;
     R.onStep = () => {
       if (R.found) { R.say = null; return; }
       const d = Math.hypot(G.x - sp[0], G.z - sp[1]);
-      if (d < .9) { R.found = true; bd.visible = km.visible = true; key.gone = false; Snd.latch(true); R.say = 'Hot. You are standing on it. Look down.'; }
+      if (under() && d < 1.75) { R.hot = (R.hot || 0) + 1; R.say = R.hot > 1 ? 'Hot. No nearer than that, though. Not from there.' : 'Hot. Scalding. You are all but standing on it. All but.'; prev = d; R.asks = (R.asks || 0) + 1; return; }
+      if (!under() && !R.off) { R.off = true; }
+      if (d < .75) { R.found = true; bd.visible = km.visible = true; key.gone = false; Snd.latch(true); R.say = 'Hot. You are standing on it. Look down.'; }
       else if (prev == null) R.say = d > 3.6 ? 'Cold.' : d > 2 ? 'Cool.' : 'Warm.';
       else if (d < prev - .3) R.say = d < 1.7 ? 'Warmer. Hot, nearly.' : 'Warmer.';
       else if (d > prev + .3) R.say = d > 3.6 ? 'Colder. Cold.' : 'Colder.';
@@ -2571,12 +2647,13 @@
       prev = d; R.asks = (R.asks || 0) + 1;
     };
     R.onOpen = () => { if (R.found && !R.toldKey) { R.toldKey = true; caption('A floorboard has lifted by your feet. There is a key under it.', 4600); } };
-    R.debug = () => ({ sp, d: +Math.hypot(G.x - sp[0], G.z - sp[1]).toFixed(1), found: !!R.found });
+    R.debug = () => ({ sp, d: +Math.hypot(G.x - sp[0], G.z - sp[1]).toFixed(1), found: !!R.found, under: under() });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'Lost property. A key was handed in. I put it under a floorboard, and I forget which. Walk about. Each time you rest, I shall say if you are warmer or colder.'];
       if (G.hasKey && !s.k) return ['k', 'Found. Now if you come across an umbrella with a duck handle, that one is mine.'];
-      if (R.asks >= 9 && !R.found && !s.h) { return ['h', 'Oh, come along. Warmer means warmer. Follow it.']; }
+      if (R.off && !R.found && !s.t) return ['t', 'You moved the trunk. Nobody has claimed that trunk in thirty years. I had forgotten the floor went on under it.'];
+      if (R.asks >= 9 && !R.found && !s.h) { return ['h', R.hot ? 'The warmest place in this room has a trunk standing on it. I did not put it there. I think.' : 'Oh, come along. Warmer means warmer. Follow it.']; }
       return R.say ? ['d' + R.n, R.say] : null;
     };
     return R;
@@ -2592,24 +2669,42 @@
     secret(R, odd(R, W.w(art('door', 4), 0, 0), { off: true }), 'moth', 'hide');
     lights(g, { spot: [.4, 2.95, 1.0, 0, 0, -.6, 1.25, 1.15], points: [[0, 2.2, 0, 0xf1b765, .8, 8]], amb: .62 });
     R.walk = [{ x0: -3.2, x1: 3.2, z0: -3.8, z1: 3.8 }]; R.start = { x: 0, z: .6, yaw: 0 }; R.fog = [9, 28];
-    const PCS = [['wardrobe', -2.0, -2.4, 1], ['sofa', 2.0, -2.2, .5], ['armchair', -2.2, 1.8, .5], ['bookshelf', 2.1, 2.2, 1], ['dresser', 0, -2.9, .9]];
-    PCS.forEach(p => { const d = Math.hypot(p[1], p[2]); deco(g, art(p[0]), p[1], 0, p[2], Math.atan2(-p[1], -p[2]), true); blocker(R, p[1], p[2], .5); p.push(p[1] + p[1] / d * .62, p[2] + p[2] / d * .62); });
-    const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'Somebody is behind that. Walk round.',
-      use() { if (at < 0) { caption('He is waiting for you to shut your eyes.', 3200); return; } if (R.got) { caption('Found already. Shut your eyes and he will hide again.', 3600); return; } R.got = true; found++; Snd.ping(); buzz(20);
-        if (found >= 3) { R.open = true; Snd.latch(true); caption('Found, three times. He gives up the door.', 4200); } else caption('Found. ' + found + ' of three. Shut your eyes and he will hide again.', 4200); } }));
+    // v8.4: one guess a blink, and a wrong guess starts the count again. The first time he can be seen by walking round. After that he hides properly,
+    // but he only ever shuffles to the piece next door (the five stand in a ring), and never behind the piece that was looked at as the eyes shut:
+    // look at one neighbour, blink, and he must be behind the other. For the third find the House names a piece, and it is lying.
+    const PCS = [['wardrobe', -2.0, -2.4, 1], ['dresser', 0, -2.9, .9], ['sofa', 2.0, -2.2, .5], ['bookshelf', 2.1, 2.2, 1], ['armchair', -2.2, 1.8, .5]], NM = ['the wardrobe', 'the dresser', 'the sofa', 'the bookshelf', 'the armchair'];
     let at = -1, found = 0;
+    const guess = i => {
+      if (at < 0) { caption('He is waiting for you to shut your eyes.', 3200); return; } if (R.open) { caption('Nobody. He has given up the door.', 3000); return; }
+      if (R.got) { caption('Found already. Shut your eyes and he will hide again.', 3600); return; } if (R.guessed) { caption('One guess each time. Shut your eyes and let him hide again.', 3800); return; }
+      if (i !== at) { R.guessed = true; R.wrong = (R.wrong || 0) + 1; Snd.rattle(); buzz(40); const had = found; found = 0; lod.node.visible = true; caption('Nobody behind ' + NM[i] + '. A giggle, from somewhere else.' + (had ? ' He starts the count again.' : ''), 4600); return; }
+      R.got = true; found++; lod.node.visible = true; Snd.ping(); buzz(20);
+      if (found >= 3) { R.open = true; Snd.latch(true); caption('Found, three times running. He gives up the door.', 4200); } else caption('Found. ' + found + ' of three. Shut your eyes and he will hide again.', 4200);
+    };
+    const pcs = PCS.map((p, i) => { const d = Math.hypot(p[1], p[2]), m = deco(g, art(p[0]), p[1], 0, p[2], Math.atan2(-p[1], -p[2]), true); p.push(p[1] + p[1] / d * .62, p[2] + p[2] / d * .62);
+      return thing(R, { id: 'pc' + i, name: NM[i], node: m, x: p[1], z: p[2], r: .5, fixed: true, reach: 2.3, far: NM[i][4].toUpperCase() + NM[i].slice(5) + '. Somebody could be behind it.', use() { guess(i); } }); });
+    const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'Somebody is behind that.', use() { guess(at); } }));
     const put = () => { const p = PCS[at]; lod.x = p[4]; lod.z = p[5]; lod.node.position.set(p[4], 0, p[5]); lod.node.scale.set(1, p[3], 1); lod.node.rotation.y = Math.atan2(-p[4], -p[5]); };
     thing(R, { id: 'door', node: standing(art('door', 46), Math.PI), x: 0, z: 3.75, r: .4, reach: 1.8, solid: false, lookable: false,
-      use() { if (!R.open) { Snd.rattle(); caption('The Lodger has the door. Find him three times. ' + found + ' so far.', 4000); return; } Snd.creak(); nextRoom(); } });
-    R.onStep = () => { if (R.open) return; let n; do { n = Math.random() * PCS.length | 0; } while (n === at); at = n; put(); R.got = false; R.hides = (R.hides || 0) + 1; };
+      use() { if (!R.open) { Snd.rattle(); caption('The Lodger has the door. Find him three times running. ' + found + ' so far.', 4000); return; } Snd.creak(); nextRoom(); } });
+    R.onStep = t => {
+      if (R.open) return; const look = pcs.indexOf(t); let c;
+      if (at < 0) c = [0, 1, 2, 3, 4]; else c = [(at + 1) % 5, (at + 4) % 5];
+      const c2 = c.filter(i => i !== look); if (c2.length) c = c2; R.forced = at >= 0 && c.length === 1;
+      at = c[Math.random() * c.length | 0]; put(); R.got = R.guessed = false; R.hides = (R.hides || 0) + 1; lod.node.visible = found === 0;
+      R.say = found === 2 ? 'I can see him from here. He is behind ' + NM[[0, 1, 2, 3, 4].filter(i => i !== at && i !== look)[Math.random() * 3 | 0]] + '. I would not lie about a game.' : null;   // a lie, every time
+    };
     R.tick = () => { lod.node.rotation.y = Math.atan2(G.x - lod.x, G.z - lod.z); };
-    R.debug = () => ({ at, found, pos: [+lod.x.toFixed(1), +lod.z.toFixed(1)] });
+    R.debug = () => ({ at, found, forced: !!R.forced, pos: [+lod.x.toFixed(1), +lod.z.toFixed(1)] });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The Lodger wants a game. Shut your eyes and count. Find him three times and he will give up the door. He is not good at hiding. Be kind.'];
+      if (!s.a) return ['a', 'The Lodger wants a game. Shut your eyes and count. Find him three times running and he will give up the door. One guess each time. He is not good at hiding. Be kind.'];
       if (R.open && !s.w) return ['w', 'Three. He says you peeked. I did not see you peek, and I see everything.'];
-      if (found === 1 && !s.f) return ['f', 'Found. He is delighted. He will try harder now.'];
+      if (found === 1 && !s.f) return ['f', 'Found. He is delighted. He will try harder now. He never goes far, mind: only ever to the piece next door. And never behind a thing you are looking at. He is shy of being looked at.'];
+      if (R.wrong && found === 0 && s.f && !s.r) return ['r', 'Wrong, and he starts again from none. He only ever shuffles next door. And he is shy.'];
+      if (R.say) { const l = R.say; R.say = null; return ['l' + R.n, l]; }
       if (R.hides >= 6 && !found && !s.h) return ['h', 'He is behind something, on the side nearest the wall. Walk round the furniture.'];
+      if (R.wrong >= 3 && !s.h2) return ['h2', 'Next door means one of two places. If only he could be put off one of them.'];
       return null;
     };
     return R;
@@ -2758,7 +2853,7 @@
   // Room: Catatonic (day). Thomas's room: cats everywhere, all of them paper and perfectly still, except one. Only the real cat moves, and only
   // while your eyes are shut. Pet the one that moved, three blinks running, and it gives up the key it was sitting on. Each right answer adds paper cats.
   function roomCatatonic() {
-    const R = newRoom('catatonic'), g = R.group, W = walls(g, -4, 4, -4, 4.2), CAT = art('cat'); R.noCreep = true;
+    const R = newRoom('catatonic'), g = R.group, W = walls(g, -4, 4, -4, 4.2), CAT = art('cat'); R.noCreep = true; R.noFold = true;   // v8.4: the unfold where the real cat landed gave it away
     shell(g, -4, 4, -4, 4.2, Tex.wall6);
     W.w(art('windowMoon'), -1.4, .95); W.w(art('picture', 3), 1.8, 1.6); W.e(art('windowMoon'), 1.2, .95); W.e(art('picture', 5), -1.8, 1.6); W.n(art('sconce'), -2.6, 1.9); W.n(art('sconce'), 2.6, 1.9); W.s(art('sofa'), -1.6, 0); W.s(art('picture', 1), 2.0, 1.5);
     pendant(g, 0, 0); lay(g, art('rug'), 0, .009, -.4, 0); deco(g, art('plant'), 3.5, 0, 3.6, -.5); deco(g, art('armchair'), -3.2, 0, 2.4, .6, true);
@@ -3303,7 +3398,7 @@
     pendant(g, 0, 2.4); deco(g, art('plant'), -2.1, 0, 3.6, .5); deco(g, art('stool'), 2.1, 0, 3.3, -.3, true);
     lights(g, { spot: [.3, 2.95, 3.0, 0, 0, -2.4, 1.2, 1.15], points: [[0, 2.2, -1.5, 0xf1b765, .8, 9], [0, 2.2, -5.5, 0xf1b765, .7, 8]], amb: .64 });
     R.start = { x: 0, z: 3.0, yaw: 0 }; R.fog = [12, 34];
-    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 0, 0, 0, 0]; let want = [0, 0, 0, 0, 0];
+    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 1, 1, 1, 0]; let want = [0, 1, 1, 1, 0];   // v8.4: the holes and the key start folded away. The floor runs clear to a locked door, with one seam in it
     const zs = (i, ff) => { let z = Z0; for (let j = 0; j < i; j++) z -= L * (1 - ff[j]); return z; };
     const P = [0, 1, 2, 3, 4].map(i => {
       const pg = new T.Group(), hA = new T.Group(), hB = new T.Group(); g.add(pg); pg.add(hA); pg.add(hB);
@@ -3316,7 +3411,7 @@
     addWall(endG, -2.5, 0, 2.5, 0, tex); endG.add(deco(endG, art('sconce'), -1.5, 1.9, .03, 0)); endG.add(deco(endG, art('sconce'), 1.5, 1.9, .03, 0));
     const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -.9, z: -3, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging over the floor between the two holes.', use() { R.keyTaken = true; takeKey(key, 'The key to the room with the dotted lines.'); } });
     const door = thing(R, { id: 'door', node: standing(art('door', 73), 0), x: 0, z: -7.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, beyond both holes.',
-      use() { if (!G.hasKey) { Snd.rattle(); caption(want[KEYS] ? 'Locked. The key is folded away in the floor. Crease the seam and blink to let it out.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption(!R.outN ? 'Locked. There is no key in this room. None that shows. There is a seam across the floor, though.' : want[KEYS] ? 'Locked. The key is folded away in the floor again.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
     const lines = [0, 1, 2, 3, 4, 5].map(i => crease(R, i, [-2.3, .03, 0], [2.3, .03, 0], { w: .07, grab: .5 }));
     const pose = () => {
       P.forEach((p, i) => { const c = Math.max(.02, 1 - f[i]), th = Math.acos(c); p.pg.position.set(0, .012, zs(i, f)); p.hA.rotation.x = th; p.hB.position.z = -L * c; p.hB.rotation.x = -th; p.hA.visible = p.hB.visible = f[i] < .985; });
@@ -3335,7 +3430,7 @@
     R.onStep = () => {
       R.msg = ''; const on = crOn(R); if (!on.length) return;
       const nw = want.slice(), plain = [];
-      on.forEach(t => { if (t.seam) { for (let k = t.crease; k < N && want[k]; k++) nw[k] = 0; R.outN = (R.outN || 0) + 1; } else plain.push(t.crease); });
+      on.forEach(t => { if (t.seam) { for (let k = t.crease; k < N && want[k]; k++) nw[k] = 0; R.outN = (R.outN || 0) + 1; R.outAt = R.outAt || R.n; } else plain.push(t.crease); });
       plain.sort((a, b) => a - b); for (let j = 0; j + 1 < plain.length; j += 2) for (let k = plain[j]; k < plain[j + 1]; k++) nw[k] = 1;
       lines.forEach(t => t.set(false));
       if (plain.length % 2 && nw.join() === want.join()) { R.oneN = (R.oneN || 0) + 1; R.msg = 'Nothing folded. One crease is only a mark: the House folds what lies between two.'; return; }
@@ -3354,9 +3449,11 @@
       const s = R.said;
       if (!s.a) return ['a', 'Do you see the dotted lines on my floor? Run a finger along one and it is creased. Crease two, then rest your eyes, and I tuck away whatever lies between them. I only fold in the dark. And only where you have creased.'];
       if (G.hasKey && !s.k) return ['k', 'The key. You did not cross the holes. You folded them shut. Remember the dotted lines. I have them everywhere.'];
-      if (R.lost && !s.l) return ['l', 'You have folded the key away with the floor. Run a finger along the seam and rest, and I will let it out.'];
+      if (R.outN && !G.hasKey && !s.u) return ['u', 'Oh. You have found where I keep things. Two holes and a key. I had them folded away so neatly.'];
+      if (R.lost && R.outN && !s.l) return ['l', 'You have folded the key away with the floor. It went in at a seam. It will come out at one.'];
       if (R.oneN && !s.o) return ['o', 'One crease is only a mark. I need two, to fold between.'];
-      if (R.n >= 4 && !R.folds && !s.h) return ['h', 'Crease the line on each side of a hole. Then rest your eyes.'];
+      if (R.n >= 4 && !R.outN && !s.h) return ['h', 'I keep this floor tidy. What I do not need, I fold in. A seam is all that shows.'];
+      if (R.outN && !G.hasKey && R.n - R.outAt >= 5 && !s.h2) return ['h2', 'A hole is only floor that is not there. Put a line each side of it.'];
       return null;
     };
     return R;
@@ -4224,16 +4321,16 @@
   }
   // what each room wants, in plain words: shown on the way in and in the pause menu. The House may riddle; this does not.
   const GOALS = {
-    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The door opens only while something heavy sits on the loose floorboard. Get the flour sack onto it.',
-    parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The door opens only while something heavy stands on the loose board. Only the Tenant is heavy enough.',
+    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
+    parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The far door opens only while something heavy enough rests on the loose board.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Get past the wardrobe standing in the doorway.', linen: 'Get the key out from under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. Make it reach twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance. Nine is owed on the left pan.',
-    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates. A gate you are looking at when you shut your eyes moves on its own, but only once.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
+    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes. From the second tune the bells change places: the bigger the bell, the lower the note. Play the third tune back to front.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little, or tap an end of the shelf. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Have all six pictures hanging straight at the moment you open your eyes.', garden: 'Grow the vine until its bud sits in the strip of sun, then take the key from the flower.',
     turn: 'Leave by the door that was behind you when you shut your eyes. The doors all look alike, and each blink the furniture moves one wall clockwise while the doors stay.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
-    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). When you open them, the drawer it stopped in rattles for a moment: open that one. A wrong drawer wakes something.',
-    boiler: 'Get all five needles into the green. A valve turns if it was the last thing you looked at before shutting your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
+    twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
+    boiler: 'Get all five needles into the green. A valve turns if you are looking at it as you shut your eyes.', lift: 'Ride the lift to the fifth floor. It moves only while your eyes are shut, and it gathers speed: one floor on the first beat, two on the second, three on the third.',
     dark: 'Find the key, then the door. You can only see for a moment after each blink, and the door may not stay where you last saw it.', foldin: 'Bring the two halves of the door together on the far wall. Look at a FOLD sign and shut your eyes: two strips of the wall are tucked away and the rest closes up. Look at the same sign and blink again to let them out. Never let the two halves of the tall figure meet.', settings: 'Get to the door on the far side of the barred hatch. Try sitting down.',
     view: 'Find the spot where the three hanging pieces line up into one door.', bridge: 'Cross the gap. A plank stays only if it is near you and in front of you when you shut your eyes.',
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times, and each change is smaller than the last: by the third, only the eyes.', mirror: 'The key is on the other side of the glass. Bring it through.',
@@ -4245,8 +4342,8 @@
     paper: 'One wall hides a door under its paper. For a few seconds after you open your eyes, that wall has its eyes open. Touch it before they close.',
     prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and lean the phone: the floor tips and both crates slide that way.',
-    warm: 'Find the key under the floor. Walk somewhere, blink, and the House says warmer or colder. Blink while standing on the spot and the board lifts.',
-    hide: 'Find the Lodger three times. He hides behind a different piece of furniture each time you shut your eyes. Walk round it and touch him.',
+    warm: 'Find the key under the floor. Each time you rest your eyes, the House says whether you are warmer or colder.',
+    hide: 'Find the Lodger three times running. He hides again each time you shut your eyes. One guess each time.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each blink the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes shut on their own every six seconds. On every blink the Tenant comes half the distance to you.',
@@ -4254,7 +4351,7 @@
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     late: 'Get the key out of the glass. Your reflection is late: it stands where you stood two blinks ago. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two blinks ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. The copy stands wherever you were standing one blink ago.',
-    dotted: 'Take the key and reach the door. Run a finger along two dotted lines to crease them, then shut your eyes: the House tucks away the floor between them.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
+    dotted: 'Find the key and reach the door. The House folds away whatever lies between two creased lines, and only while your eyes are shut.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other every blink, except the one you looked at last.',
     flat: 'Take the key from beyond the wall and leave by the door. Stand on a paper figure, crease its dotted line and shut your eyes: the House folds you flat, or stands you up again.',
     pleat: 'Cross the gap and take the key. Look straight at a FOLD sign (or touch it), then shut your eyes: the House pleats that strip of floor away and everything beyond it comes nearer.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
