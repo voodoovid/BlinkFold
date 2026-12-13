@@ -185,10 +185,10 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
   background:repeating-linear-gradient(90deg,rgba(29,23,18,.3) 0 1.5px,transparent 1.5px 7px)}
 #noteHelp{font-size:14px;line-height:1.45}
 #noteTilt{width:100%;margin:0 0 16px;accent-color:var(--rust);display:none;touch-action:pan-x}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 16px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 16px}
 .slots div{aspect-ratio:1.5;border:1.5px dashed rgba(29,23,18,.45);display:grid;place-items:center}
 .slots canvas{width:100%;height:100%}
-.slots .rule{border-style:solid;padding:4px;text-align:center;align-content:center;gap:2px}.slots .rule b{font-size:13px;letter-spacing:.06em}.slots .rule small{font-size:9.5px;line-height:1.2;opacity:.8}
+.slots .rule{border-style:solid;padding:6px 4px;aspect-ratio:auto;min-height:62px;overflow-wrap:anywhere;text-align:center;align-content:center;gap:2px}.slots .rule b{font-size:13px;letter-spacing:.06em}.slots .rule small{font-size:9.5px;line-height:1.2;opacity:.8}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px dashed rgba(29,23,18,.35);padding:9px 0}
 .row button{font-family:var(--typed);font-size:14px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-radius:3px;padding:7px 12px 5px;cursor:pointer;min-width:92px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px;text-align:center}
