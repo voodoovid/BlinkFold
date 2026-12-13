@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.4.3';   // shown in the game; bump on every release
+  const VERSION = 'v9.4.4';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -97,7 +97,21 @@
     let ac = null, master, duckG, noise, ambGain, busE, busC, padGain, duckT = 0, duckOn = false, X = null, pend = null;   // X: sound.js (room ambience, theme, foley, frights), made once the audio is
     const bedE = () => !light() ? 1 : fright() ? .3 : 0; // at dawn the night's hum has not quite left
     // iOS stops the audio clock whenever a system sheet comes up (the motion-sensor question, a call, the app switcher) and does not always start it again
-    function wakeAudio(e) { if (ac && ac.state !== 'running' && stalls >= 3 && e && e.type) { rebuildAudio(); return; }   // a touch, and it has stayed stopped: start again from nothing, inside the touch
+    // v9.4.4: nothing plays while the game is out of sight (app switched away, screen locked); it all comes back on return
+    let away = false;
+    function goAway() {
+      if (away) return; away = true;
+      try { if (ac && ac.state === 'running') { const p = ac.suspend(); p && p.catch && p.catch(() => { }); } } catch (e) { }
+      try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.pause(); } catch (e) { }
+    }
+    function comeBack() {
+      if (!away || document.hidden) return; away = false; lastClock = -1; stalls = 0; wakeAudio();
+      try { if (window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); } catch (e) { }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) goAway(); else comeBack(); });
+    window.addEventListener('pagehide', goAway); document.addEventListener('freeze', goAway);
+    window.addEventListener('pageshow', () => { if (!document.hidden) comeBack(); });
+    function wakeAudio(e) { if (away || document.hidden) return; if (ac && ac.state !== 'running' && stalls >= 3 && e && e.type) { rebuildAudio(); return; }   // a touch, and it has stayed stopped: start again from nothing, inside the touch
       if (ac && ac.state !== 'running') { try { const p = ac.resume(); p && p.catch && p.catch(() => { }); } catch (e) { } } }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, wakeAudio, true));
     window.addEventListener('pageshow', wakeAudio); window.addEventListener('focus', wakeAudio);
@@ -106,7 +120,7 @@
     let lastClock = -1, stalls = 0;
     function rebuildAudio() { try { ac.onstatechange = null; if (ac.state !== 'closed') { const p = ac.close(); p && p.catch && p.catch(() => { }); } } catch (e) { } ac = null; X = null; vOut = null; stalls = 0; lastClock = -1; Snd.rebuilt = (Snd.rebuilt || 0) + 1; init(); wakeAudio(); }
     setInterval(() => {
-      if (!ac || document.hidden) return; const t = ac.currentTime;
+      if (!ac || document.hidden || away) return; const t = ac.currentTime;
       if (ac.state !== 'closed' && t !== lastClock) { lastClock = t; stalls = 0; return; }
       stalls++;
       if (ac.state === 'closed' || (stalls >= 3 && ac.state === 'running')) { rebuildAudio(); return; }   // merely suspended: only a touch may restart it (see wakeAudio)
@@ -116,7 +130,7 @@
     function init() {
       if (ac) { wakeAudio(); return; }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ac = new AC(); ac.onstatechange = () => { if (ac.state !== 'running' && !document.hidden) setTimeout(wakeAudio, 250); }; master = ac.createGain(); master.gain.value = G.opts.sound ? MIX : 0;
+      ac = new AC(); ac.onstatechange = () => { if (ac.state !== 'running' && !document.hidden && !away) setTimeout(wakeAudio, 250); }; master = ac.createGain(); master.gain.value = G.opts.sound ? MIX : 0;
       const comp = ac.createDynamicsCompressor(); duckG = ac.createGain(); master.connect(duckG); duckG.connect(comp); comp.connect(ac.destination);
       const len = ac.sampleRate * 2; noise = ac.createBuffer(1, len, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170;
@@ -4635,8 +4649,11 @@
     // a new room: the nearest cards come up folded and fan open in turn, like a page of a pop-up book
     function enter() {
       clear(); if (STILL || !room) return;
-      const L = []; cards(room, m => { m.getWorldPosition(v); const d = Math.hypot(v.x - G.x, v.z - G.z); if (d < 9) L.push({ m, d }); });
-      L.sort((a, b) => a.d - b.d).slice(0, 12).forEach((c, i) => rise(c.m, .5 + c.d * .14 + i * .08, 'up'));
+      // v9.4.4: behind the title screen the whole room unfolds (the camera stands off to one side there, so the twelve nearest
+      // the start spot were mostly behind it and the far side, coat stand and all, never moved), front to back from where the camera is
+      const title = G.mode === 'title' || G.mode === 'card' || !G.mode, ox = title ? cam.position.x : G.x, oz = title ? cam.position.z : G.z;
+      const L = []; cards(room, m => { m.getWorldPosition(v); const d = Math.hypot(v.x - ox, v.z - oz); if (d < (title ? 14 : 9)) L.push({ m, d }); });
+      L.sort((a, b) => a.d - b.d).slice(0, title ? 60 : 12).forEach((c, i) => rise(c.m, title ? .5 + c.d * .12 + i * .05 : .5 + c.d * .14 + i * .08, 'up'));
     }
     function leave() { settle(); }
     return { shut, open, tick, enter, leave, clear, get busy() { return jobs.length; }, set rate(v) { rate = v; } };
