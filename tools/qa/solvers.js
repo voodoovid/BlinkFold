@@ -107,9 +107,13 @@ window.SOLVE = (() => {
     },
     async lamps() { for (const l of ['lamp3', 'lamp3', 'lamp1', 'lamp1', 'lamp2']) { await Q.use(l); await Q.sleep(2200); } if (!R().level) return 'not level'; await Q.use('door'); },
     async scales() {
+      // v9.1: no two jars make nine. Change what is owed (brass nine for the 4), then make the right pan agree (1 and 3).
       Q.goto({ x: -.3, z: -.6 });
-      await Q.gaze('jar2'); await Q.gaze('jar4'); await Q.blink(); await Q.gaze('jar3'); await Q.gaze('jar5'); await Q.blink();
-      await Q.until(() => R().open, 6000, 'scales never level'); if (!R().open) return 'scales not level'; await Q.use('door');
+      await Q.gaze('jar2'); await Q.gaze('jar4'); await Q.blink(); await Q.sleep(1500); if (R().open) return 'levelled with jars alone';
+      await Q.gaze('jar4'); await Q.gaze('jar2'); await Q.blink();
+      await Q.gaze('owed'); await Q.gaze('jar4'); await Q.blink(); if (R().debug().left !== 4) return 'owed weight did not trade ' + JSON.stringify(R().debug());
+      await Q.gaze('jar2'); await Q.gaze('jar1'); await Q.blink();
+      await Q.until(() => R().open, 6000, 'scales never level'); if (!R().open) return 'scales not level ' + JSON.stringify(R().debug()); await Q.use('door');
     },
     async gates() {   // v8.4: looking at a lowered gate does nothing; raise two, stare one of them down, pull the lever for the other two
       await Q.gaze('gate0'); await Q.blink(); if (R().drops) return 'a lowered gate moved'; await Q.use('lever1'); await Q.sleep(600); await Q.use('lever1'); await Q.sleep(600);
