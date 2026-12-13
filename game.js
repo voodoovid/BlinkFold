@@ -2747,7 +2747,7 @@
       if (!s.a) return ['a', 'A long strip of me, laid over a drop. Three pieces of one key lie along it. Choose a crease and rest. Everything beyond it folds back towards you, and lands as far this side of the crease as it lay beyond. What lands on a black square is gone. What lands on the nearest square is yours.'];
       if (G.hasKey && !s.k) return ['k', 'A whole key. The door is behind you. I shall iron the strip flat when you have gone.'];
       if (R.lostN && !s.l) return ['l', 'Through a black square. I have put them all back. Count the squares before you choose.'];
-      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Not the nearest crease first. Never the nearest first.'];
+      if (R.stuckN && !s.u) return ['u', 'Folded right up, and a piece left behind in the pleats. Order matters, with folding.'];
       if (n && !s.p) return ['p', 'One piece. The others have moved too, you will notice. A fold moves everything beyond it.'];
       if ((R.lostN || 0) + (R.stuckN || 0) >= 3 && !s.h) return ['h', 'A piece that lies one square beyond a crease lands one square this side of it. Two beyond, two this side.'];
       return null;
