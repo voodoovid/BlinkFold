@@ -220,9 +220,12 @@ window.SOLVE = (() => {
       for (const d of ['right', 'away', 'right', 'towards', 'left']) { G.yaw = 0; await pourDir(d); }
       await Q.sleep(600); if (!R().open) return 'crates at ' + JSON.stringify(R().debug()); await Q.use('door');
     },
-    async warm() {
-      await Q.blink(4); const said = document.getElementById('said').textContent; const d = R().debug(); Q.goto({ x: d.sp[0], z: d.sp[1] }); await Q.blink(); if (!R().found) return 'not found standing on it';
-      note('first line: ' + said.slice(-40)); await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
+    async warm() {   // v8.4: the trunk stands on the spot; fetch it off, then rest on the spot
+      const d = R().debug(), sp = { x: d.sp[0], z: d.sp[1] }, k = Math.hypot(sp.x, sp.z) || 1, near = { x: sp.x - sp.x / k * 1.5, z: sp.z - sp.z / k * 1.5 }, trunk = th('trunk');
+      Q.goto(near); await Q.blink(); if (R().found) return 'found with the trunk still on it'; if (!R().hot) return 'not hot beside the trunk';
+      for (let i = 0; i < 4 && R().debug().under; i++) { Q.goto({ x: near.x - sp.x / k * 1.2, z: near.z - sp.z / k * 1.2 }); await Q.gaze('trunk'); await Q.blink(); }
+      if (R().debug().under) return 'trunk would not come off the spot'; Q.goto(sp); await Q.blink(); if (!R().found) return 'not found standing on it, trunk at ' + trunk.x.toFixed(1) + ',' + trunk.z.toFixed(1);
+      await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
     async hide() {
       for (let i = 0; i < 3; i++) { await Q.blink(); await Q.use('lodger'); await Q.sleep(400); if (R().debug().found !== i + 1) return 'could not touch him at piece ' + R().debug().at + ' (found ' + R().debug().found + ')'; }

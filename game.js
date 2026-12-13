@@ -2561,7 +2561,7 @@
     const R = newRoom('warm'), g = R.group, W = walls(g, -3.2, 3.2, -4, 4); R.noCreep = true;
     shell(g, -3.2, 3.2, -4, 4, Tex.wall2);
     W.w(art('coatHooks'), -2.4, 1.0); W.w(art('pigeonholes'), .4, 1.2); W.w(art('windowMoon'), 2.6, .95); W.e(art('windowMoon'), -2.0, .95); W.e(art('noticeboard'), .6, 1.2); W.e(art('coatHooks'), 2.6, 1.0); W.s(art('sideboard'), -1.2, 0); odd(R, W.s(art('picture', 5), 1.6, 1.5), { flip: true }); W.n(art('shelfJars', 1), -1.8, 1.7); odd(R, W.n(art('picture', 3), .2, 1.7), { flip: true });
-    deco(g, art('umbrellas'), -2.8, 0, -3.5, .5, true); deco(g, art('boots'), 2.7, 0, -1.2, -.6, true); deco(g, art('hatbox'), -2.7, 0, 1.4, .5, true); deco(g, art('trunk'), 2.6, 0, 2.9, -.7, true); blocker(R, 2.6, 2.9, .5); deco(g, art('boots'), -2.6, 0, 3.4, .8, true); deco(g, art('hatbox'), 2.7, 0, -3.4, -.4, true);
+    deco(g, art('umbrellas'), -2.8, 0, -3.5, .5, true); deco(g, art('boots'), 2.7, 0, -1.2, -.6, true); deco(g, art('hatbox'), -2.7, 0, 1.4, .5, true); deco(g, art('boots'), -2.6, 0, 3.4, .8, true); deco(g, art('hatbox'), 2.7, 0, -3.4, -.4, true);
     odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[-2.2, 0, -.6, .8], [2.2, 0, .8, -.8], [-.4, 0, 3.4, 2.9]] });
     pendant(g, 0, -1.6); pendant(g, 0, 1.8);
     secret(R, odd(R, W.n(art('door', 8), 2.2, 0), { off: true }), 'coats', 'warm');
@@ -2573,11 +2573,16 @@
     const key = thing(R, { id: 'key', name: 'the key', node: km, x: sp[0], z: sp[1], solid: false, fixed: true, lookable: false, gone: true, reach: 2.0, use() { takeKey(key, 'The key, from under the floorboard.'); } });
     thing(R, { id: 'door', node: standing(art('door', 45), 0), x: 0, z: -3.55, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The key is under a floorboard somewhere in this room.', 4000); return; } Snd.creak(); nextRoom(); } });
+    // v8.4: the trunk stands on the board. Warmer and colder lead to a spot nobody can stand on, until the trunk is fetched off it.
+    const trunk = thing(R, { id: 'trunk', name: 'the trunk', node: standing(art('trunk'), -.7), x: sp[0], z: sp[1], r: .6, step: 1.3, min: 1.15, far: 'A trunk, handed in and never claimed.' });
+    const under = () => Math.hypot(trunk.x - sp[0], trunk.z - sp[1]) < .95;
     let prev = null;
     R.onStep = () => {
       if (R.found) { R.say = null; return; }
       const d = Math.hypot(G.x - sp[0], G.z - sp[1]);
-      if (d < .9) { R.found = true; bd.visible = km.visible = true; key.gone = false; Snd.latch(true); R.say = 'Hot. You are standing on it. Look down.'; }
+      if (under() && d < 1.75) { R.hot = (R.hot || 0) + 1; R.say = R.hot > 1 ? 'Hot. No nearer than that, though. Not from there.' : 'Hot. Scalding. You are all but standing on it. All but.'; prev = d; R.asks = (R.asks || 0) + 1; return; }
+      if (!under() && !R.off) { R.off = true; }
+      if (d < .75) { R.found = true; bd.visible = km.visible = true; key.gone = false; Snd.latch(true); R.say = 'Hot. You are standing on it. Look down.'; }
       else if (prev == null) R.say = d > 3.6 ? 'Cold.' : d > 2 ? 'Cool.' : 'Warm.';
       else if (d < prev - .3) R.say = d < 1.7 ? 'Warmer. Hot, nearly.' : 'Warmer.';
       else if (d > prev + .3) R.say = d > 3.6 ? 'Colder. Cold.' : 'Colder.';
@@ -2585,12 +2590,13 @@
       prev = d; R.asks = (R.asks || 0) + 1;
     };
     R.onOpen = () => { if (R.found && !R.toldKey) { R.toldKey = true; caption('A floorboard has lifted by your feet. There is a key under it.', 4600); } };
-    R.debug = () => ({ sp, d: +Math.hypot(G.x - sp[0], G.z - sp[1]).toFixed(1), found: !!R.found });
+    R.debug = () => ({ sp, d: +Math.hypot(G.x - sp[0], G.z - sp[1]).toFixed(1), found: !!R.found, under: under() });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'Lost property. A key was handed in. I put it under a floorboard, and I forget which. Walk about. Each time you rest, I shall say if you are warmer or colder.'];
       if (G.hasKey && !s.k) return ['k', 'Found. Now if you come across an umbrella with a duck handle, that one is mine.'];
-      if (R.asks >= 9 && !R.found && !s.h) { return ['h', 'Oh, come along. Warmer means warmer. Follow it.']; }
+      if (R.off && !R.found && !s.t) return ['t', 'You moved the trunk. Nobody has claimed that trunk in thirty years. I had forgotten the floor went on under it.'];
+      if (R.asks >= 9 && !R.found && !s.h) { return ['h', R.hot ? 'The warmest place in this room has a trunk standing on it. I did not put it there. I think.' : 'Oh, come along. Warmer means warmer. Follow it.']; }
       return R.say ? ['d' + R.n, R.say] : null;
     };
     return R;
@@ -4251,7 +4257,7 @@
     paper: 'One wall hides a door under its paper. For a few seconds after you open your eyes, that wall has its eyes open. Touch it before they close.',
     prints: 'Get the key from the dresser: stand beside it and blink three times. Something you cannot see walks a stride toward you on every blink. Watch its footprints.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and lean the phone: the floor tips and both crates slide that way.',
-    warm: 'Find the key under the floor. Walk somewhere, blink, and the House says warmer or colder. Blink while standing on the spot and the board lifts.',
+    warm: 'Find the key under the floor. Each time you rest your eyes, the House says whether you are warmer or colder.',
     hide: 'Find the Lodger three times. He hides behind a different piece of furniture each time you shut your eyes. Walk round it and touch him.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each blink the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
