@@ -189,6 +189,14 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
 .slots div{aspect-ratio:1.5;border:1.5px dashed rgba(29,23,18,.45);display:grid;place-items:center}
 .slots canvas{width:100%;height:100%}
 .slots .rule{border-style:solid;padding:6px 4px;aspect-ratio:auto;min-height:62px;overflow-wrap:anywhere;text-align:center;align-content:center;gap:2px}.slots .rule b{font-size:13px;letter-spacing:.06em}.slots .rule small{font-size:9.5px;line-height:1.2;opacity:.8}
+.grp{margin:0 0 14px}
+.grp h3{font-family:var(--typed);font-weight:700;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rust);margin:10px 0 2px}
+.grp h3 small{font-weight:400;letter-spacing:.04em;text-transform:none;opacity:.8}
+.grp.beta{border:1.5px dashed var(--rust);border-radius:4px;padding:2px 12px 4px;background:rgba(222,200,130,.18)}
+.grp.beta .row:last-child{border-bottom:0}
+.danger{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1.5px solid var(--ink);padding:14px 0 0}
+.danger small{opacity:.7}
+.danger button{white-space:nowrap;flex-shrink:0;font-family:var(--typed);font-size:14px;background:transparent;color:#9b2a1d;border:1.5px solid #9b2a1d;border-radius:3px;padding:7px 12px 5px;cursor:pointer;min-width:92px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px dashed rgba(29,23,18,.35);padding:9px 0}
 .row button{font-family:var(--typed);font-size:14px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-radius:3px;padding:7px 12px 5px;cursor:pointer;min-width:92px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px;text-align:center}
@@ -306,23 +314,52 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
   <div class="paper">
     <h2>Paused <span id="menuVer" style="font-size:.55em;opacity:.7;letter-spacing:.06em;white-space:nowrap"></span></h2>
     <p class="sub" id="menuSub">Nothing moves while you read this</p>
-    <p id="aim" style="margin:0 0 10px;font-size:14px;line-height:1.45"></p>
-    <div class="row"><span>Gentle <small style="opacity:.7">(softens the frights)</small></span><button id="optGentle">Off</button></div>
-    <div class="row"><span>Sound</span><button id="optSound">On</button></div>
-    <div class="row"><span>Words in the dark</span><button id="optSub">On</button></div>
-    <div class="row"><span>Invert looking left and right <small style="opacity:.7">(steering too)</small></span><button id="optInvX">Off</button></div>
-    <div class="row"><span>Invert looking up and down</span><button id="optInvY">Off</button></div>
-    <div class="row"><span>House voice <small style="opacity:.7">(Phone is the original; Natural is a clearer recording)</small></span><button id="optRec">Phone</button></div>
-    <div class="row"><span>The phone's own voice</span><button id="optVoice">Default</button></div>
-    <div class="row"><span>Motion sensing <small style="opacity:.7">(lean and face-down)</small></span><button id="optTilt">Turn on</button></div>
-    <div class="row"><span>This room</span><button id="optRoom">Start over</button></div>
-    <div class="row"><span>Keepsakes <small style="opacity:.7">(what you have found)</small></span><button id="optKeeps">Look</button></div>
-    <div class="row"><span>Go to a room <small style="opacity:.7">(all open while the House is being built)</small></span><button id="optRooms">Choose</button></div>
-    <div class="row"><span>The whole shift</span><button id="optNight">Start over</button></div>
-    <div class="row" id="rowUpdate" style="display:none"><span>New version ready <small style="opacity:.7">(restarts this room)</small></span><button id="optUpdate">Update</button></div>
-    <p id="build" style="margin:12px 0 16px;font-size:15px;line-height:1.45;opacity:.85;text-align:right"></p>
-    <p id="viewdiag" style="margin:-8px 0 16px;font-size:14px;line-height:1.45;opacity:.8;text-align:right"></p>
-    <button class="go" data-close="menu">Back to the house</button>
+    <button class="go" data-close="menu" style="width:100%;margin:0 0 14px">Back to the house</button>
+    <div class="grp beta">
+      <h3>Testing <small>(while the House is being built)</small></h3>
+      <div class="row"><span>Go to a room <small style="opacity:.7">(every room is open)</small></span><button id="optRooms">Choose</button></div>
+      <div class="row"><span>Only changed rooms <small style="opacity:.7" id="chgNote">(rooms reworked since you last finished them)</small></span><button id="optChanged">Off</button></div>
+      <div class="row" id="rowUpdate" style="display:none"><span>New version ready <small style="opacity:.7">(restarts this room)</small></span><button id="optUpdate">Update</button></div>
+    </div>
+    <div class="grp">
+      <h3>This room</h3>
+      <p id="aim" style="margin:0 0 6px;font-size:14px;line-height:1.45"></p>
+      <div class="row"><span>Try this room again <small style="opacity:.7">(only this room)</small></span><button id="optRoom">Restart</button></div>
+    </div>
+    <div class="grp">
+      <h3>Sound and words</h3>
+      <div class="row"><span>Sound</span><button id="optSound">On</button></div>
+      <div class="row"><span>Words in the dark <small style="opacity:.7">(subtitles)</small></span><button id="optSub">On</button></div>
+      <div class="row"><span>House voice <small style="opacity:.7">(Phone is the original; Natural is a clearer recording)</small></span><button id="optRec">Phone</button></div>
+      <div class="row"><span>The phone's own voice</span><button id="optVoice">Default</button></div>
+      <div class="row"><span>Gentle <small style="opacity:.7">(softens the frights)</small></span><button id="optGentle">Off</button></div>
+    </div>
+    <div class="grp">
+      <h3>Controls</h3>
+      <div class="row"><span>Invert looking left and right <small style="opacity:.7">(steering too)</small></span><button id="optInvX">Off</button></div>
+      <div class="row"><span>Invert looking up and down</span><button id="optInvY">Off</button></div>
+      <div class="row"><span>Motion sensing <small style="opacity:.7">(lean and face-down)</small></span><button id="optTilt">Turn on</button></div>
+    </div>
+    <div class="grp">
+      <h3>Found</h3>
+      <div class="row"><span>Keepsakes <small style="opacity:.7">(what you have found)</small></span><button id="optKeeps">Look</button></div>
+    </div>
+    <button class="go" data-close="menu" style="width:100%;margin:18px 0 0">Back to the house</button>
+    <p id="build" style="margin:16px 0 6px;font-size:15px;line-height:1.45;opacity:.85;text-align:right"></p>
+    <p id="viewdiag" style="margin:0 0 22px;font-size:14px;line-height:1.45;opacity:.8;text-align:right"></p>
+    <div class="danger">
+      <span>Start the whole shift over <small>(back to room 1)</small></span><button id="optNight">Start over&hellip;</button>
+    </div>
+  </div>
+</section>
+<section id="askReset" class="overlay">
+  <div class="paper">
+    <h2>Start the whole shift over?</h2>
+    <p class="sub">This cannot be undone</p>
+    <p>You go back to Room 1, and your blinks, time and bargains go back to nothing.</p>
+    <p style="opacity:.8">Your keepsakes, ticked-off rooms and settings stay.</p>
+    <button class="go" id="resetNo" style="width:100%;margin:8px 0 22px">No, keep playing</button>
+    <div class="danger"><span>Yes, start over from Room 1</span><button id="resetYes">Start over</button></div>
   </div>
 </section>
 

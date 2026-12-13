@@ -4,11 +4,11 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.1.1';   // shown in the game; bump on every release
+  const VERSION = 'v9.2';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
-  const G = { ix: 0, wrong: 0, ledger: 0, blinks: 0, caught: 0, elapsed: 0, mode: 'title', hasKey: false,
+  const G = { played: {}, ix: 0, wrong: 0, ledger: 0, blinks: 0, caught: 0, elapsed: 0, mode: 'title', hasKey: false,
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
@@ -27,7 +27,7 @@
   const P = { sx: 0, sy: 0, ax: 0, ay: 0 };   // which way the house is being tipped by a swipe or a key, for Pour
   let room = null;
 
-  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, rid: ROOM_IDS[G.ix], wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done, aims: G.aims, cats: G.cats, keeps: G.keeps })); } catch (e) { } }
+  function save() { try { localStorage.setItem('shuteye.v1', JSON.stringify({ v: 2, ix: G.ix, rid: ROOM_IDS[G.ix], wrong: G.wrong, ledger: G.ledger, blinks: G.blinks, caught: G.caught, elapsed: Math.round(G.elapsed), opts: G.opts, moths: G.moths, done: G.done, aims: G.aims, cats: G.cats, keeps: G.keeps, played: G.played })); } catch (e) { } }
   function load() { try { return JSON.parse(localStorage.getItem('shuteye.v1') || 'null'); } catch (e) { return null; } }
 
   // ------------------------------------------------------------------ how each phase is lit, and what the House says in it
@@ -4073,9 +4073,9 @@
     const grp = room.group, alongX = Math.abs(dx) > Math.abs(dz), t0 = performance.now(), go = () => { const u = Math.min(1, (performance.now() - t0) / 950), e = u * u * (3 - 2 * u); if (!STILL && room.group === grp) { const w = Math.max(0, (u - .35) / .65), sq = 1 - .55 * w * w * (3 - 2 * w); if (alongX) { grp.scale.z = sq; grp.position.z = d.z * (1 - sq); } else { grp.scale.x = sq; grp.position.x = d.x * (1 - sq); } } G.x = x0 + dx * k1 * e; G.z = z0 + dz * k1 * e; G.yaw = yaw0 + (yaw1 - yaw0) * Math.min(1, e * 1.6); G.pitch += (0 - G.pitch) * .15; if (u < 1 && G.mode === 'play') requestAnimationFrame(go); else { G.glide = false; nextRoom2(); } };
     requestAnimationFrame(go);
   }
-  function nextRoom2() { if (room) { G.done[room.id] = 1; } Snd.fx('doorShut'); document.body.classList.add('folding'); G.loop = null; G.mode = 'moving'; hint(''); forceDark(9, () => { loadRoom(G.ix + 1); Snd.box(.035, G.ix === ROOMS.length - 1 ? 6 : -1); }, BETWEEN[G.ix]); }
+  function nextRoom2() { if (room) { G.done[room.id] = 1; markPlayed(room.id); } const to = nextIx(); Snd.fx('doorShut'); document.body.classList.add('folding'); G.loop = null; G.mode = 'moving'; hint(''); forceDark(9, () => { loadRoom(to); Snd.box(.035, G.ix === ROOMS.length - 1 ? 6 : -1); }, BETWEEN[to - 1]); }
   function finish() {
-    G.mode = 'end'; G.walk = null; if (room) G.done[room.id] = 1;
+    G.mode = 'end'; G.walk = null; if (room) { G.done[room.id] = 1; markPlayed(room.id); }
     forceDark(8.5, () => { Snd.box(.06, 6); }, 'Signed, and filed. That is the house walked, as far as it goes today. I am still building. Do come back. Bring your eyes.');
   }
   function showEnd() {
@@ -4327,7 +4327,7 @@
   // ------------------------------------------------------------------ screens
   function overlay(id, on) { $(id).classList.toggle('on', on); }
   function syncUpdate() { $('rowUpdate').style.display = Upd && Upd.ready ? '' : 'none'; $('build').textContent = 'BlinkFold ' + VERSION + (Upd && Upd.current ? ' \u00B7 build ' + Upd.current : '') + (Upd && Upd.offline ? ' \u00B7 saved for offline play' : ''); }
-  function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
+  function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); syncChanged(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
   // v8.3.1: rules are earned by leaving the room that teaches them; a player who arrives later by the room chooser (or after a new night)
   // still gets every rule taught in the rooms before this one. Fold (RULES[6]) is taught by The Pleat.
   const LEDGER_AT = [['desk', 1], ['landing', 2], ['linen', 3], ['stairs', 4], ['attic', 5]];
@@ -4454,16 +4454,44 @@
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; }   // v8.3: the Aim banner no longer shows on entry (Thomas): the aim is in the pause menu only
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
   const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
+  // ------------------------------------------------------------------ v9.2 "Only changed rooms" (Testing switch in the pause menu)
+  // CHANGED: room id -> the version in which that room last had a MAJOR change (a new puzzle, not a wording or Aim-text tweak).
+  // When you rework a room, add or update its line here with the version you are releasing; nothing else is needed.
+  // G.played: room id -> the version the player last FINISHED it in (saved; set by markPlayed when the room is left by its way out).
+  // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
+  const CHANGED = {
+    kitchen: 'v8.6', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
+    view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
+    scales: 'v9.1',                                                                                                     // room 26
+    mirror: 'v8.6', gates: 'v8.6', boiler: 'v8.6'                                                                       // rooms 41, 42, 50
+  };
+  const vnum = v => String(v || '').replace(/^v/, '').split('.').map(n => +n || 0);
+  const vless = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; };
+  const isChanged = rid => !!CHANGED[rid] && (!G.played[rid] || vless(G.played[rid], CHANGED[rid]));
+  const changedList = () => ROOM_IDS.map((r, i) => i).filter(i => isChanged(ROOM_IDS[i]));
+  function markPlayed(rid) { G.played = G.played || {}; G.played[rid] = VERSION; save(); }
+  // where the way out leads: the next room, or with the switch on the next changed room after this one (in order; none left = carry on as normal)
+  function nextIx() { if (G.opts.onlyChanged) { const n = changedList().find(i => i > G.ix); if (n != null) return n; } return G.ix + 1; }
+  function syncChanged() {
+    const on = !!G.opts.onlyChanged, n = changedList().length; $('optChanged').textContent = on ? 'On' : 'Off';
+    $('chgNote').textContent = on ? (n ? '(' + n + ' to play: Go to a room lists them; doors lead to the next one)' : '(none left: you have finished every changed room)') : '(rooms reworked since you last finished them' + (n ? ': ' + n + ' now' : '') + ')';
+  }
+  $('optChanged').addEventListener('click', () => { G.opts.onlyChanged = !G.opts.onlyChanged; save(); syncChanged(); });
   $('optRooms').addEventListener('click', () => {
     const L = $('roomList'); L.textContent = '';
-    let hereRow = null; ROOMS.forEach((f, i) => { if (!i || PHASES[i] !== PHASES[i - 1]) { const h = document.createElement('div'); h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
+    const only = !!G.opts.onlyChanged, show = new Set(changedList());
+    if (only) { const h = document.createElement('p'); h.style.cssText = 'font-size:13px;opacity:.8;margin:0 0 6px;text-align:left'; h.textContent = show.size ? 'Only changed rooms (' + show.size + '). Turn the switch off in the pause menu to see all.' : 'No changed rooms left to play. Turn the switch off in the pause menu to see all.'; L.appendChild(h); }
+    let hereRow = null; ROOMS.forEach((f, i) => { if (only && !show.has(i) && i !== G.ix) return; if (L.lastChild == null || L.lastChild.dataset.ph !== PHASES[i]) { const h = document.createElement('div'); h.dataset.ph = PHASES[i]; h.textContent = PHASES[i].toUpperCase(); h.style.cssText = 'font-size:12px;letter-spacing:.2em;opacity:.65;margin:14px 0 4px;text-align:left'; L.appendChild(h); } const d = document.createElement('div'); d.className = 'row'; d.dataset.ph = PHASES[i]; if (i === G.ix) hereRow = d; const sp = document.createElement('span'); const rid = ROOM_IDS[i]; sp.textContent = (G.done[rid] ? '\u2713 ' : '') + (isChanged(rid) ? '\u2605 ' : '') + (i + 1) + '. ' + (ROOM_NAMES[i] || 'Room') + ' '; const sm = document.createElement('small'); sm.style.opacity = .7; sm.textContent = '(' + PHASES[i] + ')'; sp.appendChild(sm);
       const b = document.createElement('button'); b.textContent = i === G.ix ? 'Here' : 'Go'; b.addEventListener('click', () => { overlay('rooms', false); G.loop = null; G.seat = null; G.mode = 'moving'; hint(''); forceDark(1.6, () => { loadRoom(i); save(); }); }); d.appendChild(sp); d.appendChild(b); L.appendChild(d); });
     overlay('menu', false); overlay('rooms', true); if (hereRow) hereRow.scrollIntoView({ block: 'center' });
   });
   if ($('optKeeps')) $('optKeeps').addEventListener('click', showKeeps);
   $('optRoom').addEventListener('click', () => { overlay('menu', false); G.mode = 'moving'; forceDark(1.6, () => loadRoom(G.ix)); });
   function newNight() { G.wrong = G.ledger = G.blinks = G.caught = 0; G.elapsed = 0; G.ledgerSeen = false; G.heard = []; $('btnLedger').classList.remove('new'); }
-  $('optNight').addEventListener('click', () => { overlay('menu', false); newNight(); G.mode = 'moving'; forceDark(1.6, () => loadRoom(0)); });
+  $('optNight').addEventListener('click', () => { overlay('menu', false); overlay('askReset', true); });   // v9.2: never straight away; it asks first
+  $('resetNo').addEventListener('click', () => { overlay('askReset', false); overlay('menu', true); });
+  $('resetYes').addEventListener('click', () => { overlay('askReset', false); newNight(); G.mode = 'moving'; forceDark(1.6, () => loadRoom(0)); });
   $('again').addEventListener('click', () => { overlay('end', false); newNight(); loadRoom(0); startPlay(); });
 
   // paper grain over the whole picture
@@ -4652,7 +4680,7 @@
   function boot(d) {
     let s = load() || {}; if (s.v !== 2) s = { opts: s.opts };   // rooms were renumbered in v1.7
     $('ver').textContent = VERSION; $('endVer').textContent = VERSION; $('menuVer').textContent = VERSION;
-    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {}; G.keeps = (load() || {}).keeps || {};
+    if (s.opts) Object.assign(G.opts, s.opts); G.moths = (load() || {}).moths || {}; G.done = (load() || {}).done || {}; G.aims = (load() || {}).aims || {}; G.cats = (load() || {}).cats || {}; G.keeps = (load() || {}).keeps || {}; G.played = (load() || {}).played || {};
     const from = d && d.ix != null ? d : s;
     G.wrong = from.wrong || 0; G.ledger = from.ledger || 0; G.ledgerSeen = !!G.ledger;
     { const OLD = ["desk","kitchen","parlour","dining","hall","landing","linen","nine","stairs","attic","box","lamps","pleat","scales","gates","music","shelf","wax","clocks","safe","books","origami","pack","gallery","garden","hide","turn","warm","loop","twelve","drawers","count","half","boiler","lift","dark","small","portraits","watchers","prints","narrow","dry","map","settings","view","steps","sun","sizes","bridge","tide","echo","paper","mirror","twin","solve","ledger"];   // room order before v5.4, to place a save or an update handover that only knows a number
@@ -4665,5 +4693,5 @@
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ ix: G.ix, rid: ROOM_IDS[G.ix], wrong: G.wrong, ledger: G.ledger })); } catch (e) { }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__shuteye = { VERSION, FX, G, B, src, P, Rec, Voice, fidget, Snd, get room() { return room; }, loadRoom, scene, cam, renderer, tap, applySkin, setGentle, phase, ROOMS, ROOM_NAMES, PHASES, BETWEEN };
+  window.__shuteye = { VERSION, nextIx, isChanged, FX, G, B, src, P, Rec, Voice, fidget, Snd, get room() { return room; }, loadRoom, scene, cam, renderer, tap, applySkin, setGentle, phase, ROOMS, ROOM_NAMES, PHASES, BETWEEN };
 })();
