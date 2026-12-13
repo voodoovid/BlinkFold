@@ -396,6 +396,13 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
     e.textContent += (e.textContent ? '\n' : 'BlinkFold could not start. Please send a screenshot of this.\n') + msg;
   }
   window.__bootErr = show;
+  window.__bootErrClear = function () { var e = document.getElementById('bootErr'); if (e) e.remove(); seen = 0; try { sessionStorage.removeItem('blinkfold.glretry'); } catch (x) { } };
+  // v9.4.3: no 3D at all. One automatic fresh start (a new page sometimes gets a working context), then plain steps for the player.
+  window.__glFail = function () {
+    var n = 0; try { n = +sessionStorage.getItem('blinkfold.glretry') || 0; sessionStorage.setItem('blinkfold.glretry', n + 1); } catch (x) { n = 9; }
+    if (n < 1) { setTimeout(function () { location.reload(); }, 900); return; }
+    show('The iPad would not give BlinkFold its 3D graphics (a known iPad bug that sticks to the app once it happens).\nTo fix: swipe BlinkFold away in the app switcher and open it again. If that fails, close Safari the same way too, or restart the iPad.');
+  };
   window.addEventListener('error', function (ev) {
     var t = ev.target; if (t && t !== window && (t.src || t.href)) { show('could not load ' + (t.src || t.href)); return; }
     show(String(ev.message || ev.error) + ' @ ' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno + ':' + ev.colno);
