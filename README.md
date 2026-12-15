@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v9.4.4 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v9.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -14,6 +14,10 @@ Two puzzles use the phone itself. At night, a card on the mantel is written to b
 
 Drag to look, press and hold to walk the way you are facing (let go to stop), tap a thing to use it. While walking, sliding the finger turns the view exactly as it does standing still, so left and right mean one thing; a second finger can look around too. The Kitchen and Dining Room share one puzzle idea: a door latched to a loose floorboard that only something heavy holds down, and things come straight at where you stand. What the House says in the dark is shown again when your eyes reopen and kept in the Ledger, with a chime when it has finished speaking, so the game can be played face-down. The House also fidgets: from the third blink in each room, things that no puzzle needs come and go while your eyes are shut, a little by day, a lot at night, and some only ever show in the corner of your eye. Everything else goes quiet while the House speaks.
 
+
+## Walk-through in room one (v9.5)
+
+The Front Desk teaches the controls itself. A paper slip at the top (`#coach`, `coachShow`) shows one instruction at a time and stays until the player has done it: look, walk, put the dot on the key, hold the eye button, watch the key come closer, take it, walk through the door. The steps live in `roomDesk` (`R.coach`, `STEPS`, `stepNow`); anything done early skips ahead, and a blink that fetched something else (or nothing) gets a short correction. While it is the key's turn the key beats in a halo, and the eye button pulses once the key is the last thing looked at. Nothing fidgets in the room until the key is taken (`R.still`). The slip is written text only, so it needs no recordings. The House's old first line ("Keep them shut a moment") is gone: it was written up on screen after the eyes opened, before the player knew how to shut them. The passing control hints in `startPlay` are gone too, and the clock-in card only says that the first room will show how.
 
 ## Hints (v8.3)
 

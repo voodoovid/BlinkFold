@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.4.4';   // shown in the game; bump on every release
+  const VERSION = 'v9.5';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -598,7 +598,7 @@
   function fidget(R) {
     const L = R.odds; if (!L) return;
     L.forEach(e => { if (e.roam && R.n >= 1) { e.at = (e.at + 1 + (Math.random() * (e.spots.length - 1) | 0)) % e.spots.length; pose(e); } });   // the cat
-    if (R.n < 2) return;   // the first blinks are left alone: the rule has to be learned in a room that holds still
+    if (R.n < 2 || (R.still && R.still())) return;   // the first blinks are left alone (v9.5: and the whole walk-through at the front desk): the rule has to be learned in a room that holds still
     const p = phase(), n = p === 'day' ? 1 : p === 'night' ? 3 : 2;
     const pool = L.filter(e => !e.shy && !e.roam && e !== R.lastOdd);
     const sd = pool.filter(e => e.secret && !e.m.visible)[0]; if (sd && Math.random() < .4) { sd.m.visible = true; pool.splice(pool.indexOf(sd), 1); R.lastOdd = sd; R.fidgets = (R.fidgets || 0) + 1; }
@@ -626,7 +626,7 @@
   function caption(text, ms) { const c = $('caption'); c.textContent = tr(text); c.classList.add('on'); clearTimeout(caption.t); caption.t = setTimeout(() => c.classList.remove('on'), ms || 3200); }
   function hint(text, ms) { const h = $('hint'); clearTimeout(hint.t); if (!text) { h.classList.remove('on'); return; } h.textContent = tr(text); h.classList.add('on'); topRoom(); if (ms) hint.t = setTimeout(() => h.classList.remove('on'), ms); }
   // the hint and the House's replayed line both sit at the top of the screen: when both are up, the line goes underneath the hint
-  function topRoom() { const h = $('hint'), s = $('said'); s.style.top = h.classList.contains('on') && s.classList.contains('on') ? Math.round(h.getBoundingClientRect().bottom + 10) + 'px' : s.classList.contains('on') ? s.style.top : ''; }
+  function topRoom() { const co = $('coach'), h = co && co.classList.contains('on') ? co : $('hint'), s = $('said'); s.style.top = h.classList.contains('on') && s.classList.contains('on') ? Math.round(h.getBoundingClientRect().bottom + 10) + 'px' : s.classList.contains('on') ? s.style.top : ''; }
   // What the House said in the dark, shown again once your eyes are open: face-down, nobody can read the dark.
   function replay(text) { const e = $('said'); clearTimeout(replay.t); if (!text) { e.classList.remove('on'); return; } e.textContent = '\u201C' + text + '\u201D'; e.style.top = ''; e.classList.add('on'); topRoom(); replay.t = setTimeout(() => e.classList.remove('on'), 4000 + text.length * 75); }
   const RULES = [['Approach', ''], ['Neglect', 'What nobody watches is put away.'], ['Exchange', 'The last two things looked at trade places.'], ['Pour', 'The house leans as you lean.'], ['Duration', 'The longer the dark, the more happens.'], ['Bargain', 'One rule bent, once, for a price.'], ['Fold', 'What is paper can be creased. The House may finish a fold while you watch.']];
@@ -647,7 +647,13 @@
     return l;
   }
 
-  // Room 1: the front desk. Teaches Approach.
+  // Room 1: the front desk. Teaches Approach, and (v9.5) the controls: a walk-through built into the room, one step at a time.
+  // Each step stays on screen until the player has done it; anything done early skips ahead. Nothing here is spoken, so no recordings are needed.
+  function coachShow(text, n, of) {
+    const c = $('coach'); if (!c) return; if (!text) { c.classList.remove('on'); topRoom(); return; }
+    const t = tr(text); if (c.dataset.t !== t) { c.dataset.t = t; $('coachN').textContent = n ? 'Step ' + n + ' of ' + of : ''; $('coachT').textContent = t; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+    c.classList.add('on'); topRoom();
+  }
   function roomDesk() {
     const R = newRoom('desk'), g = R.group;
     shell(g, -3, 3, -4, 3.4, Tex.wall); flap(R, -2.98, 1.5, 1.5, H2);   // v7.2: a square of wall that folds down
@@ -685,16 +691,50 @@
     const lod = thing(R, { id: 'lodger', node: standing(A.lodger(), -.25), x: 1.15, z: -.3, r: .32 });
     R.line = () => {
       const s = R.said;
-      if (lod.moved && !s.lm) return ['lm', 'The Lodger came closer. It likes to be looked at. It is quite safe, by day.'];
-      if (s.a && s.b && !s.l) return ['l', 'The tall one is the Lodger. It folded itself, years ago, and stayed.'];
-      if (!s.a) return ['a', 'There you are. Keep them shut a moment. I can only stretch when nobody is watching.'];
-      if (G.hasKey && !s.k2) return ['k2', 'Take your key and walk your floor. I have bills to send.'];
       if (key.moved && !s.k) return ['k', 'Something came closer. Things in this house are fond of attention.'];
+      if (lod.moved && !s.lm) return ['lm', 'The Lodger came closer. It likes to be looked at. It is quite safe, by day.'];
+      if (s.b && s.k && !s.l) return ['l', 'The tall one is the Lodger. It folded itself, years ago, and stayed.'];
+      if (G.hasKey && !s.k2) return ['k2', 'Take your key and walk your floor. I have bills to send.'];
       if (!s.b) return ['b', 'You are the new caretaker. The last one never learned to blink properly.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'I do tidy while you blink. If something has gone, I have only put it away.'];
       if (R.n >= 5 && !key.moved && !s.h1) return ['h1', 'Nothing in here ignores a good long look.'];
       if (R.n >= 8 && !key.moved && !s.h2) return ['h2', 'Whatever you saw last misses you the most.'];
       return null;
+    };
+    // v9.5 the walk-through. step = the first thing not yet done; note = a short correction after a blink that fetched something else, or nothing
+    const halo = glow(key.node, 0, 1.22 + .2, .02, .95); halo.visible = false;
+    const C = R.coach = { look: 0, walk: 0, step: 0, note: '', noteT: 0, px: null, pz: 0, py: 0, pp: 0 };
+    const near = () => Math.hypot(key.x - G.x, key.z - G.z) <= key.reach;
+    const STEPS = [
+      () => TOUCH ? 'Drag a finger across the screen to look around.' : 'Drag the mouse to look around.',
+      () => TOUCH ? 'Now hold a finger down on the room. You walk the way you are facing. Let go to stop.' : 'Now hold the mouse button down to walk the way you are facing. W A S D work too.',
+      () => 'The key hangs on the back wall, behind the desk. Turn until the dot in the middle of the screen is on the key.',
+      () => (TOUCH ? 'Keep the dot on the key. Now hold the eye button at the bottom to shut your eyes. Then let go.' : 'Keep the dot on the key. Now hold Space to shut your eyes. Then let go.'),
+      () => 'The key came closer. Whatever you looked at last comes closer each time you shut your eyes. Walk up to the desk, look at the key and blink until it is in reach.',
+      () => TOUCH ? 'In reach. Tap the key to take it.' : 'In reach. Click the key to take it.',
+      () => 'You have the key, and the door on your left stands open. Walk through it.'
+    ];
+    const stepNow = () => G.hasKey ? 6 : near() ? 5 : key.moved ? 4 : C.look < .8 && C.step < 1 ? 0 : C.walk < 1.1 && C.step < 2 ? 1 : (G.gaze === key || (C.step === 3 && G.last === key)) ? 3 : 2;   // looking and walking are asked for first, even though the room opens facing the key
+    R.still = () => !G.hasKey;
+    R.tick = () => {
+      if (G.mode !== 'play' || G.glide) { coachShow(''); document.body.classList.remove('coachEye'); return; }
+      if (B.phase === 'open') {
+        if (C.px != null) { C.walk += Math.hypot(G.x - C.px, G.z - C.pz); C.look += Math.abs(G.yaw - C.py) + Math.abs(G.pitch - C.pp); }
+        C.px = G.x; C.pz = G.z; C.py = G.yaw; C.pp = G.pitch;
+        const st = stepNow(); if (st !== C.step) { if (st > C.step) Snd.tick(); C.step = st; C.note = ''; }
+      }
+      const pulse = C.step >= 2 && C.step <= 4 && !key.gone, km = key.node.children[0]; km.scale.setScalar(pulse ? 1.3 + .16 * Math.sin(now() * 5) : 1);   // the key beats, in a halo, until it has been fetched
+      halo.visible = pulse; halo.material.opacity = .55 + .25 * Math.sin(now() * 5); if (B.phase === 'open') faceMe(key);
+      document.body.classList.toggle('coachEye', (C.step === 3 || C.step === 4) && G.last === key && B.phase === 'open');
+      if (C.note && now() > C.noteT) C.note = '';
+      coachShow(C.note || STEPS[C.step](), C.step + 1, STEPS.length);
+    };
+    R.onShut = () => { if (!key.moved) tip(TOUCH ? 'Your eyes are shut. The House moves things now, and speaks. Let go to open them.' : 'Your eyes are shut. The House moves things now, and speaks. Let go of Space to open them.'); };
+    R.onStep = (t, moved) => {
+      if (G.hasKey || t === key) return;
+      if (C.step < 2) { C.note = 'That shut your eyes. More on that in a moment.'; C.noteT = now() + 4; return; }
+      C.note = t && moved ? 'That came closer, because it was the last thing you looked at. Now put the dot on the key, and shut your eyes again.' : t ? 'That is as close as it comes. Put the dot on the key, then shut your eyes.' : 'Nothing came: you had not looked at anything. Put the dot on the key first, then shut your eyes.';
+      C.noteT = now() + 9;
     };
     return R;
   }
@@ -3920,6 +3960,7 @@
   }
   function loadRoom(ix) {
     nameCard(ix);
+    coachShow(''); document.body.classList.remove('coachEye');
     FX.clear(); if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
     G.ix = ix; G.hasKey = false; document.body.classList.remove('narrow'); $('inv').classList.remove('on'); if ($('dry')) $('dry').style.display = 'none';
     if (lookKey2() !== curLook) applySkin();
@@ -4338,6 +4379,7 @@
     } catch (e) { tiltState = 'none'; syncTilt(); }
   }
   function howText() {
+    if (G.ix === 0 && !(G.done && G.done.desk)) return 'The first room shows you how to look, walk and shut your eyes, one step at a time.';
     return TOUCH
       ? 'Drag to look. Hold down to walk the way you are facing, and slide that finger to look as you go, the same as when you stand still. Tap a thing to use it. To shut your eyes, ' + (G.sensor && !G.opts.noTilt ? 'hold the eye button. Laying your palm on the screen, or the phone face-down on the table, does the same.' : 'hold the eye button, or lay your palm on the screen.') + ' The House speaks only in the dark, and what it said is written up when you look again.'
       : 'Drag to look. Hold the mouse down to walk, or use W A S D. Click a thing to use it. Hold Space to shut your eyes. The House speaks only in the dark.';
@@ -4370,7 +4412,7 @@
   }
   function startPlay() {
     document.body.classList.remove('veil'); document.body.classList.add('play'); G.mode = 'play'; Snd.fx('title', false); Snd.fx('play', true);
-    if (G.ix === 0) { hint(TOUCH ? 'Drag to look around. Hold down to walk, slide to look. Hold two fingers to back up.' : 'Drag to look around. Hold the mouse down to walk.', 7000); setTimeout(() => { if (G.mode === 'play' && room.id === 'desk' && room.n === 0) hint(!TOUCH ? 'Hold Space to shut your eyes.' : 'Hold the eye button to shut your eyes. Let go to open them.'); }, 9000); }
+    // v9.5: the first room teaches the controls itself, a step at a time (roomDesk's coach); no passing hints here
   }
   // the title music starts with the first finished touch anywhere on the title screen: no page may make a sound before that
   ['pointerup', 'touchend'].forEach(ev => $('title').addEventListener(ev, () => { if (G.mode === 'title' || !G.mode) { Snd.init(); Snd.fx('title', true); } }));
@@ -4489,6 +4531,7 @@
   // G.played: room id -> the version the player last FINISHED it in (saved; set by markPlayed when the room is left by its way out).
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
+    desk: 'v9.5',                                                                                                       // room 1: the walk-through
     kitchen: 'v8.6', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
