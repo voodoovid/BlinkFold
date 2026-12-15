@@ -11,6 +11,16 @@ window.SOLVE = (() => {
       for (let i = 0; i < 6 && !G.hasKey; i++) { await Q.gaze('key'); await Q.blink(); if (Math.hypot(key.x - G.x, key.z - G.z) <= key.reach) await Q.use('key', { stay: true }); }
       if (!G.hasKey) return 'no key'; await Q.use('door');
     },
+    async skittles() {   // v9.5: from the start the ball misses; then stand so a standing skittle is between you and the ball, as often as it takes
+      const ball = th('ball'), pins = () => R().things.filter(t => /^pin/.test(t.id) && !t.gone);
+      await Q.gaze('ball'); await Q.blink(); if (pins().length < 6) return 'the ball hit from the start spot';
+      for (let i = 0; i < 14 && pins().length; i++) {
+        const p = pins()[0], dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz) || 1; let k = 1.6, c;
+        do { c = { x: p.x + dx / d * k, z: p.z + dz / d * k }; k -= .2; } while (k > .3 && (Math.abs(c.x) > 2.6 || c.z < -3.2 || c.z > 3.0));
+        Q.goto({ x: Math.max(-2.6, Math.min(2.6, c.x)), z: Math.max(-3.2, Math.min(3.0, c.z)) }); await Q.gaze('ball'); await Q.blink();
+      }
+      if (pins().length) return pins().length + ' skittles left'; await Q.sleep(300); await Q.use('door');
+    },
     async kitchen() {   // v8.4: from the corner the flour stops short on its own; the stool, fetched from behind it, shoves it onto the board
       const sack = th('sack'), stool = th('stool'), C = { x: -2.6, z: 3.0 }; Q.goto(C);
       for (let i = 0; i < 7 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }

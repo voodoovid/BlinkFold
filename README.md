@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-five rooms, seven house rules. Current version: v9.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-six rooms, seven house rules. Current version: v9.5 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -15,9 +15,16 @@ Two puzzles use the phone itself. At night, a card on the mantel is written to b
 Drag to look, press and hold to walk the way you are facing (let go to stop), tap a thing to use it. While walking, sliding the finger turns the view exactly as it does standing still, so left and right mean one thing; a second finger can look around too. The Kitchen and Dining Room share one puzzle idea: a door latched to a loose floorboard that only something heavy holds down, and things come straight at where you stand. What the House says in the dark is shown again when your eyes reopen and kept in the Ledger, with a chime when it has finished speaking, so the game can be played face-down. The House also fidgets: from the third blink in each room, things that no puzzle needs come and go while your eyes are shut, a little by day, a lot at night, and some only ever show in the corner of your eye. Everything else goes quiet while the House speaks.
 
 
-## Walk-through in room one (v9.5)
+## The first rooms train (v9.5)
 
-The Front Desk teaches the controls itself. A paper slip at the top (`#coach`, `coachShow`) shows one instruction at a time and stays until the player has done it: look, walk, put the dot on the key, hold the eye button, watch the key come closer, take it, walk through the door. The steps live in `roomDesk` (`R.coach`, `STEPS`, `stepNow`); anything done early skips ahead, and a blink that fetched something else (or nothing) gets a short correction. While it is the key's turn the key beats in a halo, and the eye button pulses once the key is the last thing looked at. Nothing fidgets in the room until the key is taken (`R.still`). The slip is written text only, so it needs no recordings. The House's old first line ("Keep them shut a moment") is gone: it was written up on screen after the eyes opened, before the player knew how to shut them. The passing control hints in `startPlay` are gone too, and the clock-in card only says that the first room will show how.
+Thomas: the start did not explain the controls, and it is a game killer if the first few levels do not train and entertain.
+
+- **Front Desk walk-through.** A paper slip at the top (`#coach`, `coachShow`) shows one instruction at a time and stays until the player has done it: look, walk, put the dot on the tall paper bird, hold the eye button (the bird comes closer), fetch the key the same way, bring it into reach, take it, walk through the door. Steps live in `roomDesk` (`R.coach`, `STEPS`, `stepNow`); anything done early skips ahead; a blink that fetched nothing gets a short correction.
+- **Pointing** (`coachPoint(kind, spot)`, `#point`, `#ghost`): `'eye'` rings the eye button with a bouncing "Hold here" arrow, and with `spot` dims everything else (the first time only); `'look'` and `'hold'` are a ghost fingertip showing the gesture; `'swipe'` is a fingertip running along a dotted line. Whatever is to be looked at next beats in a halo.
+- The House's old first line ("Keep them shut a moment") is gone: it was written up on screen after the eyes opened, before the player knew how to shut them. Nothing fidgets at the desk until the key is taken (`R.still`), and the dashed-line caption is held back there.
+- **Skittle Alley** (`roomSkittles`, room 2, new). One idea: a fetched thing comes straight at where you stand, through whatever is in the way. Six skittles, a ball that cannot be touched. From the door the ball misses; stand so the skittles are between you and the ball. One line never takes all six. `R.onStep` knocks down every skittle within .36 of the ball's path. A written slip states the aim until the first fetch (the only entry banner in the game, for this teaching room). It sets up the Kitchen, where a fetched stool shoves the flour.
+- **On the Dotted Line**: the crease is a new gesture, so a ghost fingertip and one line show it until the first crease.
+- Later rooms keep the no-hint rules. New House lines (Skittle Alley, and its between-rooms line) have no Natural recording until `tools/voice.js` is re-run; they fall back to the phone voice.
 
 ## Hints (v8.3)
 

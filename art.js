@@ -627,6 +627,18 @@ window.Art = (function () {
     g.fillStyle = INK; g.font = '9px Georgia,serif'; g.fillText('40 lb', 50, 96); hatch(g, 14, 22, 72, H - 28, 50, r, .25);
   }, { seed: 81, den: 320 });
 
+  // v9.5 the skittle alley: a wooden ball with three finger holes, and a painted skittle
+  const ball = () => cut(.46, .46, (g, H, r) => {
+    circ(g, 50, 50, 46, WOOD, 2); circ(g, 50, 50, 37, null, 1, 'rgba(29,23,18,.3)'); g.save(); g.beginPath(); g.ellipse(50, 50, 46, 46, 0, 0, 6.2832); g.clip();
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(18 + i * 3, 70 - i * 5, 60 + i * 9, 30 + i * 6, -.5, 0, 6.2832); g.strokeStyle = 'rgba(60,36,18,.35)'; g.lineWidth = 1.4; g.stroke(); } g.restore();
+    [[40, 34], [58, 30], [52, 50]].forEach(v => circ(g, v[0], v[1], 6, INK, 0)); circ(g, 30, 28, 9, 'rgba(255,246,222,.28)', 0); hatch(g, 14, 14, 72, 72, 30, r, .2);
+  }, { seed: 91, den: 420, bw: 3 });
+  const skittle = () => cut(.2, .52, (g, H) => {
+    const m = 50; g.beginPath(); g.moveTo(m - 13, 20); g.bezierCurveTo(m - 30, -8, m + 30, -8, m + 13, 20); g.bezierCurveTo(m + 8, 60, m + 42, 110, m + 38, H - 40); g.bezierCurveTo(m + 36, H - 10, m + 26, H - 2, m, H - 2);
+    g.bezierCurveTo(m - 26, H - 2, m - 36, H - 10, m - 38, H - 40); g.bezierCurveTo(m - 42, 110, m - 8, 60, m - 13, 20); g.closePath(); g.fillStyle = '#f1e7cf'; g.fill(); g.strokeStyle = INK; g.lineWidth = 3.4; g.stroke();
+    g.save(); g.clip(); rect(g, 0, 44, 100, 9, RUST, 0); rect(g, 0, 60, 100, 9, RUST, 0); g.fillStyle = 'rgba(40,26,12,.14)'; g.fillRect(m + 12, 0, 60, H); g.restore();
+  }, { seed: 92, den: 520, bw: 5, pad: 8 });
+
   const crate = () => cut(.62, .5, (g, H, r) => {
     [[26, 14, 10, '#7f9440'], [44, 10, 12, RUST], [64, 13, 10, '#e9bf78'], [80, 16, 8, '#7f9440'], [34, 20, 9, RUST]].forEach(v => circ(g, v[0], v[1] + 8, v[2], v[3], 1.1));
     rect(g, 2, 24, 96, H - 25, WOOD, 1.5); [40, 56].forEach(y => line(g, 2, y, 98, y, 1)); [14, 86].forEach(x => rect(g, x - 4, 24, 8, H - 25, WOOD2, 1)); hatch(g, 4, 26, 92, H - 28, 30, r, .25);
@@ -906,5 +918,5 @@ window.Art = (function () {
     g.beginPath(); g.moveTo(78, 30); g.lineTo(69, 30); g.moveTo(73, 26); g.lineTo(69, 30); g.lineTo(73, 34); g.stroke();
   }
 
-  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; WEIRD = o.weird | 0; EYES = o.eyes !== false; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, portal, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood, plan };
+  return { setSkin(k, o) { o = o || {}; SK = k === 'calm' ? 'calm' : 'eerie'; FIG = o.fig || (SK === 'calm' ? 'lodger' : 'torn'); WR = o.wrong || (SK === 'calm' ? 'asleep' : 'holes'); OPEN = !!o.open; WEIRD = o.weird | 0; EYES = o.eyes !== false; }, col: C, lodger, rng, wall, floor, card, panel, tornEdge, crease, key, pig, keepsake, portal, chair, coatStand, door, portrait, sitter, clock, keyBoard, deskLamp, bell, bills, armchair, floorLamp, fireplace, windowMoon, musicTable, sconce, rug, tenant, noteCard, approachGlyph, bookshelf, dresser, sideboard, sofa, stool, plant, umbrellas, longClock, mirror, picture, stove, shelfJars, potRack, candles, vase, teaset, books, pigeonholes, trunk, boots, pendant, chandelier, cobweb, sack, ball, skittle, crate, cat, noticeboard, telephone, radio, coatHooks, letters, bowl, bread, mop, cloche, plate, runner, board, tableSet, wardrobe, linen, dome, pear, bed, stairs, post, hatbox, moth, hatch: trapdoor, ladder, sign, jar, weight, sprig, bud, pot, shears, valve, feet, dial, tome, candle, eye, echo, glow, ceiling, blob, mote, BONE, INK, RUST, GREEN, sheet, fold3, hood, plan };
 })();

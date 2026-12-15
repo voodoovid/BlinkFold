@@ -12,7 +12,7 @@
     yaw: 0, pitch: 0, x: 0, z: 0, walk: null, pending: null, bob: 0, stepAcc: 0, last: null, gaze: null, gazeT: 0,
     opts: { sound: true, sub: true, voice: 'airy', gentle: false }, sensor: false, heard: [], moths: {}, done: {} };
   // One shift, three phases: day (calm), night (eerie), dawn (calm again, but not quite right). One entry per room.
-  const PHASES = ['day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
+  const PHASES = ['day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'day', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'night', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn', 'dawn'];   // ground floor, then upstairs
   const phase = () => PHASES[G.ix] || 'day';
   const gentle = () => !!G.opts.gentle;                                   // the Gentle setting softens the frights
   const light = () => phase() !== 'night';                                // daylight look and sound
@@ -654,6 +654,12 @@
     const t = tr(text); if (c.dataset.t !== t) { c.dataset.t = t; $('coachN').textContent = n ? 'Step ' + n + ' of ' + of : ''; $('coachT').textContent = t; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     c.classList.add('on'); topRoom();
   }
+  // what the walk-through points at: 'look' and 'hold' are a ghost fingertip showing the gesture, 'eye' rings the eye button with an arrow
+  // (and, with spot, dims everything else), 'swipe' is a fingertip running along a dotted line
+  function coachPoint(kind, spot) {
+    const b = document.body; ['Look', 'Hold', 'Eye', 'Spot', 'Swipe'].forEach(k => b.classList.toggle('coach' + k, k === 'Spot' ? kind === 'eye' && !!spot : k.toLowerCase() === kind));
+    if (kind === 'eye') { const r = $('eye').getBoundingClientRect(), st = document.documentElement.style; st.setProperty('--ex', (r.left + r.width / 2) + 'px'); st.setProperty('--ey', (r.top + r.height / 2) + 'px'); st.setProperty('--er', (r.width / 2) + 'px'); }
+  }
   function roomDesk() {
     const R = newRoom('desk'), g = R.group;
     shell(g, -3, 3, -4, 3.4, Tex.wall); flap(R, -2.98, 1.5, 1.5, H2);   // v7.2: a square of wall that folds down
@@ -691,8 +697,8 @@
     const lod = thing(R, { id: 'lodger', node: standing(A.lodger(), -.25), x: 1.15, z: -.3, r: .32 });
     R.line = () => {
       const s = R.said;
-      if (key.moved && !s.k) return ['k', 'Something came closer. Things in this house are fond of attention.'];
       if (lod.moved && !s.lm) return ['lm', 'The Lodger came closer. It likes to be looked at. It is quite safe, by day.'];
+      if (key.moved && !s.k) return ['k', 'Something came closer. Things in this house are fond of attention.'];
       if (s.b && s.k && !s.l) return ['l', 'The tall one is the Lodger. It folded itself, years ago, and stayed.'];
       if (G.hasKey && !s.k2) return ['k2', 'Take your key and walk your floor. I have bills to send.'];
       if (!s.b) return ['b', 'You are the new caretaker. The last one never learned to blink properly.'];
@@ -701,40 +707,109 @@
       if (R.n >= 8 && !key.moved && !s.h2) return ['h2', 'Whatever you saw last misses you the most.'];
       return null;
     };
-    // v9.5 the walk-through. step = the first thing not yet done; note = a short correction after a blink that fetched something else, or nothing
-    const halo = glow(key.node, 0, 1.22 + .2, .02, .95); halo.visible = false;
+    // v9.5 the walk-through. step = the first thing not yet done; note = a short correction after a blink that fetched nothing
+    const halo = glow(key.node, 0, 1.22 + .2, .02, .95), halo2 = glow(lod.node, 0, 1.25, .12, 1.9); halo.visible = halo2.visible = false;
     const C = R.coach = { look: 0, walk: 0, step: 0, note: '', noteT: 0, px: null, pz: 0, py: 0, pp: 0 };
-    const near = () => Math.hypot(key.x - G.x, key.z - G.z) <= key.reach;
+    const near = () => Math.hypot(key.x - G.x, key.z - G.z) <= key.reach, EYE = TOUCH ? 'hold the eye button' : 'hold Space';
     const STEPS = [
       () => TOUCH ? 'Drag a finger across the screen to look around.' : 'Drag the mouse to look around.',
       () => TOUCH ? 'Now hold a finger down on the room. You walk the way you are facing. Let go to stop.' : 'Now hold the mouse button down to walk the way you are facing. W A S D work too.',
-      () => 'The key hangs on the back wall, behind the desk. Turn until the dot in the middle of the screen is on the key.',
-      () => (TOUCH ? 'Keep the dot on the key. Now hold the eye button at the bottom to shut your eyes. Then let go.' : 'Keep the dot on the key. Now hold Space to shut your eyes. Then let go.'),
-      () => 'The key came closer. Whatever you looked at last comes closer each time you shut your eyes. Walk up to the desk, look at the key and blink until it is in reach.',
+      () => 'See the tall paper bird? Turn until the dot in the middle of the screen is on it.',
+      () => 'Keep the dot there. Now ' + EYE + ' to shut your eyes. Count to two, then let go.',
+      () => 'It came closer! Whatever you looked at last comes closer when you shut your eyes. Now fetch the key that hangs behind the desk: dot on the key, then ' + EYE + '.',
+      () => 'The key is coming. Walk up to the desk, look at the key and shut your eyes again, until it is in reach.',
       () => TOUCH ? 'In reach. Tap the key to take it.' : 'In reach. Click the key to take it.',
       () => 'You have the key, and the door on your left stands open. Walk through it.'
     ];
-    const stepNow = () => G.hasKey ? 6 : near() ? 5 : key.moved ? 4 : C.look < .8 && C.step < 1 ? 0 : C.walk < 1.1 && C.step < 2 ? 1 : (G.gaze === key || (C.step === 3 && G.last === key)) ? 3 : 2;   // looking and walking are asked for first, even though the room opens facing the key
-    R.still = () => !G.hasKey;
+    // looking and walking are asked for first, even though the room opens facing the key
+    const stepNow = () => G.hasKey ? 7 : near() ? 6 : key.moved ? 5 : R.fetched ? 4 : C.look < .8 && C.step < 1 ? 0 : C.walk < 1.1 && C.step < 2 ? 1 : (G.gaze === lod || G.gaze === key || (C.step === 3 && G.last)) ? 3 : 2;
+    R.still = () => !G.hasKey; R.crTold = true;   // the walk-through has the floor: no word yet about the dashed line on the wall
     R.tick = () => {
-      if (G.mode !== 'play' || G.glide) { coachShow(''); document.body.classList.remove('coachEye'); return; }
-      if (B.phase === 'open') {
+      if (G.mode !== 'play' || G.glide) { coachShow(''); coachPoint(''); return; }
+      const open = B.phase === 'open';
+      if (open) {
         if (C.px != null) { C.walk += Math.hypot(G.x - C.px, G.z - C.pz); C.look += Math.abs(G.yaw - C.py) + Math.abs(G.pitch - C.pp); }
         C.px = G.x; C.pz = G.z; C.py = G.yaw; C.pp = G.pitch;
         const st = stepNow(); if (st !== C.step) { if (st > C.step) Snd.tick(); C.step = st; C.note = ''; }
       }
-      const pulse = C.step >= 2 && C.step <= 4 && !key.gone, km = key.node.children[0]; km.scale.setScalar(pulse ? 1.3 + .16 * Math.sin(now() * 5) : 1);   // the key beats, in a halo, until it has been fetched
-      halo.visible = pulse; halo.material.opacity = .55 + .25 * Math.sin(now() * 5); if (B.phase === 'open') faceMe(key);
-      document.body.classList.toggle('coachEye', (C.step === 3 || C.step === 4) && G.last === key && B.phase === 'open');
+      const beat = Math.sin(now() * 5), pk = C.step >= 4 && C.step <= 5 && !key.gone, pl2 = C.step === 2 || C.step === 3;   // whatever is to be looked at next beats, in a halo
+      key.node.children[0].scale.setScalar(pk ? 1.3 + .16 * beat : 1); halo.visible = pk; halo.material.opacity = .55 + .25 * beat; halo2.visible = pl2; halo2.material.opacity = .4 + .2 * beat;
+      if (open) faceMe(key);
+      const aimed = G.last && (C.step === 3 || ((C.step === 4 || C.step === 5) && G.last === key));
+      coachPoint(!open ? '' : C.step === 0 ? 'look' : C.step === 1 ? 'hold' : aimed ? 'eye' : '', C.step === 3 && !R.n);   // the first time, everything but the eye button goes dim
       if (C.note && now() > C.noteT) C.note = '';
       coachShow(C.note || STEPS[C.step](), C.step + 1, STEPS.length);
     };
-    R.onShut = () => { if (!key.moved) tip(TOUCH ? 'Your eyes are shut. The House moves things now, and speaks. Let go to open them.' : 'Your eyes are shut. The House moves things now, and speaks. Let go of Space to open them.'); };
+    R.onShut = () => { if (!key.moved) tip('Your eyes are shut. The House moves things now, and speaks. ' + (TOUCH ? 'Let go to open them.' : 'Let go of Space to open them.')); };
     R.onStep = (t, moved) => {
-      if (G.hasKey || t === key) return;
+      if (G.hasKey) return; if (moved) R.fetched = true;
       if (C.step < 2) { C.note = 'That shut your eyes. More on that in a moment.'; C.noteT = now() + 4; return; }
-      C.note = t && moved ? 'That came closer, because it was the last thing you looked at. Now put the dot on the key, and shut your eyes again.' : t ? 'That is as close as it comes. Put the dot on the key, then shut your eyes.' : 'Nothing came: you had not looked at anything. Put the dot on the key first, then shut your eyes.';
+      const next = R.fetched ? 'the key' : 'the paper bird';
+      C.note = t === key || (t && moved && !key.moved && C.step <= 4) ? '' : t && moved ? 'That came closer, because it was the last thing you looked at. Now put the dot on the key, and shut your eyes.' : t ? 'That is as close as it comes. Put the dot on ' + next + ', then shut your eyes.' : 'Nothing came: you were not looking at anything. Put the dot on ' + next + ' first, then shut your eyes.';
       C.noteT = now() + 9;
+    };
+    return R;
+  }
+
+  // Room 2: the skittle alley (day, v9.5). One idea, and a noise for it: a fetched thing comes STRAIGHT at where you stand, through whatever is in
+  // the way. Six skittles and a ball that cannot be touched. From the door the ball rolls past them (the first try misses, and shows why);
+  // stand so the skittles are between you and the ball. One line never takes all six, so the ball has to be called again from another side.
+  // It sets up the Kitchen, where a fetched stool has to shove the flour.
+  function roomSkittles() {
+    const R = newRoom('skittles'), g = R.group, W = walls(g, -3, 3, -4, 3.5);
+    shell(g, -3, 3, -4, 3.5, Tex.wall2);
+    const lane = lay(g, art('runner'), 0, .01, -.4, 0); lane.scale.set(1.25, 1.5, 1);
+    W.n(art('noticeboard'), -1.9, 1.25); odd(R, W.n(art('clock'), 1.7, 1.95)); odd(R, W.n(art('picture', 3), 2.45, 1.0), { flip: true });
+    W.w(art('windowMoon'), -1.6, .95); W.w(art('coatHooks'), .6, 1.0); odd(R, W.w(art('picture', 1), 2.2, 1.5), { flip: true });
+    W.e(art('bookshelf', 1), -2.4, 0); W.e(art('windowMoon'), .2, .95); odd(R, W.e(art('picture', 4), 2.1, 1.5), { spots: [[2.97, 1.5, 2.1, -H2], [2.97, 1.1, 2.1, -H2]] });
+    W.s(art('picture', 2), -1.7, 1.5); odd(R, W.s(art('portrait', G.wrong ? 1 : 0), 1.6, 1.55), { flip: true });
+    deco(g, art('crate'), 2.55, 0, -3.5, -.6, true); deco(g, art('plant'), -2.7, 0, 3.15, .5); deco(g, art('stool'), 2.6, 0, 3.0, -.4, true); odd(R, deco(g, art('boots'), -2.75, 0, -1.2, .6));
+    odd(R, deco(g, art('cat'), 0, 0, 0, 0, true), { roam: true, spots: [[2.5, 0, 1.2, -.9], [-2.6, 0, .6, .9], [2.3, 0, -2.2, -.6]] });
+    pendant(g, 0, -.4); glow(g, 0, 2.45, -.4, 1.5);
+    lights(g, { spot: [.4, 2.95, 1.4, 0, 0, -.8, 1.15, 1.1], points: [[0, 1.6, -.4, 0xf1b765, .8, 6]], amb: .52 });
+    R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.3, z1: 3.1 }]; R.start = { x: 0, z: 2.8, yaw: 0 }; R.fog = [8, 26];
+
+    const SPOTS = [[0, .1], [-.25, -.33], [.25, -.33], [-.5, -.76], [0, -.76], [.5, -.76]];
+    const pins = SPOTS.map((q, i) => thing(R, { id: 'pin' + i, node: standing(art('skittle'), 0), x: q[0], z: q[1], r: .1, lookable: false, fixed: true }));
+    const ball = thing(R, { id: 'ball', name: 'the ball', node: standing(art('ball'), 0), x: -2.3, z: -2.9, r: .2, step: 2.4, min: 1.0, reach: 1.4, far: 'A wooden ball. It is not to be touched.',
+      use() { Snd.tick(); caption('The House will not have it touched. It comes when it is looked at.', 4000); } });
+    const door = thing(R, { id: 'door', node: standing(art('door', 2), 0), x: 0, z: -3.75, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door at the far end.',
+      use() { if (!R.open) { Snd.rattle(); caption('Latched. ' + left() + (left() === 1 ? ' skittle is' : ' skittles are') + ' still standing.', 4200); return; } Snd.creak(); nextRoom(); } });
+    const left = () => pins.filter(p => !p.gone).length, NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    let from = null, cap = '';
+    R.onShut = () => { from = { x: ball.x, z: ball.z }; };
+    R.onStep = (t, moved) => {
+      if (t !== ball || !moved || !from) return; R.rolls = (R.rolls || 0) + 1;
+      const ax = from.x, az = from.z, dx = ball.x - ax, dz = ball.z - az, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2), pan = panOf(ball); let hit = 0;
+      pins.forEach(p => {
+        if (p.gone) return; const u = clamp(((p.x - ax) * dx + (p.z - az) * dz) / L2, 0, 1), d = Math.hypot(p.x - ax - dx * u, p.z - az - dz * u); if (d > .36) return;
+        // down it goes, thrown a little way on along the ball's line; it lies where it fell and is out of the game
+        p.gone = true; p.solid = false; hit++; const side = ((p.x - ax) * dz - (p.z - az) * dx) < 0 ? 1 : -1, k = .35 + Math.random() * .5, m = p.node.children[0];
+        p.x = clamp(p.x + dx / L * k + dz / L * side * .22, -2.6, 2.6); p.z = clamp(p.z + dz / L * k - dx / L * side * .22, -3.2, 3.0); p.node.position.x = p.x; p.node.position.z = p.z;
+        m.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); m.position.y = .02 + hit * .002; p.node.rotation.y = 0; for (let c = 1; c < p.node.children.length; c++) p.node.children[c].visible = false;
+        setTimeout(() => { Snd.knock(250 + Math.random() * 160); buzz(25); }, 380 + hit * 110 + Math.random() * 60);
+      });
+      Snd.haul(pan, distTo(ball)); R.down = 6 - left(); if (hit) R.hitsN = (R.hitsN || 0) + 1; else R.missed = (R.missed || 0) + 1;
+      cap = !hit ? 'The ball rolled past. ' + NUM[left()] + ' still standing.' : left() ? NUM[hit] + ' down. ' + NUM[left()] + ' still standing.' : 'All six are down. Across the room, a latch lifts.';
+      if (!left() && !R.open) { R.open = true; setTimeout(() => Snd.latch(true), 1200); }
+    };
+    R.onOpen = () => { if (cap && G.mode === 'play') { caption(cap, 4600); cap = ''; } };
+    R.tick = () => {
+      if (B.phase === 'open') { faceMe(ball); pins.forEach(p => { if (!p.gone) faceMe(p); }); }
+      if (R.open && !door.portal && G.mode === 'play' && B.phase === 'open') openLook(door);
+      // the one thing the room says in writing: what is wanted, until the ball has been fetched once
+      if (G.mode === 'play' && !G.glide && !R.rolls) coachShow('Knock all six skittles down to unlatch the door. The ball cannot be touched. Fetch it.'); else coachShow('');
+    };
+    R.line = () => {
+      const s = R.said;
+      if (R.open && !s.w) return ['w', 'All down. Forty years I have waited to hear that. The door is off its latch.'];
+      if (!s.a) return ['a', 'The skittle alley. The last caretaker left a game standing. Knock them all down and I shall unlatch the door. No hands. You know how things are fetched.'];
+      if (R.hitsN && !s.f) return ['f', 'A hit. The ball does not go round things. It comes straight to you, through whatever stands in the way.'];
+      if (R.missed && !R.hitsN && !s.m) return ['m', 'Missed. It rolled straight to where you were standing, and stopped a step short. It always will. So stand somewhere better.'];
+      if (R.down >= 3 && left() && R.rolls >= 3 && !s.s) return ['s', 'A split. The last caretaker stopped there too. Walk round it, and call the ball from the other side.'];
+      if (R.fidgets >= 2 && !s.c) return ['c', 'The cat keeps score. It does not share it.'];
+      if (R.n >= 5 && !R.hitsN && !s.h) return ['h', 'Put the skittles between yourself and the ball. Then look at the ball, and rest your eyes.'];
+      return null;
     };
     return R;
   }
@@ -3598,7 +3673,8 @@
       R.msg = lost ? 'The floor between the lines has been tucked away, and the key with it. The seam is still there to be creased.' : PITS.every(p => want[p]) ? 'Both holes are folded shut. The floor runs all the way to the door.' : PITS.some(p => want[p]) ? 'A hole has been folded shut. Everything beyond it is nearer.' : want.some(v => v) ? 'Good floor has been tucked away, and the holes are still there. Crease the seam to let it out.' : 'The pleat has been let out again.';
     };
     R.onOpen = () => { if (R.msg) caption(R.msg, 5000); };
-    R.tick = () => { F.tick(); };
+    // v9.5: the crease is a new gesture, so it is shown (a ghost fingertip and one line), until the first line has been creased
+    R.tick = () => { F.tick(); const show = G.mode === 'play' && !G.glide && B.phase === 'open' && !R.crN; coachShow(show ? (TOUCH ? 'New: run a finger along one of the dotted lines on the floor to crease it.' : 'New: click one of the dotted lines on the floor to crease it.') : ''); coachPoint(show ? 'swipe' : ''); if (!R.crN) R.crTold = true; };
     R.debug = () => ({ want, z: +G.z.toFixed(1), walk: R.walk.length, on: crOn(R).map(t => t.crease) });
     R.line = () => {
       const s = R.said;
@@ -3935,7 +4011,7 @@
     return R;
   }
 
-  const ROOMS = [roomDesk, roomKitchen, roomWarm, roomHide, roomDotted, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomFlat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomTorn, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
+  const ROOMS = [roomDesk, roomSkittles, roomKitchen, roomWarm, roomHide, roomDotted, roomParlour, roomDining, roomDrawers, roomHall, roomPaper, roomLanding, roomLinen, roomGallery, roomLoop, roomNine, roomStairs, roomAttic, roomDark, roomCount, roomBox, roomView, roomTwin, roomGarden, roomPleat, roomFlat, roomScales, roomTurn, roomMusic, roomWax, roomOrigami, roomSafe, roomSmall, roomPortraits, roomTwelve, roomPrints, roomHalf, roomLift, roomSteps, roomSizes, roomTide, roomMirror, roomGates, roomLamps, roomShelf, roomFan, roomPack, roomCatatonic, roomClocks, roomBooks, roomBoiler, roomFloyd, roomDry, roomFoldin, roomSettings, roomWatchers, roomTorn, roomNarrow, roomMap, roomBridge, roomSun, roomPath, roomEcho, roomLate, roomSolve, roomLedger];
 
   // A room that is folded away gives back what it took: its shapes, its materials, the wall and floor textures cut for it, and its lamp's shadow.
   // Without this every room ever visited stays in the phone's graphics memory, and a long shift ends with the page being thrown out.
@@ -3960,7 +4036,7 @@
   }
   function loadRoom(ix) {
     nameCard(ix);
-    coachShow(''); document.body.classList.remove('coachEye');
+    coachShow(''); coachPoint('');
     FX.clear(); if (room) { scene.remove(room.group); try { disposeRoom(room); } catch (e) { } }
     G.ix = ix; G.hasKey = false; document.body.classList.remove('narrow'); $('inv').classList.remove('on'); if ($('dry')) $('dry').style.display = 'none';
     if (lookKey2() !== curLook) applySkin();
@@ -4059,6 +4135,7 @@
   function forceDark(dur, fn, line) { B.forced = now() + dur; B.onDark = fn; B.line = line || null; }
   // v5.4: rooms are ordered by difficulty. Each line introduces the room it leads into, with a remark when the time of day changes.
   const BETWEEN = [   // v8.3: re-matched to the room order (the lines had drifted out of step as rooms were added); BETWEEN[k] is said leaving room k and describes room k + 1
+    'Keep them shut. The skittle alley next. Somebody left a game standing.',
     'Keep them shut. The kitchen. Mind the cat.',
     'Keep them shut. Lost property next. Something was handed in. I have mislaid it.',
     'Keep them shut. The Lodger is in the next room. He wants a game. Humour him.',
@@ -4480,7 +4557,7 @@
   }
   // what each room wants, in plain words: shown on the way in and in the pause menu. The House may riddle; this does not.
   const GOALS = {
-    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
+    desk: 'Get the key from across the room and unlock the door. Things move only while your eyes are shut.', skittles: 'Knock down all six skittles. The ball cannot be touched.', kitchen: 'The far door opens only while something heavy rests on the loose floorboard in the corner.',
     parlour: 'The Tenant holds the key. Get the key and reach the door without letting it reach you.', dining: 'The far door opens only while something heavy enough rests on the loose board.',
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Leave by the door behind the wardrobe. It is locked.', linen: 'Get the key. It is under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. It opens at twelve.',
@@ -4524,14 +4601,14 @@
   };
   function goalTick() { if (!room || room.goalShown || G.mode !== 'play' || B.phase !== 'open') return; room.t0 = room.t0 || now(); if (now() - room.t0 < (room.id === 'desk' ? 16 : 3.6)) return; room.goalShown = true; G.aims = G.aims || {}; if (G.aims[room.id]) return; G.aims[room.id] = 1; save(); if (room.id === 'stairs' || room.id === 'wax' || room.id === 'pack' || room.id === 'loop' || !GOALS[room.id]) return; }   // v8.3: the Aim banner no longer shows on entry (Thomas): the aim is in the pause menu only
   const ROOM_IDS = ROOMS.map(f => f.name.replace(/^room/, '').toLowerCase());   // only used to tick off finished rooms in the chooser
-  const ROOM_NAMES = ['Front Desk', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
+  const ROOM_NAMES = ['Front Desk', 'Skittle Alley', 'Kitchen', 'Lost Property', 'Hide and Seek', 'On the Dotted Line', 'Parlour', 'Dining Room', 'Night Nursery', 'Long Hall', 'Wallpaper Room', 'Landing', 'Linen Room', 'Gallery', 'The Passage', 'Room Nine', 'Stairwell', 'Attic', 'Dark Room', 'Counting Room', 'Box Room', 'The Long View', 'Twin Room', 'Conservatory (Indoors)', 'The Pleat', 'Flat, To Let', 'Pantry, Weighed', 'The Room That Turned', 'Music Room (Reprise)', 'Waxed Floor, Mind Yourself', 'Folding Table', 'Safe Room. Probably.', 'Small Door, Growing', 'Portrait Room, Mostly', 'Twelve Doors (Thirteen)', 'Footprints, Not Yours', 'Shut Like a Book', 'Lift (Going Wrong)', 'Paper Stairs', 'Tall and Small and Tall', 'Cellar, Slightly Flooded', 'mooR ssalG-gnikooL', 'Gate Expectations', 'A Light Disagreement', 'Shelf Control', 'The Concertina, Out of Breath', 'Pack It In', 'Catatonic', 'Second-Hand Shop', 'Overdue', 'Letting Off Steam', 'Blink Floyd', 'Stare Case', 'Fold-In, Fall Out', 'Musical Chairs, No Music', 'Standing Room Only', 'Torn Between Two Doors', 'Eyes Narrow Shut', 'You Are Here (Folded)', 'A Bridge Too Near', 'Reflect On It', 'Mend Your Ways', 'Beside Yourself', 'The Late Reflection', 'The House Solves You', 'The Final Account'];   // plain at first, then a little off, then puns: the House's sense of humour grows on it
   // ------------------------------------------------------------------ v9.2 "Only changed rooms" (Testing switch in the pause menu)
   // CHANGED: room id -> the version in which that room last had a MAJOR change (a new puzzle, not a wording or Aim-text tweak).
   // When you rework a room, add or update its line here with the version you are releasing; nothing else is needed.
   // G.played: room id -> the version the player last FINISHED it in (saved; set by markPlayed when the room is left by its way out).
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
-    desk: 'v9.5',                                                                                                       // room 1: the walk-through
+    desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
     kitchen: 'v8.6', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
