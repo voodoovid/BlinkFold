@@ -2937,7 +2937,7 @@
     const halfW = pcs.map(t => { const a = t.node.userData.a; return a.W / 2 - a.pad; });
     R.tick = () => { if (at < 0) return; const p = PCS[at], t = now(), ph = (t % 5.5) / 5.5, far = Math.hypot(G.x - lod.x, G.z - lod.z) > 2.4; if (ph < .03) side = Math.random() < .5 ? -1 : 1;
       const want = far && !R.got && !R.open && B.phase === 'open' && ph > .5 && ph < .82 ? 1 : 0; pk += (want - pk) * .12;
-      const r = Math.atan2(-p[1], -p[2]), low = p[3] < .8, off = low ? 0 : (halfW[at] + .32) * pk * side;
+      const r = Math.atan2(-p[1], -p[2]), low = p[3] < .8, off = low ? 0 : (halfW[at] + .2) * pk * side;
       lod.node.position.set(lod.x + Math.cos(r) * off, 0, lod.z - Math.sin(r) * off);
       lod.node.scale.y = low ? p[3] + (1 - p[3]) * pk : p[3]; lod.node.rotation.y = Math.atan2(G.x - lod.node.position.x, G.z - lod.node.position.z); lod.node.rotation.z = low ? 0 : .14 * pk * side; };
     R.peek = v => { pk = v; };   // tests
