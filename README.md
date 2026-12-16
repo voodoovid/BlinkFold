@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-six rooms, seven house rules. Current version: v9.5.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-six rooms, seven house rules. Current version: v9.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -15,12 +15,13 @@ Two puzzles use the phone itself. At night, a card on the mantel is written to b
 Drag to look, press and hold to walk the way you are facing (let go to stop), tap a thing to use it. While walking, sliding the finger turns the view exactly as it does standing still, so left and right mean one thing; a second finger can look around too. The Kitchen and Dining Room share one puzzle idea: a door latched to a loose floorboard that only something heavy holds down, and things come straight at where you stand. What the House says in the dark is shown again when your eyes reopen and kept in the Ledger, with a chime when it has finished speaking, so the game can be played face-down. The House also fidgets: from the third blink in each room, things that no puzzle needs come and go while your eyes are shut, a little by day, a lot at night, and some only ever show in the corner of your eye. Everything else goes quiet while the House speaks.
 
 
-## Playtest fixes (v9.5.1)
+## Playtest fixes (v9.8)
 
 - **Front Desk**: the door stands flat against the left wall (it stood out in the room).
 - **Keepsakes**: what is found behind a door that appears (somebody in the cupboard, the cat, the eye, a spare of you, coats, doors behind doors, bricks, the paper moths) is kept in the Keepsakes list, once per kind (`FINDS`, `doorFind`, saved as `keeps['door:<kind>']`), with its own pop-up card.
 - **Kitchen**: the loose board is out on the open floor (-1.7, 1.6). From the door end the flour still stops short; stand a good step beyond the board, in line with the flour, and it stops on it. The stool's shove still works.
 - **Lost Property**: the first "Hot" says the key is under the trunk.
+- **Teaching**: at the Front Desk the dot must be held on the paper bird for a second (a ring fills round the dot, `C.lock`); the centre dot is bigger with a dark rim; the House's first line says it only speaks while your eyes are closed; the last slip and a Skittle Alley line (`p`) say to try drawers, cupboards and lids for keepsakes.
 - **Wording**: the House and the captions say "close your eyes", never "rest".
 - **Voice**: `node tools/voice.js --add` records only the lines that have no recording and keeps every other file (`--list` names them). Use it on a machine without the render cache.
 
@@ -98,6 +99,23 @@ Four rooms slotted in among the others.
 ## Room chooser (v2.7)
 
 The pause menu has "Go to a room": a list of all thirty rooms, each with a Go button, so any room can be played without walking the whole shift. Every room is open while the game is being built; before release this should only list rooms already reached.
+
+## No motion controls (v9.6)
+
+At Thomas's ask (Dec 15, 2026) the game no longer reads the phone's motion at all: no face-down blink, no leaning, no motion-permission prompt, no "Motion sensing" switch. Everything said about tilt, lean or face-down elsewhere in this file is history. The controls are the eye button (hold = eyes shut; Space on a keyboard) and the finger.
+
+- **Rooms that tip** (Stairwell, Waxed Floor, Packing Room; `R.pour`): with the eye held, slide that finger left, right, up or down (arrow keys on a keyboard). `pourUpdate` only reads `P.sx`/`P.sy`. The first time ever, a ghost fingertip shows the slide over the dark (`coachPoint('dark')`, `G.slideHint`, saved as `G.opts.slid`).
+- **Sloping Shelf**: tap an end, or with the eye held slide left or right; each presses that end down a notch (`R.slideDark`, `R.pourTip`). A room with `slideDark(dx, dy)` gets the raw slide instead of a tip of the floor.
+- **The card on the Parlour mantel**: slide a finger up the card (or use the slider under it) to tip it edge-on.
+- Voice: the two reworded lines (Sloping Shelf `a`, Waxed Floor `a`) were rendered alone and spliced onto the front of their room files; the shortened between-rooms line reuses the first 5.3 s of its old clip. A full `node tools/voice.js` run will rebuild all of it the normal way.
+
+## Tilt back in three places (v9.7)
+
+Thomas, the same evening: he liked tilt in the Waxed Floor, the Sloping Shelf and the Parlour card, so those three read the phone's lean again, as an option beside the finger. Nothing else does (no face-down blink; Stairwell and Packing Room stay slide-only).
+
+- `R.tilt` marks a room that may read tilt (wax, shelf). `tiltLive()` says the sensor is on; `leanNow()`, `B.lean0` as before v9.6.
+- iOS only allows the motion question from a tap, so it is asked on the first finger lifted inside a tilt room (`askTilt`) or when the card is opened (`openNote`), never at the title. Menu switch "Tilt" (`optTilt`, `G.opts.noTilt`).
+- Waxed Floor: eye held + lean, or slide. Sloping Shelf: lean with eyes open (live), or tap an end, or eye held + slide. Card: lay the phone flat and sight along it, or slide a finger up the card.
 
 ## Tilt with the eye held, and portrait only (v2.8)
 
@@ -407,7 +425,7 @@ The House speaks with the phone's own speech voice by default (a British male vo
 
 Voice credit: Chatterbox (Resemble AI, MIT; its outputs carry Resemble's inaudible Perth watermark), with a reference voice from Kokoro-82M (hexgrad, Apache 2.0).
 
-Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Lay the phone face-down to shut your eyes. iPad and desktop also work.
+Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Hold the eye button to shut your eyes. iPad and desktop also work.
 
 Plain static files, no build step: `index.html`, `game.js` (engine, rooms, sound, voice), `art.js` (canvas-drawn paper textures), `three.min.js` (three.js r128).
 
