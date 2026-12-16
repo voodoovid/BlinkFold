@@ -2913,14 +2913,14 @@
     const PCS = [['wardrobe', -2.0, -2.4, 1], ['dresser', 0, -2.9, .9], ['sofa', 2.0, -2.2, .5], ['bookshelf', 2.1, 2.2, 1], ['armchair', -2.2, 1.8, .5]], NM = ['the wardrobe', 'the dresser', 'the sofa', 'the bookshelf', 'the armchair'];
     let at = -1, found = 0;
     const guess = i => {
-      if (at < 0) { caption('He is waiting for you to shut your eyes.', 3200); return; } if (R.open) { caption('Nobody. He has given up the door.', 3000); return; }
+      if (at < 0) { caption('He is waiting. Close your eyes, and he will hide.', 3200); return; } if (R.open) { caption('Nobody. He has given up the door.', 3000); return; }
       if (R.got) { caption('Found already. Shut your eyes and he will hide again.', 3600); return; } if (R.guessed) { caption('One guess each time. Shut your eyes and let him hide again.', 3800); return; }
       if (i !== at) { R.guessed = true; R.wrong = (R.wrong || 0) + 1; Snd.rattle(); buzz(40); const had = found; found = 0; lod.node.visible = true; caption('Nobody behind ' + NM[i] + '. A giggle, from somewhere else.' + (had ? ' He starts the count again.' : ''), 4600); return; }
       R.got = true; found++; lod.node.visible = true; Snd.ping(); buzz(20);
-      if (found >= 3) { R.open = true; Snd.latch(true); caption('Found, three times running. He gives up the door.', 4200); } else caption('Found. ' + found + ' of three. Shut your eyes and he will hide again.', 4200);
+      if (found >= 3) { R.open = true; Snd.latch(true); caption('Found, three times running. He gives up the door.', 4200); } else caption('Found. ' + found + ' of three. Close your eyes and he will hide again, out of sight this time. Then tap where you think he is.', 5200);
     };
     const pcs = PCS.map((p, i) => { const d = Math.hypot(p[1], p[2]), m = deco(g, art(p[0]), p[1], 0, p[2], Math.atan2(-p[1], -p[2]), true); p.push(p[1] + p[1] / d * .62, p[2] + p[2] / d * .62);
-      return thing(R, { id: 'pc' + i, name: NM[i], node: m, x: p[1], z: p[2], r: .5, fixed: true, reach: 2.3, far: NM[i][4].toUpperCase() + NM[i].slice(5) + '. Somebody could be behind it.', use() { guess(i); } }); });
+      return thing(R, { id: 'pc' + i, name: NM[i], node: m, x: p[1], z: p[2], r: .5, fixed: true, reach: 2.3, far: NM[i][4].toUpperCase() + NM[i].slice(5) + '. Somebody could be behind it. Come closer and tap it to look.', use() { guess(i); } }); });
     const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'Somebody is behind that.', use() { guess(at); } }));
     const put = () => { const p = PCS[at]; lod.x = p[4]; lod.z = p[5]; lod.node.position.set(p[4], 0, p[5]); lod.node.scale.set(1, p[3], 1); lod.node.rotation.y = Math.atan2(-p[4], -p[5]); };
     thing(R, { id: 'door', node: standing(art('door', 46), Math.PI), x: 0, z: 3.75, r: .4, reach: 1.8, solid: false, lookable: false,
@@ -2936,9 +2936,9 @@
     R.debug = () => ({ at, found, forced: !!R.forced, pos: [+lod.x.toFixed(1), +lod.z.toFixed(1)] });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The Lodger wants a game. Shut your eyes and count. Find him three times running and he will give up the door. One guess each time. He is not good at hiding. Be kind.'];
+      if (!s.a) return ['a', 'The Lodger wants a game. Close your eyes and count, and he will hide. Then tap the piece of furniture you think he is behind. Find him three times running and he will give up the door. One guess each time. He is not good at hiding. Be kind.'];
       if (R.open && !s.w) return ['w', 'Three. He says you peeked. I did not see you peek, and I see everything.'];
-      if (found === 1 && !s.f) return ['f', 'Found. He is delighted. He will try harder now. He never goes far, mind: only ever to the piece next door. And never behind a thing you are looking at. He is shy of being looked at.'];
+      if (found === 1 && !s.f) return ['f', 'Found. He is delighted. He will hide properly now, so you will not see him. Tap the piece you think he is behind. He never goes far, mind: only ever to the piece next door. And never behind a thing you are looking at. He is shy of being looked at.'];
       if (R.wrong && found === 0 && s.f && !s.r) return ['r', 'Wrong, and he starts again from none. He only ever shuffles next door. And he is shy.'];
       if (R.say) { const l = R.say; R.say = null; return ['l' + R.n, l]; }
       if (R.hides >= 6 && !found && !s.h) return ['h', 'He is behind something, on the side nearest the wall. Walk round the furniture.'];
@@ -4608,7 +4608,7 @@
     prints: 'Get the key from the dresser. You are not alone in here.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and lean the phone: the floor tips and both crates slide that way.',
     warm: 'Find the key under the floor. Each time you close your eyes, the House says whether you are warmer or colder.',
-    hide: 'Find the Lodger three times running. He hides again each time you shut your eyes. One guess each time.',
+    hide: 'Find the Lodger three times running. Each time you close your eyes, he hides behind one of the five pieces of furniture. Tap the piece you think he is behind. One guess each time.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each time you close your eyes, the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes close on their own every six seconds. Each time they do, the Tenant comes half the distance to you.',
