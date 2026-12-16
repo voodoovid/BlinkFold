@@ -59,7 +59,7 @@ body.veil #view{filter:blur(5px) brightness(.5) saturate(.8)}
 
 /* reticle: a pencil mark that brackets whatever you are looking at */
 #reticle{position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;z-index:4;pointer-events:none;opacity:.92;transition:opacity .2s}
-/* v9.5.1: a bigger dot with a dark rim and a pale ring, so it shows on any wall */
+/* v9.8: a bigger dot with a dark rim and a pale ring, so it shows on any wall */
 #reticle::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff6e2;box-shadow:0 0 0 2px rgba(20,14,9,.75),0 0 0 3.5px rgba(255,246,226,.45),0 0 8px rgba(0,0,0,.5)}
 /* the walk-through's lock-on: a ring round the dot that fills while the dot is held on the thing */
 #reticle b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;opacity:0;background:conic-gradient(var(--lamp) calc(var(--lock,0)*360deg),rgba(255,246,226,.28) 0);-webkit-mask:radial-gradient(circle,transparent 22px,#000 23px);mask:radial-gradient(circle,transparent 22px,#000 23px);filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}

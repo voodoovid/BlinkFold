@@ -4,7 +4,7 @@
 
 The house only moves when you're not looking. So stop looking.
 
-A papercraft puzzle game, as a web prototype: sixty-six rooms, seven house rules. Current version: v9.5.1 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
+A papercraft puzzle game, as a web prototype: sixty-six rooms, seven house rules. Current version: v9.8 (shown on the title screen and in the pause menu; bump `VERSION` in `game.js` on every release).
 
 Play: https://voodoovid.github.io/BlinkFold/
 
@@ -15,12 +15,13 @@ Two puzzles use the phone itself. At night, a card on the mantel is written to b
 Drag to look, press and hold to walk the way you are facing (let go to stop), tap a thing to use it. While walking, sliding the finger turns the view exactly as it does standing still, so left and right mean one thing; a second finger can look around too. The Kitchen and Dining Room share one puzzle idea: a door latched to a loose floorboard that only something heavy holds down, and things come straight at where you stand. What the House says in the dark is shown again when your eyes reopen and kept in the Ledger, with a chime when it has finished speaking, so the game can be played face-down. The House also fidgets: from the third blink in each room, things that no puzzle needs come and go while your eyes are shut, a little by day, a lot at night, and some only ever show in the corner of your eye. Everything else goes quiet while the House speaks.
 
 
-## Playtest fixes (v9.5.1)
+## Playtest fixes (v9.8)
 
 - **Front Desk**: the door stands flat against the left wall (it stood out in the room).
 - **Keepsakes**: what is found behind a door that appears (somebody in the cupboard, the cat, the eye, a spare of you, coats, doors behind doors, bricks, the paper moths) is kept in the Keepsakes list, once per kind (`FINDS`, `doorFind`, saved as `keeps['door:<kind>']`), with its own pop-up card.
 - **Kitchen**: the loose board is out on the open floor (-1.7, 1.6). From the door end the flour still stops short; stand a good step beyond the board, in line with the flour, and it stops on it. The stool's shove still works.
 - **Lost Property**: the first "Hot" says the key is under the trunk.
+- **Teaching**: at the Front Desk the dot must be held on the paper bird for a second (a ring fills round the dot, `C.lock`); the centre dot is bigger with a dark rim; the House's first line says it only speaks while your eyes are closed; the last slip and a Skittle Alley line (`p`) say to try drawers, cupboards and lids for keepsakes.
 - **Wording**: the House and the captions say "close your eyes", never "rest".
 - **Voice**: `node tools/voice.js --add` records only the lines that have no recording and keeps every other file (`--list` names them). Use it on a machine without the render cache.
 

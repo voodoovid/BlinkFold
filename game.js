@@ -693,12 +693,12 @@
       use() { key.gone = true; key.node.visible = false; G.hasKey = true; $('inv').classList.add('on'); Snd.ping(); buzz(20); caption('The key to the ground floor.'); if (G.last === key) G.last = null; } });
     thing(R, { id: 'chair', node: standing(art('chair'), -.9), x: 2.2, z: 1.7 });
     thing(R, { id: 'coat', node: standing(art('coatStand'), -.35), x: 2.35, z: -.35 });
-    const door = thing(R, { id: 'door', node: standing(art('door', 1), H), x: -2.94, z: -1.0, r: .4, reach: 1.9, solid: false,   // v9.5.1: flat against the left wall (it stood out in the room)
+    const door = thing(R, { id: 'door', node: standing(art('door', 1), H), x: -2.94, z: -1.0, r: .4, reach: 1.9, solid: false,   // v9.8: flat against the left wall (it stood out in the room)
       use() { if (!G.hasKey) { Snd.rattle(); caption('Locked. The keys hang behind the desk.'); return; } Snd.creak(); G.ledger = Math.max(G.ledger, 1); nextRoom(); } });
     const lod = thing(R, { id: 'lodger', node: standing(A.lodger(), -.25), x: 1.15, z: -.3, r: .32 });
     R.line = () => {
       const s = R.said;
-      if (!s.v) return ['v', 'There you are. I only speak while your eyes are closed. Close them whenever you want a word.'];   // v9.5.1 (Thomas: "tell player that you only talk while eyes are closed")
+      if (!s.v) return ['v', 'There you are. I only speak while your eyes are closed. Close them whenever you want a word.'];   // v9.8: Thomas asked that the House says this at the very start
       if (lod.moved && !s.lm) return ['lm', 'The Lodger came closer. It likes to be looked at. It is quite safe, by day.'];
       if (key.moved && !s.k) return ['k', 'Something came closer. Things in this house are fond of attention.'];
       if (s.b && s.k && !s.l) return ['l', 'The tall one is the Lodger. It folded itself, years ago, and stayed.'];
@@ -721,7 +721,7 @@
       () => 'It came closer! Whatever you looked at last comes closer when you close your eyes. Now fetch the key that hangs behind the desk: dot on the key, then ' + EYE + '.',
       () => 'The key is coming. Walk up to the desk, put the dot on the key and close your eyes again, until it is in reach.',
       () => TOUCH ? 'In reach. Tap the key to take it.' : 'In reach. Click the key to take it.',
-      () => 'You have the key, and the door on your left stands open. Walk through it.'
+      () => 'You have the key, and the door on your left stands open. Walk through it. In every room, tap drawers, cupboards and lids: some hide keepsakes.'
     ];
     // looking and walking are asked for first, even though the room opens facing the key
     const stepNow = () => G.hasKey ? 7 : near() ? 6 : key.moved ? 5 : R.fetched ? 4 : C.look < .8 && C.step < 1 ? 0 : C.walk < 1.1 && C.step < 2 ? 1 : (C.lock >= 1 && (G.gaze === lod || G.gaze === key || G.last)) ? 3 : 2;
@@ -732,7 +732,7 @@
       if (open) {
         if (C.px != null) { C.walk += Math.hypot(G.x - C.px, G.z - C.pz); C.look += Math.abs(G.yaw - C.py) + Math.abs(G.pitch - C.pp); }
         C.px = G.x; C.pz = G.z; C.py = G.yaw; C.pp = G.pitch;
-        // v9.5.1 (Thomas: "you only had to pass over the Lodger"): the dot has to be HELD on the bird (or the key) for a second; a ring round the dot fills, and empties if you slip off
+        // v9.8 (Thomas: "you only had to pass over the Lodger"): the dot has to be HELD on the bird (or the key) for a second; a ring round the dot fills, and empties if you slip off
         const t1 = now(), ddt = Math.min(.1, t1 - (C.lt || t1)); C.lt = t1;
         if (C.step === 2 && C.lock < 1) C.lock = (G.gaze === lod || G.gaze === key) ? Math.min(1, C.lock + ddt / 1.0) : 0;
         const st = stepNow(); if (st !== C.step) { if (st > C.step) Snd.tick(); C.step = st; C.note = ''; }
@@ -812,6 +812,7 @@
       if (!s.a) return ['a', 'The skittle alley. The last caretaker left a game standing. Knock them all down and I shall unlatch the door. No hands. You know how things are fetched.'];
       if (R.hitsN && !s.f) return ['f', 'A hit. The ball does not go round things. It comes straight to you, through whatever stands in the way.'];
       if (R.missed && !R.hitsN && !s.m) return ['m', 'Missed. It rolled straight to where you were standing, and stopped a step short. It always will. So stand somewhere better.'];
+      if (R.n >= 2 && !s.p) return ['p', 'One more thing. Try the drawers and cupboards in my rooms. Lids, too. Some of them have kept a little something for you.'];   // v9.8: Thomas asked that players are told to try cabinets and drawers
       if (R.down >= 3 && left() && R.rolls >= 3 && !s.s) return ['s', 'A split. The last caretaker stopped there too. Walk round it, and call the ball from the other side.'];
       if (R.fidgets >= 2 && !s.c) return ['c', 'The cat keeps score. It does not share it.'];
       if (R.n >= 5 && !R.hitsN && !s.h) return ['h', 'Put the skittles between yourself and the ball. Then look at the ball, and close your eyes.'];
@@ -1012,7 +1013,7 @@
     // always stops short of the board. The stool is not shy, and things shove things: get the stool behind the flour and fetch it, and it pushes the flour on.
     const sack = thing(R, { id: 'sack', node: standing(art('sack'), .2), x: -2.3, z: -2.8, r: .34, step: 1.3, min: 1.6 });
     const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: 1.9, z: 2.2, r: .25, min: .5 }); sack.bumps = [stool]; stool.bumps = [sack]; sack.pushed = .5;
-    // v9.5.1 (Thomas: "loose board is too close to the wall and I can't get the flour close enough to be over it"): the board is out on the open floor, with
+    // v9.8 (Thomas: "loose board is too close to the wall and I can't get the flour close enough to be over it"): the board is out on the open floor, with
     // room to stand a good step beyond it, so the flour can be stopped on it (stand so the board is between you and the flour, a step in front of you). The stool's shove still works too.
     boardPuzzle(R, { x: -1.7, z: 1.6, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
       latched: 'Latched. A wire runs from the latch, under the floor, to the loose board.',
@@ -4083,7 +4084,7 @@
   const keepCount = () => (G.keeps && G.keeps.n) || 0;
   // v6.0: every keepsake is a drawn paper cut-out. Finding one stands it up on a little card, like a pop-up book; the pause menu has a gallery of all twelve.
   const keepImg = k => art('keepsake', k).tex.image.toDataURL();
-  // v9.5.1 (Thomas: "finding things behind appearing doors should be added to the trinket list"): what stands behind a spare door is kept in the
+  // v9.8 (Thomas: "finding things behind appearing doors should be added to the trinket list"): what stands behind a spare door is kept in the
   // Keepsakes list too, once per kind. The paper moths count as one entry (with how many of them you have).
   const FINDS = [['moth', 'Paper moths', 'moth'], ['tenant', 'Somebody in the cupboard', 'tenant'], ['cat', 'The cat\u2019s cupboard', 'cat'], ['eye', 'An eye that closes first', 'eye'], ['echo', 'A spare of you', 'echo'], ['coats', 'Damp coats and boots', 'boots'], ['doors', 'Doors behind doors', ['door', 1]], ['bricks', 'A bricked-up doorway', null]];
   const findGot = k => k === 'moth' ? mothCount() > 0 : !!(G.keeps && G.keeps['door:' + k]), findCount = () => FINDS.filter(f => findGot(f[0])).length;
@@ -4639,7 +4640,7 @@
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
     desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
-    kitchen: 'v9.5.1', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    kitchen: 'v9.8', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
     scales: 'v9.1',                                                                                                     // room 26
