@@ -4623,7 +4623,7 @@
     prints: 'Get the key from the dresser. You are not alone in here.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and slide that finger: the floor tips and both crates slide that way.',
     warm: 'Find the key under the floor. Each time you close your eyes, the House says whether you are warmer or colder.',
-    hide: 'Find the Lodger three times running: walk round the furniture and touch him. He hides again each time you shut your eyes. Touching a piece he is not behind starts the count again.',
+    hide: 'Find the Lodger three times running: walk round the furniture and touch him. He hides again each time you close your eyes. Touching a piece he is not behind starts the count again.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each time you close your eyes, the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes close on their own every six seconds. Each time they do, the Tenant comes half the distance to you.',
@@ -4653,7 +4653,7 @@
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
     desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
-    kitchen: 'v9.8', warm: 'v8.6', hide: 'v9.9', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    kitchen: 'v9.10', warm: 'v8.6', hide: 'v9.9', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
     scales: 'v9.1',                                                                                                     // room 26
