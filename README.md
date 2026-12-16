@@ -90,6 +90,15 @@ Four rooms slotted in among the others.
 
 The pause menu has "Go to a room": a list of all thirty rooms, each with a Go button, so any room can be played without walking the whole shift. Every room is open while the game is being built; before release this should only list rooms already reached.
 
+## No motion controls (v9.6)
+
+At Thomas's ask (Dec 15, 2026) the game no longer reads the phone's motion at all: no face-down blink, no leaning, no motion-permission prompt, no "Motion sensing" switch. Everything said about tilt, lean or face-down elsewhere in this file is history. The controls are the eye button (hold = eyes shut; Space on a keyboard) and the finger.
+
+- **Rooms that tip** (Stairwell, Waxed Floor, Packing Room; `R.pour`): with the eye held, slide that finger left, right, up or down (arrow keys on a keyboard). `pourUpdate` only reads `P.sx`/`P.sy`. The first time ever, a ghost fingertip shows the slide over the dark (`coachPoint('dark')`, `G.slideHint`, saved as `G.opts.slid`).
+- **Sloping Shelf**: tap an end, or with the eye held slide left or right; each presses that end down a notch (`R.slideDark`, `R.pourTip`). A room with `slideDark(dx, dy)` gets the raw slide instead of a tip of the floor.
+- **The card on the Parlour mantel**: slide a finger up the card (or use the slider under it) to tip it edge-on.
+- Voice: the two reworded lines (Sloping Shelf `a`, Waxed Floor `a`) were rendered alone and spliced onto the front of their room files; the shortened between-rooms line reuses the first 5.3 s of its old clip. A full `node tools/voice.js` run will rebuild all of it the normal way.
+
 ## Tilt with the eye held, and portrait only (v2.8)
 
 From the first iPhone playtest of the Stairwell. Pour used to read tilt only with the phone face-down. Now, with the eye button held and the phone upright, a small lean (about 11 degrees left or right, 15 away or towards) from where the phone was when the eyes shut tips the room that way; it is worked out from gravity in the plane of the screen, so it does not depend on which way the screen has turned. Sliding the held finger and face-down tilt still work. In the dark a line says what to do and which way the room tipped; on reopening a caption repeats it and slid things leave marks on the floor. The Stairwell states its goal (trunk onto the loose board). On a phone in landscape a cover asks for the phone to be turned upright and eyes-open play waits; iOS web pages cannot lock rotation, so the full fix on a phone is Portrait Orientation Lock.
@@ -398,7 +407,7 @@ The House speaks with the phone's own speech voice by default (a British male vo
 
 Voice credit: Chatterbox (Resemble AI, MIT; its outputs carry Resemble's inaudible Perth watermark), with a reference voice from Kokoro-82M (hexgrad, Apache 2.0).
 
-Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Lay the phone face-down to shut your eyes. iPad and desktop also work.
+Made for iPhone first, held upright in one hand: open the link in Safari, tap Share, then "Add to Home Screen" to play full screen. Hold the eye button to shut your eyes. iPad and desktop also work.
 
 Plain static files, no build step: `index.html`, `game.js` (engine, rooms, sound, voice), `art.js` (canvas-drawn paper textures), `three.min.js` (three.js r128).
 
