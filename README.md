@@ -99,6 +99,14 @@ At Thomas's ask (Dec 15, 2026) the game no longer reads the phone's motion at al
 - **The card on the Parlour mantel**: slide a finger up the card (or use the slider under it) to tip it edge-on.
 - Voice: the two reworded lines (Sloping Shelf `a`, Waxed Floor `a`) were rendered alone and spliced onto the front of their room files; the shortened between-rooms line reuses the first 5.3 s of its old clip. A full `node tools/voice.js` run will rebuild all of it the normal way.
 
+## Tilt back in three places (v9.7)
+
+Thomas, the same evening: he liked tilt in the Waxed Floor, the Sloping Shelf and the Parlour card, so those three read the phone's lean again, as an option beside the finger. Nothing else does (no face-down blink; Stairwell and Packing Room stay slide-only).
+
+- `R.tilt` marks a room that may read tilt (wax, shelf). `tiltLive()` says the sensor is on; `leanNow()`, `B.lean0` as before v9.6.
+- iOS only allows the motion question from a tap, so it is asked on the first finger lifted inside a tilt room (`askTilt`) or when the card is opened (`openNote`), never at the title. Menu switch "Tilt" (`optTilt`, `G.opts.noTilt`).
+- Waxed Floor: eye held + lean, or slide. Sloping Shelf: lean with eyes open (live), or tap an end, or eye held + slide. Card: lay the phone flat and sight along it, or slide a finger up the card.
+
 ## Tilt with the eye held, and portrait only (v2.8)
 
 From the first iPhone playtest of the Stairwell. Pour used to read tilt only with the phone face-down. Now, with the eye button held and the phone upright, a small lean (about 11 degrees left or right, 15 away or towards) from where the phone was when the eyes shut tips the room that way; it is worked out from gravity in the plane of the screen, so it does not depend on which way the screen has turned. Sliding the held finger and face-down tilt still work. In the dark a line says what to do and which way the room tipped; on reopening a caption repeats it and slid things leave marks on the floor. The Stairwell states its goal (trunk onto the loose board). On a phone in landscape a cover asks for the phone to be turned upright and eyes-open play waits; iOS web pages cannot lock rotation, so the full fix on a phone is Portrait Orientation Lock.
