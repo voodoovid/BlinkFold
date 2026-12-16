@@ -5,7 +5,7 @@ Plays every room in a phone-sized portrait browser the way a person would: looks
     python3 -m http.server 8765          # in the repo root
     node tools/qa/run.js                 # all rooms; `node tools/qa/run.js stairs,attic` for some
     GENTLE=1 node tools/qa/run.js        # with the Gentle setting
-    ARG=tilt node tools/qa/run.js stairs # Stairwell by a simulated phone lean (also ARG=keys)
+    ARG=keys node tools/qa/run.js stairs # Stairwell by arrow keys (default: finger slide)
     ARG=walk node tools/qa/run.js ledger # Ledger Room bargains: walk, forget, trade
     node tools/qa/edge.js                # real touch input, pause menu, chooser, reload
     node tools/qa/edge2.js               # spare doors and moths, caught, fall, Gentle in play, end screen

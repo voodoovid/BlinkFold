@@ -81,14 +81,10 @@ window.SOLVE = (() => {
     },
     async stairs(how) {
       G.yaw = 0; G.pitch = 0; await Q.frames(2);
-      const tilt = (b, g) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: g }));
-      const roll = (b0, deg) => { const r = deg * Math.PI / 180, b = b0 * Math.PI / 180, gx = Math.sin(b) * Math.sin(r), gy = Math.sin(b) * Math.cos(r), gz = Math.cos(b), be = Math.asin(gy), ga = Math.atan2(gx, gz); return [be * 180 / Math.PI, ga * 180 / Math.PI]; };
       for (const dir of ['right', 'away', 'left']) {
         const n0 = R().pours || 0;
-        if (how === 'tilt') { tilt(70, 0); await Q.sleep(100); }
         S.src.btn = true; await Q.until(() => B.phase === 'shut' && B.stepped, 3000, 'never shut'); await Q.sleep(700);
-        if (how === 'tilt') { const t0 = Date.now(); while (Date.now() - t0 < 1500) { if (dir === 'away') tilt(52, 0); else { const q = roll(70, dir === 'right' ? 14 : -14); tilt(q[0], q[1]); } await Q.sleep(50); } }
-        else if (how === 'keys') { const c = { right: 'ArrowRight', away: 'ArrowUp', left: 'ArrowLeft' }[dir]; window.dispatchEvent(new KeyboardEvent('keydown', { code: c })); window.dispatchEvent(new KeyboardEvent('keyup', { code: c })); await Q.sleep(400); }
+        if (how === 'keys') { const c = { right: 'ArrowRight', away: 'ArrowUp', left: 'ArrowLeft' }[dir]; window.dispatchEvent(new KeyboardEvent('keydown', { code: c })); window.dispatchEvent(new KeyboardEvent('keyup', { code: c })); await Q.sleep(400); }
         else { const P = S.P; if (dir === 'right') P.sx = 1; else if (dir === 'left') P.sx = -1; else P.sy = 1; await Q.sleep(400); }
         if ((R().pours || 0) !== n0 + 1) note('POUR ' + dir + ' by ' + how + ': pours ' + n0 + ' -> ' + (R().pours || 0) + ' tip: ' + document.getElementById('tip').textContent);
         else note('ok ' + dir + ': ' + document.getElementById('tip').textContent);

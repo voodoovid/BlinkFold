@@ -97,6 +97,9 @@ body.coachEye:not(.shut) #eye{border-color:var(--lamp);box-shadow:0 0 0 4px rgba
 #point,#ghost{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .35s}
 body.play.coachEye:not(.shut) #point,body.play.coachLook #ghost,body.play.coachHold #ghost,body.play.coachSwipe #ghost{opacity:1}
 body.shut #ghost,body.folding #ghost,body.folding #point{opacity:0}
+/* v9.6 the first slide in the dark (rooms that tip): the ghost fingertip shows over the shut lids */
+body.play.shut.coachDark #ghost{opacity:1;z-index:23}
+body.coachDark #ghost i{top:80%;animation:ghostLook 2.2s ease-in-out infinite}
 #point .dim{position:absolute;inset:0;opacity:0;transition:opacity .5s;background:radial-gradient(circle at var(--ex,50%) var(--ey,90%),rgba(14,11,9,0) calc(var(--er,46px) + 16px),rgba(14,11,9,.66) calc(var(--er,46px) + 70px))}
 body.coachSpot #point .dim{opacity:1}
 #point .ring{position:absolute;left:var(--ex,50%);top:var(--ey,90%);width:calc(var(--er,46px)*2 + 26px);height:calc(var(--er,46px)*2 + 26px);margin:calc(var(--er,46px)*-1 - 13px) 0 0 calc(var(--er,46px)*-1 - 13px);border-radius:50%;border:3px solid var(--lamp);animation:ringOut 1.3s ease-out infinite}
@@ -136,7 +139,7 @@ body.narrow.shut #dark,body.calm.narrow.shut #dark{background:none;padding-botto
 body.shut #tip.on{opacity:1}
 #turn{display:none;position:fixed;inset:0;z-index:99;background:#0e0b09;color:#e6dcc3;align-items:center;justify-content:center;text-align:center;font-family:var(--typed);font-size:18px;line-height:1.5;padding:24px}
 @media (orientation:landscape) and (max-height:540px) and (pointer:coarse){#turn{display:flex}}
-body.shut #turn{display:none}   /* never over the dark: with the eye held and the phone leaned, the screen may turn, and the lean still counts */
+body.shut #turn{display:none}   /* never over the dark */
 body.nosub #sub{display:none}
 /* between rooms, in the dark: a little paper room folding itself up */
 #fold{position:fixed;left:50%;top:calc(24vh + var(--sat));width:84px;height:84px;margin-left:-42px;z-index:22;pointer-events:none;opacity:0;transition:opacity .4s;perspective:260px}
@@ -216,7 +219,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
 #noteInk{font-family:var(--display);font-size:15px;letter-spacing:.02em;white-space:nowrap;padding:0 6px;transform:scaleY(13);opacity:0;transition:opacity .25s;
   background:repeating-linear-gradient(90deg,rgba(29,23,18,.3) 0 1.5px,transparent 1.5px 7px)}
 #noteHelp{font-size:14px;line-height:1.45}
-#noteTilt{width:100%;margin:0 0 16px;accent-color:var(--rust);display:none;touch-action:pan-x}
+#noteTilt{width:100%;margin:0 0 16px;accent-color:var(--rust);display:block;touch-action:pan-x}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 16px}
 .slots div{aspect-ratio:1.5;border:1.5px dashed rgba(29,23,18,.45);display:grid;place-items:center}
 .slots canvas{width:100%;height:100%}
@@ -374,7 +377,7 @@ h1 .w2 span:nth-child(1){--r:2.5deg;--y:0px;background-color:var(--rust);color:v
       <h3>Controls</h3>
       <div class="row"><span>Invert looking left and right <small style="opacity:.7">(steering too)</small></span><button id="optInvX">Off</button></div>
       <div class="row"><span>Invert looking up and down</span><button id="optInvY">Off</button></div>
-      <div class="row"><span>Motion sensing <small style="opacity:.7">(lean and face-down)</small></span><button id="optTilt">Turn on</button></div>
+      <div class="row"><span>Tilt <small style="opacity:.7">(Waxed Floor, Sloping Shelf, the Parlour card)</small></span><button id="optTilt">On</button></div>
     </div>
     <div class="grp">
       <h3>Found</h3>

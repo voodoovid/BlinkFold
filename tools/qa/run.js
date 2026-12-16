@@ -4,7 +4,6 @@ fs.mkdirSync(OUT, { recursive: true });
 const IDS = ['desk', 'skittles', 'kitchen', 'warm', 'hide', 'dotted', 'parlour', 'dining', 'drawers', 'hall', 'paper', 'landing', 'linen', 'gallery', 'loop', 'nine', 'stairs', 'attic', 'dark', 'count', 'box', 'view', 'twin', 'garden', 'pleat', 'flat', 'scales', 'turn', 'music', 'wax', 'origami', 'safe', 'small', 'portraits', 'twelve', 'prints', 'half', 'lift', 'steps', 'sizes', 'tide', 'mirror', 'gates', 'lamps', 'shelf', 'fan', 'pack', 'catatonic', 'clocks', 'books', 'boiler', 'floyd', 'dry', 'foldin', 'settings', 'watchers', 'torn', 'narrow', 'map', 'bridge', 'sun', 'path', 'echo', 'late', 'solve', 'ledger'];
 async function newPage(browser, opts) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }, opts || {}));
-  if (process.env.NOSENSOR !== '1') await ctx.addInitScript(() => { if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = () => Promise.resolve('granted'); });
   const page = await ctx.newPage(); const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); }); page.on('pageerror', e => errs.push('pageerror: ' + e.message));
   await page.goto(URL); await page.waitForFunction(() => window.__shuteye);
