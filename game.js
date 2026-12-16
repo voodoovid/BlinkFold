@@ -2920,7 +2920,7 @@
     const pcs = PCS.map((p, i) => { const d = Math.hypot(p[1], p[2]), m = deco(g, art(p[0]), p[1], 0, p[2], Math.atan2(-p[1], -p[2]), true); p.push(p[1] + p[1] / d * .62, p[2] + p[2] / d * .62);
       return thing(R, { id: 'pc' + i, name: NM[i], node: m, x: p[1], z: p[2], r: .5, fixed: true, reach: 2.3, far: NM[i][4].toUpperCase() + NM[i].slice(5) + '. Somebody could be behind it.', use() { guess(i); } }); });
     const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'There he is. Go and touch him.', use() { guess(at, true); } }));
-    const put = () => { const p = PCS[at]; lod.x = p[4]; lod.z = p[5]; lod.node.position.set(p[4], 0, p[5]); lod.node.scale.set(1, p[3], 1); lod.node.rotation.y = Math.atan2(-p[4], -p[5]); };
+    const put = () => { const p = PCS[at]; lod.x = p[4]; lod.z = p[5]; lod.node.position.set(p[4], 0, p[5]); lod.node.scale.set(1, p[3], 1); lod.node.rotation.y = Math.atan2(-p[4], -p[5]); pk = 0; };
     thing(R, { id: 'door', node: standing(art('door', 46), Math.PI), x: 0, z: 3.75, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('The Lodger has the door. Find him three times running. ' + found + ' so far.', 4000); return; } Snd.creak(); nextRoom(); } });
     R.onStep = t => {
@@ -2931,20 +2931,25 @@
       R.say = found === 2 ? 'I can see him from here. He is behind ' + NM[[0, 1, 2, 3, 4].filter(i => i !== at && i !== look)[Math.random() * 3 | 0]] + '. I would not lie about a game.' : null;   // a lie, every time
     };
     lod.node.visible = false;   // nowhere until the first count
-    // he is not good at hiding: every few seconds he leans out past the edge of his piece for a look at you, then ducks back. Not when you are close.
-    let lean = 0, side = 1;
-    R.tick = () => { lod.node.rotation.y = Math.atan2(G.x - lod.x, G.z - lod.z);
-      const t = now(), ph = (t % 5.5) / 5.5, far = Math.hypot(G.x - lod.x, G.z - lod.z) > 2.4; if (ph < .02) side = Math.random() < .5 ? -1 : 1;
-      const want = at >= 0 && far && !R.got && !R.open && B.phase === 'open' && ph > .55 && ph < .8 ? .36 * side : 0; lean += (want - lean) * .08; lod.node.rotation.z = lean; };
+    // he is not good at hiding: every few seconds he peeks, then ducks back. Behind a tall piece he leans out past its side edge; behind a low one
+    // (sofa, armchair) he crouches and pops his head up over the back. Not when you are close, found, or the door is his.
+    let pk = 0, side = 1;
+    const halfW = pcs.map(t => { const a = t.node.userData.a; return a.W / 2 - a.pad; });
+    R.tick = () => { if (at < 0) return; const p = PCS[at], t = now(), ph = (t % 5.5) / 5.5, far = Math.hypot(G.x - lod.x, G.z - lod.z) > 2.4; if (ph < .03) side = Math.random() < .5 ? -1 : 1;
+      const want = far && !R.got && !R.open && B.phase === 'open' && ph > .5 && ph < .82 ? 1 : 0; pk += (want - pk) * .12;
+      const r = Math.atan2(-p[1], -p[2]), low = p[3] < .8, off = low ? 0 : (halfW[at] + .32) * pk * side;
+      lod.node.position.set(lod.x + Math.cos(r) * off, 0, lod.z - Math.sin(r) * off);
+      lod.node.scale.y = low ? p[3] + (1 - p[3]) * pk : p[3]; lod.node.rotation.y = Math.atan2(G.x - lod.node.position.x, G.z - lod.node.position.z); lod.node.rotation.z = low ? 0 : .14 * pk * side; };
+    R.peek = v => { pk = v; };   // tests
     R.debug = () => ({ at, found, forced: !!R.forced, pos: [+lod.x.toFixed(1), +lod.z.toFixed(1)] });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The Lodger wants a game. Shut your eyes and count. Find him three times running and he will give up the door. One guess each time. He is not good at hiding. Be kind.'];
+      if (!s.a) return ['a', 'The Lodger wants a game. Shut your eyes and count, and he hides. Then find him and touch him. Three times running, and he will give up the door. Touch the wrong furniture and he starts again. He is not good at hiding. Be kind.'];
       if (R.open && !s.w) return ['w', 'Three. He says you peeked. I did not see you peek, and I see everything.'];
       if (found === 1 && !s.f) return ['f', 'Found. He is delighted. He will try harder now. He never goes far, mind: only ever to the piece next door. And never behind a thing you are looking at. He is shy of being looked at.'];
       if (R.wrong && found === 0 && s.f && !s.r) return ['r', 'Wrong, and he starts again from none. He only ever shuffles next door. And he is shy.'];
       if (R.say) { const l = R.say; R.say = null; return ['l' + R.n, l]; }
-      if (R.hides >= 6 && !found && !s.h) return ['h', 'He is behind something, on the side nearest the wall. Walk round the furniture.'];
+      if (R.hides >= 6 && !found && !s.h) return ['h', 'He is behind something, on the side nearest the wall. Walk round the furniture and touch him.'];
       if (R.wrong >= 3 && !s.h2) return ['h2', 'Next door means one of two places. If only he could be put off one of them.'];
       return null;
     };
