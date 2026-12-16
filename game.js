@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.7';   // shown in the game; bump on every release
+  const VERSION = 'v9.8';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -2907,16 +2907,19 @@
     // look at one neighbour, blink, and he must be behind the other. For the third find the House names a piece, and it is lying.
     const PCS = [['wardrobe', -2.0, -2.4, 1], ['dresser', 0, -2.9, .9], ['sofa', 2.0, -2.2, .5], ['bookshelf', 2.1, 2.2, 1], ['armchair', -2.2, 1.8, .5]], NM = ['the wardrobe', 'the dresser', 'the sofa', 'the bookshelf', 'the armchair'];
     let at = -1, found = 0;
-    const guess = i => {
+    // v9.8 (Thomas: "he should be behind it, he isn't behind anything"): he never vanishes. He always really stands behind a piece, on its wall
+    // side: walk round, see him, touch HIM. Touching a piece is still a guess (one a blink): the right piece only giggles, a wrong one starts the count again.
+    const guess = (i, him) => {
       if (at < 0) { caption('He is waiting for you to shut your eyes.', 3200); return; } if (R.open) { caption('Nobody. He has given up the door.', 3000); return; }
       if (R.got) { caption('Found already. Shut your eyes and he will hide again.', 3600); return; } if (R.guessed) { caption('One guess each time. Shut your eyes and let him hide again.', 3800); return; }
-      if (i !== at) { R.guessed = true; R.wrong = (R.wrong || 0) + 1; Snd.rattle(); buzz(40); const had = found; found = 0; lod.node.visible = true; caption('Nobody behind ' + NM[i] + '. A giggle, from somewhere else.' + (had ? ' He starts the count again.' : ''), 4600); return; }
-      R.got = true; found++; lod.node.visible = true; Snd.ping(); buzz(20);
+      if (!him && i === at) { Snd.tick(); buzz(10); caption('A giggle, right behind ' + NM[i] + '. Go round it and touch him.', 4200); return; }
+      if (i !== at) { R.guessed = true; R.wrong = (R.wrong || 0) + 1; Snd.rattle(); buzz(40); const had = found; found = 0; caption('Nobody behind ' + NM[i] + '. A giggle, from somewhere else.' + (had ? ' He starts the count again.' : ''), 4600); return; }
+      R.got = true; found++; Snd.ping(); buzz(20);
       if (found >= 3) { R.open = true; Snd.latch(true); caption('Found, three times running. He gives up the door.', 4200); } else caption('Found. ' + found + ' of three. Shut your eyes and he will hide again.', 4200);
     };
     const pcs = PCS.map((p, i) => { const d = Math.hypot(p[1], p[2]), m = deco(g, art(p[0]), p[1], 0, p[2], Math.atan2(-p[1], -p[2]), true); p.push(p[1] + p[1] / d * .62, p[2] + p[2] / d * .62);
       return thing(R, { id: 'pc' + i, name: NM[i], node: m, x: p[1], z: p[2], r: .5, fixed: true, reach: 2.3, far: NM[i][4].toUpperCase() + NM[i].slice(5) + '. Somebody could be behind it.', use() { guess(i); } }); });
-    const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'Somebody is behind that.', use() { guess(at); } }));
+    const lod = thing(R, Object.assign(makeTenant(R, 0, -1.2), { id: 'lodger', isTenant: false, active: false, lookable: false, solid: false, fixed: true, reach: 2.0, far: 'There he is. Go and touch him.', use() { guess(at, true); } }));
     const put = () => { const p = PCS[at]; lod.x = p[4]; lod.z = p[5]; lod.node.position.set(p[4], 0, p[5]); lod.node.scale.set(1, p[3], 1); lod.node.rotation.y = Math.atan2(-p[4], -p[5]); };
     thing(R, { id: 'door', node: standing(art('door', 46), Math.PI), x: 0, z: 3.75, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('The Lodger has the door. Find him three times running. ' + found + ' so far.', 4000); return; } Snd.creak(); nextRoom(); } });
@@ -2924,10 +2927,15 @@
       if (R.open) return; const look = pcs.indexOf(t); let c;
       if (at < 0) c = [0, 1, 2, 3, 4]; else c = [(at + 1) % 5, (at + 4) % 5];
       const c2 = c.filter(i => i !== look); if (c2.length) c = c2; R.forced = at >= 0 && c.length === 1;
-      at = c[Math.random() * c.length | 0]; put(); R.got = R.guessed = false; R.hides = (R.hides || 0) + 1; lod.node.visible = found === 0;
+      at = c[Math.random() * c.length | 0]; put(); R.got = R.guessed = false; R.hides = (R.hides || 0) + 1; lod.node.visible = true;
       R.say = found === 2 ? 'I can see him from here. He is behind ' + NM[[0, 1, 2, 3, 4].filter(i => i !== at && i !== look)[Math.random() * 3 | 0]] + '. I would not lie about a game.' : null;   // a lie, every time
     };
-    R.tick = () => { lod.node.rotation.y = Math.atan2(G.x - lod.x, G.z - lod.z); };
+    lod.node.visible = false;   // nowhere until the first count
+    // he is not good at hiding: every few seconds he leans out past the edge of his piece for a look at you, then ducks back. Not when you are close.
+    let lean = 0, side = 1;
+    R.tick = () => { lod.node.rotation.y = Math.atan2(G.x - lod.x, G.z - lod.z);
+      const t = now(), ph = (t % 5.5) / 5.5, far = Math.hypot(G.x - lod.x, G.z - lod.z) > 2.4; if (ph < .02) side = Math.random() < .5 ? -1 : 1;
+      const want = at >= 0 && far && !R.got && !R.open && B.phase === 'open' && ph > .55 && ph < .8 ? .36 * side : 0; lean += (want - lean) * .08; lod.node.rotation.z = lean; };
     R.debug = () => ({ at, found, forced: !!R.forced, pos: [+lod.x.toFixed(1), +lod.z.toFixed(1)] });
     R.line = () => {
       const s = R.said;
@@ -4580,7 +4588,7 @@
     prints: 'Get the key from the dresser. You are not alone in here.',
     pack: 'Get both crates onto the two loose boards at once. Hold the eye button and slide that finger: the floor tips and both crates slide that way.',
     warm: 'Find the key under the floor. Each time you rest your eyes, the House says whether you are warmer or colder.',
-    hide: 'Find the Lodger three times running. He hides again each time you shut your eyes. One guess each time.',
+    hide: 'Find the Lodger three times running: walk round the furniture and touch him. He hides again each time you shut your eyes. Touching a piece he is not behind starts the count again.',
     sizes: 'Take the key from the top of the wardrobe, then leave by the tiny door. Shut your eyes while looking up to grow, or while looking down to shrink.',
     floyd: 'Get the key from under the pig, then go through the gap in the brick wall to the door. Touch the prism to turn the rainbow. Each blink the House lays a course of bricks in the gap and the pig drifts up, except where the rainbow falls: there a course comes off, or the pig comes down.',
     dry: 'Fetch the key from the far end and get back to the door. Your eyes shut on their own every six seconds. On every blink the Tenant comes half the distance to you.',
@@ -4610,7 +4618,7 @@
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
     desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
-    kitchen: 'v8.6', warm: 'v8.6', hide: 'v8.6', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    kitchen: 'v8.6', warm: 'v8.6', hide: 'v9.8', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
     scales: 'v9.1',                                                                                                     // room 26
