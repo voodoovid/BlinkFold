@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.6';   // shown in the game; bump on every release
+  const VERSION = 'v9.7';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -526,7 +526,15 @@
   function pourUpdate(ts) {
     let dx = 0, dy = 0;
     if (P.sx || P.sy) { dx = P.sx; dy = P.sy; P.sx = P.sy = 0; }
-    else return;
+    else if (room.tilt && !room.slideDark && tiltLive() && B.lean0 && ts > .5) {
+      // v9.7 (Waxed Floor): eyes held shut with the button: how far the phone has been leaned since the eyes shut. Worked out from where
+      // gravity sits in the plane of the screen, so a small lean is enough. A lean has to be held a moment to count, and counts once.
+      const l = leanNow(); let dr = l.roll - B.lean0.roll, dp = l.pitch - B.lean0.pitch; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); dp = Math.atan2(Math.sin(dp), Math.cos(dp));
+      dx = dr / (11 * RAD); dy = dp / (15 * RAD);
+      const m = Math.hypot(dx, dy); if (m < 1) { if (m < .55) B.pourKey = B.cand = ''; return; }
+      const key = Math.abs(dx) > Math.abs(dy) ? 'x' + Math.sign(dx) : 'y' + Math.sign(dy);
+      if (key === B.pourKey) return; if (key !== B.cand) { B.cand = key; B.candT = now(); return; } if (now() - B.candT < .4) return; B.pourKey = key;
+    } else return;
     if (G.slideHint) { G.slideHint = false; coachPoint(''); } if (!G.opts.slid) { G.opts.slid = true; save(); }
     if (room.slideDark) { room.slideDark(dx, dy); return; }
     const sy = Math.sin(G.yaw), cy = Math.cos(G.yaw), wx = -sy * dy + cy * dx, wz = -cy * dy - sy * dx;
@@ -536,6 +544,9 @@
     B.pourSaid = 'You tipped the room ' + way + '. ' + (self ? (far ? 'You slid that way until something stopped you. The marks on the floor show where from.' : 'You did not move: you were already up against something.') : far ? 'What was loose slid that way. The marks on the floor show where.' : 'Nothing slid: everything loose was already up against something.'); tip('The room tips ' + way + '.' + (self ? (far ? ' You slide.' : ' You stay put.') : far ? ' Something heavy slides.' : ' Nothing moves.'));
     room.pours = (room.pours || 0) + 1; if (far) room.slid = (room.slid || 0) + 1;
   }
+  // v9.7: tilt is back, as an option, in the rooms that set R.tilt (Waxed Floor, Sloping Shelf). Nothing else reads the phone's motion.
+  const tiltLive = () => G.sensor && !G.opts.noTilt && G.beta != null;
+  function leanNow() { const b = G.beta * RAD, g = G.gamma * RAD, gx = Math.cos(b) * Math.sin(g), gy = Math.sin(b), gz = Math.cos(b) * Math.cos(g); return { roll: Math.atan2(gx, gy), pitch: Math.atan2(gz, gy) }; }
   function tip(text) { const e = $('tip'); if (!text) { e.classList.remove('on'); return; } e.textContent = text; e.classList.add('on'); }
 
   // ------------------------------------------------------------------ spare doors, and what is behind them
@@ -2244,13 +2255,15 @@
       const t = { id: sd < 0 ? 'endL' : 'endR', lookable: false, solid: false, reach: 2.6, moved: 0, x: sd * 1.6, z: SZ, far: 'A long shelf, on a pivot.', use() { if (R.open) { caption('The ball is in the cup. Leave it.'); return; } notch = Math.max(-5, Math.min(5, notch + sd)); R.pushes = (R.pushes || 0) + 1; Snd.tick(); buzz(10); } }; m.userData.thing = t; R.hits.push(m); return t; };
     end(-1); end(1);
     // v9.6: no leaning the phone. With the eye held, a finger slid left or right presses that end down a notch (the same as a tap on the end)
-    R.pour = true; R.pourTip = TOUCH ? 'Keep holding, and slide your finger left or right: that end of the shelf goes down a notch.' : 'Press the left or right arrow key: that end of the shelf goes down a notch.';
+    R.tilt = true; R.pour = true; R.pourTip = TOUCH ? 'Keep holding, and slide your finger left or right: that end of the shelf goes down a notch.' : 'Press the left or right arrow key: that end of the shelf goes down a notch.';
     R.slideDark = dx => { if (!dx || R.open) return; notch = Math.max(-5, Math.min(5, notch + dx)); R.pushes = (R.pushes || 0) + 1; R.slidN = (R.slidN || 0) + 1; Snd.tick(); buzz(10); tip('The ' + (dx > 0 ? 'right' : 'left') + ' end goes down a notch.'); };
     thing(R, { id: 'door', node: standing(art('door', 30), 0), x: 2.2, z: -3.15, r: .4, reach: 1.8, solid: false, lookable: false,
       use() { if (!R.open) { Snd.rattle(); caption('Locked. A thread runs from the lock to the cup in the shelf.', 4000); return; } Snd.creak(); nextRoom(); } });
     R.tick = () => {
       const t = now(), dt = Math.min(.05, t - lastT); lastT = t;
-      const want = Math.max(-.2, Math.min(.2, notch * .04)); ang += (want - ang) * .06; piv.rotation.z = -ang;   // gentle: the shelf follows slowly
+      // v9.7 tilt again: held upright, the phone's left-right lean is its roll in the plane of the screen (gamma swings wildly there); lying flat, gamma is the lean
+      let sens = 0; if (tiltLive() && B.phase === 'open') { if (G.beta > 35 && G.beta < 145) { const r = leanNow().roll / RAD; sens = (Math.abs(r) < 2 ? 0 : r - Math.sign(r) * 2) / 12; } else sens = (Math.abs(G.gamma) < 3 ? 0 : G.gamma - Math.sign(G.gamma) * 3) / 15; sens = Math.max(-1, Math.min(1, sens)); } if (sens) R.leaned = true;
+      const want = Math.max(-.2, Math.min(.2, notch * .04 + sens * .2)); ang += (want - ang) * .06; piv.rotation.z = -ang;   // gentle: a big lean gives a small slope, and the shelf follows slowly
       if (!R.open && G.mode === 'play') {
         bv += 2.4 * Math.sin(ang) * dt; bv *= Math.pow(.42, dt); bx += bv * dt;
         if (bx > HALF - .08) { if (bv > .3) { bx = -1.8; bv = 0; notch = 0; R.off = (R.off || 0) + 1; R.over = (R.over || 0) + 1; Snd.tick(); buzz(30); caption('Over the cup and off the end of the shelf. Too fast. It is back at the start.', 4200); } else { bx = HALF - .08; bv = -bv * .3; } } if (bx < -HALF + .08) { bx = -HALF + .08; if (Math.abs(bv) > .25) Snd.tick(); bv = -bv * .3; }
@@ -2508,7 +2521,7 @@
   // Room: the waxed floor (day). Pour, turned on the guest: nothing in the room is loose except you. Lean with your eyes shut and you
   // slide until a crate or a wall stops you. Five slides from the way in to the mat (away, right, away, right, away); no dead ends.
   function roomWax() {
-    const R = newRoom('wax'), g = R.group, W = walls(g, -3.3, 3.3, -3.3, 3.3); R.pour = true; R.noCreep = true; R.pourBox = { x0: -2.75, x1: 2.75, z0: -2.75, z1: 2.75 };
+    const R = newRoom('wax'), g = R.group, W = walls(g, -3.3, 3.3, -3.3, 3.3); R.pour = true; R.tilt = true; R.noCreep = true; R.pourBox = { x0: -2.75, x1: 2.75, z0: -2.75, z1: 2.75 };
     shell(g, -3.3, 3.3, -3.3, 3.3, Tex.wall7);
     W.w(art('windowMoon'), -1.4, .95); W.w(art('coatHooks'), 1.6, 1.0); W.e(art('windowMoon'), 1.2, .95); odd(R, W.e(art('picture', 3), -1.2, 1.6), { flip: true }); W.s(art('sideboard'), 1.2, 0); odd(R, W.s(art('picture', 1), -1.6, 1.5), { flip: true }); odd(R, W.n(art('picture', 5), -1.6, 1.7), { flip: true }); W.n(art('sconce'), 2.4, 1.8);
     pendant(g, 0, 0); deco(g, art('mop'), -3.0, 0, 3.0, .5, true); deco(g, art('plant'), 3.0, 0, 3.0, -.5);
@@ -4246,7 +4259,7 @@
     const n = now(), forced = n < B.forced, want = wantShut() || forced;
     B.t += dt;
     if (B.phase === 'open') {
-      if (want) { B.phase = 'closing'; B.t = 0; FX.shut(); replay(''); B.target = forced ? null : G.last; if (forced) G.swA = G.swB = null; P.sx = P.sy = P.ax = P.ay = 0; B.pourSaid = ''; if (room.pour && !forced) { tip(room.pourTip || (!TOUCH ? 'Press an arrow key: the room tips that way.' : 'Keep holding, and slide your finger left, right, up or down: the room tips that way.')); if (TOUCH && !G.opts.slid) { G.slideHint = true; coachPoint('dark'); } } document.body.classList.add('shut'); Snd.dark(true); hint(''); G.walk = null; }
+      if (want) { B.phase = 'closing'; B.t = 0; FX.shut(); replay(''); B.target = forced ? null : G.last; if (forced) G.swA = G.swB = null; P.sx = P.sy = P.ax = P.ay = 0; B.pourSaid = ''; B.lean0 = room.tilt && tiltLive() ? leanNow() : null; if (room.pour && !forced) { tip(B.lean0 && !room.slideDark ? 'Keep holding the eye, and lean the phone a little: left, right, away from you or towards you. You slide that way. (Sliding your finger works too.)' : room.pourTip || (!TOUCH ? 'Press an arrow key: the room tips that way.' : 'Keep holding, and slide your finger left, right, up or down: the room tips that way.')); if (TOUCH && !G.opts.slid && !B.lean0) { G.slideHint = true; coachPoint('dark'); } } document.body.classList.add('shut'); Snd.dark(true); hint(''); G.walk = null; }
     } else if (B.phase === 'closing') {
       if (B.t > .19) {
         B.phase = 'shut'; B.shutT = n; B.stepped = B.spoke = false; B.creepAt = 7; B.caught = false; B.lineId = null; B.heard = null; B.moved = 0; B.snipAt = room.birdPan == null ? 4 + Math.random() * 6 : 1.2; room.breathAt = 1.8; B.pourKey = B.cand = ''; B.beats = 0; B.beatAt = room.beat || 0; if (room.onShut && !B.onDark) room.onShut();
@@ -4422,6 +4435,29 @@
   addEventListener('keyup', e => { if (e.code === 'Space') src.key = false; else keys[e.code] = false; });
   addEventListener('blur', () => { holdP = null; src.key = src.btn = false; for (const k in keys) keys[k] = false; });
 
+  // v9.7 tilt sensing, only for rooms with R.tilt. iOS asks for permission, and only from a tap: so the question comes on the first
+  // finger lifted inside such a room (askTilt), never at the title.
+  let tiltState = 'off', tiltOn = false; // off | asking | on | denied | none
+  function onTilt(e) { if (e.beta == null || e.gamma == null) return; if (!G.sensor) { G.sensor = true; tiltState = 'on'; syncTilt(); } G.beta = e.beta; G.gamma = e.gamma; if (G.noteOpen) noteSync(); }
+  function initSensors() {
+    const D = window.DeviceOrientationEvent;
+    if (!D || !window.isSecureContext) { tiltState = 'none'; syncTilt(); return; }
+    const go = () => { if (!tiltOn) { tiltOn = true; addEventListener('deviceorientation', onTilt); } setTimeout(() => { if (!G.sensor) { tiltState = 'none'; syncTilt(); } }, 1500); };
+    try {
+      if (typeof D.requestPermission === 'function') {
+        tiltState = 'asking'; syncTilt();
+        D.requestPermission().then(s => { Snd.wake(); if (s === 'granted') go(); else { tiltState = 'denied'; syncTilt(); } }).catch(() => { tiltState = 'denied'; syncTilt(); });
+      } else go();
+    } catch (e) { tiltState = 'none'; syncTilt(); }
+  }
+  const askTilt = () => { if (TOUCH && tiltState === 'off' && !G.opts.noTilt && room && room.tilt && G.mode === 'play') initSensors(); };
+  ['pointerup', 'click'].forEach(ev => document.addEventListener(ev, askTilt, true));
+  function syncTilt() {
+    const b = $('optTilt'); if (!b) return;
+    b.textContent = G.opts.noTilt ? 'Off' : { off: 'On', asking: 'Asking', on: 'On', denied: 'Blocked', none: 'Not here' }[tiltState];
+    b.disabled = tiltState === 'none';
+  }
+  $('optTilt').addEventListener('click', () => { if (tiltState === 'denied' || (tiltState === 'off' && G.opts.noTilt)) { G.opts.noTilt = false; save(); initSensors(); return; } G.opts.noTilt = !G.opts.noTilt; save(); syncTilt(); if (!G.opts.noTilt && tiltState === 'off') initSensors(); });
   function howText() {
     if (G.ix === 0 && !(G.done && G.done.desk)) return 'The first room shows you how to look, walk and shut your eyes, one step at a time.';
     return TOUCH
@@ -4436,7 +4472,7 @@
   // ------------------------------------------------------------------ screens
   function overlay(id, on) { $(id).classList.toggle('on', on); }
   function syncUpdate() { $('rowUpdate').style.display = Upd && Upd.ready ? '' : 'none'; $('build').textContent = 'BlinkFold ' + VERSION + (Upd && Upd.current ? ' \u00B7 build ' + Upd.current : '') + (Upd && Upd.offline ? ' \u00B7 saved for offline play' : ''); }
-  function openMenu() { G.mode = 'pause'; syncOpts(); syncUpdate(); syncChanged(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
+  function openMenu() { G.mode = 'pause'; syncTilt(); syncOpts(); syncUpdate(); syncChanged(); $('menuSub').textContent = 'Room ' + (G.ix + 1) + ' of ' + ROOMS.length + ': ' + (ROOM_NAMES[G.ix] || ''); $('aim').textContent = room && GOALS[room.id] ? 'Aim: ' + GOALS[room.id] : ''; overlay('menu', true); }
   // v8.3.1: rules are earned by leaving the room that teaches them; a player who arrives later by the room chooser (or after a new night)
   // still gets every rule taught in the rooms before this one. Fold (RULES[6]) is taught by The Pleat.
   const LEDGER_AT = [['desk', 1], ['landing', 2], ['linen', 3], ['stairs', 4], ['attic', 5]];
@@ -4489,14 +4525,17 @@
   });
   // the card: stretched so it only reads edge-on. A finger slid up the card (or the slider under it) tips it over.
   function noteSync() {
-    const v = +$('noteTilt').value; $('noteInk').style.opacity = 1; $('noteTurn').style.transform = 'rotateX(' + v + 'deg)';
+    const v = +$('noteTilt').value, ink = $('noteInk');
+    // v9.7: with tilt on, the card is blank until the phone lies flat, and reads when you sight along the screen; a finger slid up the card still works
+    if (tiltLive() && !v) { const f = clamp((32 - Math.abs(G.beta)) / 12, 0, 1) * clamp((40 - Math.abs(G.gamma)) / 15, 0, 1); ink.style.opacity = f; $('noteTurn').style.transform = 'none'; $('noteHelp').textContent = f > .5 ? 'There. Now look along it, from the bottom edge.' : 'It looks blank. It was written to be read edge-on: lay the phone flat, lift it level with your eye, and look along it. Or slide a finger up the card.'; return; }
+    ink.style.opacity = 1; $('noteTurn').style.transform = 'rotateX(' + v + 'deg)';
     $('noteHelp').textContent = v > 70 ? 'There.' : 'It was written to be read edge-on. Slide a finger up the card to tip it away from you.';
   }
   { const st = $('noteStage'); let y0 = null, v0 = 0; st.style.touchAction = 'none';
     st.addEventListener('pointerdown', e => { y0 = e.clientY; v0 = +$('noteTilt').value; try { st.setPointerCapture(e.pointerId); } catch (x) { } });
     st.addEventListener('pointermove', e => { if (y0 == null) return; $('noteTilt').value = clamp(v0 + (y0 - e.clientY) * .6, 0, 86); noteSync(); });
     ['pointerup', 'pointercancel'].forEach(ev => st.addEventListener(ev, () => { y0 = null; })); }
-  function openNote() { G.mode = 'pause'; G.noteOpen = true; $('noteTilt').value = 0; noteSync(); overlay('note', true); }
+  function openNote() { if (TOUCH && tiltState === 'off' && !G.opts.noTilt) initSensors(); G.mode = 'pause'; G.noteOpen = true; $('noteTilt').value = 0; noteSync(); overlay('note', true); }
   $('noteTilt').addEventListener('input', noteSync);
   function syncGentle() { const on = gentle(); $('optGentle').textContent = on ? 'On' : 'Off'; $('gentleT').setAttribute('aria-pressed', on); $('gentleTS').textContent = on ? 'on: nothing jumps at you' : 'off: a few real frights'; }
   // Gentle: no stings, nothing creeps up while your eyes are shut, and at dawn the Lodger is itself again. Same rooms, same rule.
@@ -4524,7 +4563,7 @@
     hall: 'Reach the way out at the far end of the hall, then choose the right door.', landing: 'Leave by the door behind the wardrobe. It is locked.', linen: 'Get the key. It is under the glass dome.',
     nine: 'Get through the doorway the Tenant is standing in.', stairs: 'Slide the trunk onto the loose board by the door.', attic: 'The lock is a clock. It opens at twelve.',
     box: 'The door and its key are across a gap. Bring both over to your side.', lamps: 'Make all four lamps hang level with the rail. Pulling a lamp down lifts the one to its right.', scales: 'Make the scales balance.',
-    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the yellow ball into the red cup. Tap an end of the shelf to press it down a notch, or hold the eye button and slide that finger left or right. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
+    gates: 'Raise all three gates at once and reach the door. Each lever moves two gates.', music: 'Play back the tune the House plays in the dark. Three tunes.', shelf: 'Roll the yellow ball into the red cup. Lean the phone a little left or right and the shelf leans with it. Or tap an end of the shelf to press it down a notch, or hold the eye button and slide that finger left or right. Cross the black crack quickly, then ease off: the cup only catches a slow ball, and a fast one goes off the end.',
     gallery: 'Open the door. It wants all six pictures hanging straight.', garden: 'Take the key from the flower. The bud only opens in the sun.',
     turn: 'Leave by the door that was squarely behind you when you shut your eyes.', loop: 'Far door if nothing has changed. The door behind you if anything has. Four right in a row. Changes are big (something gone, moved across, added or turned over) and happen only between doors, never on a blink.',
     twelve: 'Find the way on. It may not be one of the twelve doors.', drawers: 'Get the key out of the tall chest of drawers at the far wall. While your eyes are shut the key drops one drawer on every knock (after the bottom it goes back to the top). A wrong drawer wakes something.',
@@ -4534,7 +4573,7 @@
     clocks: 'Make all three clocks say twelve. They run only while your eyes are shut: the left gains one hour a beat, the middle two, the right three. Touch a clock to stop it, but only one stays stopped at a time.', portraits: 'One portrait changes on every blink. Touch the one that changed. Three times.', mirror: 'The key is on the other side of the glass. Bring it through.',
     safe: 'Open the safe. The House knows the three numbers, and tells them in the dark.', watchers: 'The door opens after five blinks. There are four figures, one behind you. Each stays still only if it is in view when you shut your eyes. Do not let one reach you.',
     tide: 'Cross on the stepping stones. The water goes down while your eyes are shut and comes back up while they are open, so be quick.',
-    wax: 'Slide yourself onto the red mat by the door. Hold the eye button and slide that finger: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
+    wax: 'Slide yourself onto the red mat by the door. Hold the eye button and lean the phone a little, or slide that finger: you slide that way until something stops you.', books: 'Put the five ledgers in order, one to five from the left, in four swaps. The last two things you look at swap places when you shut your eyes. After four swaps out of order, they all go back.',
     count: 'Open the lock. It has three tumblers, and it listens for the number of candles burning.', small: 'Leave by the small door. It is not big enough yet.',
     sun: 'Bounce the sunbeam from the window onto the round lock by the door. A mirror turns if it was the last thing you looked at before shutting your eyes.',
     paper: 'One wall hides a door under its paper. Find the wall, and touch it.',
