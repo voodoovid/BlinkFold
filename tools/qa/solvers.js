@@ -294,7 +294,7 @@ window.SOLVE = (() => {
       if (R().debug().under) return 'trunk would not come off the spot'; Q.goto(sp); await Q.blink(); if (!R().found) return 'not found standing on it, trunk at ' + trunk.x.toFixed(1) + ',' + trunk.z.toFixed(1);
       await Q.use('key'); if (!G.hasKey) return 'no key'; await Q.use('door');
     },
-    async hide() {   // v9.8: he is always really behind a piece: go round and touch HIM. The piece itself only giggles; a wrong piece resets the count.
+    async hide() {   // v9.9: he is always really behind a piece: go round and touch HIM. The piece itself only giggles; a wrong piece resets the count.
       const lod = th('lodger'); await Q.blink(); let at = R().debug().at; if (!lod.node.visible) return 'he is not there to be seen';
       await Q.use('pc' + at); await Q.sleep(300); if (R().debug().found !== 0) return 'touching the piece counted as a find';
       await Q.use('lodger'); await Q.sleep(400); if (R().debug().found !== 1) return 'first find failed at piece ' + at;

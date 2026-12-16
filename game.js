@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.8';   // shown in the game; bump on every release
+  const VERSION = 'v9.9';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -2907,7 +2907,7 @@
     // look at one neighbour, blink, and he must be behind the other. For the third find the House names a piece, and it is lying.
     const PCS = [['wardrobe', -2.0, -2.4, 1], ['dresser', 0, -2.9, .9], ['sofa', 2.0, -2.2, .5], ['bookshelf', 2.1, 2.2, 1], ['armchair', -2.2, 1.8, .5]], NM = ['the wardrobe', 'the dresser', 'the sofa', 'the bookshelf', 'the armchair'];
     let at = -1, found = 0;
-    // v9.8 (Thomas: "he should be behind it, he isn't behind anything"): he never vanishes. He always really stands behind a piece, on its wall
+    // v9.9 (Thomas: "he should be behind it, he isn't behind anything"): he never vanishes. He always really stands behind a piece, on its wall
     // side: walk round, see him, touch HIM. Touching a piece is still a guess (one a blink): the right piece only giggles, a wrong one starts the count again.
     const guess = (i, him) => {
       if (at < 0) { caption('He is waiting for you to shut your eyes.', 3200); return; } if (R.open) { caption('Nobody. He has given up the door.', 3000); return; }
@@ -4623,7 +4623,7 @@
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
     desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
-    kitchen: 'v8.6', warm: 'v8.6', hide: 'v9.8', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    kitchen: 'v8.6', warm: 'v8.6', hide: 'v9.9', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
     scales: 'v9.1',                                                                                                     // room 26
