@@ -37,6 +37,8 @@ const DYNAMIC = {
   roomPortraits: body => arr(body, 'WHERE').map(w => 'This time it is the one on the ' + w + '. Would I lie about family?'),
   // the spot-the-difference loop's verdicts, said in the dark (forceDark in roomLoop)
   roomLoop: body => [...arr(body, 'SAY_OK'), 'No. Nothing had changed. You imagined it. From the beginning.', ...arr(body, 'WHAT').map(w => 'No. ' + w + ' You walked straight past it. From the beginning.')],
+  // v9.8: Hide and Seek's lie on the third find: "I can see him from here. He is behind <the wardrobe|...>. I would not lie about a game."
+  roomHide: body => arr(body, 'NM').map(n => 'I can see him from here. He is behind ' + n + '. I would not lie about a game.'),
   // the hot/cold room's last nudge: "Oh, come along. It is <at the far end, |about the middle, ><on the left|on the right> as you came in."
   roomWarm: () => [].concat(...['at the far end, ', 'about the middle, '].map(a => ['on the left as you came in.', 'on the right as you came in.'].map(b => 'Oh, come along. It is ' + a + b))),
   // the safe's three clues, for every code of three different digits 1 to 9 (mirrors TELL in roomSafe)
@@ -68,6 +70,10 @@ perRoom.forEach(([fn, L]) => L.forEach(t => { if (perRoom.filter(q => q[1].inclu
 src.replace(/forceDark\([^\n]*?,\s*('(?:[^'\\]|\\.)*')\)/g, (_, l) => { common.push(Function('return ' + l)()); });
 for (const m of src.matchAll(/forceDark\([^\n]*/g)) { const a = m[0].replace(LIT, "''"); if (/,\s*[^,]*(\+|\b[A-Z][A-Z_]*\[)[^,]*\);?/.test(a) && !/roomLoop|SAY_OK|BETWEEN\[/.test(m[0]) && !/\},\s*'(?:[^'\\]|\\.)*'\)/.test(m[0])) console.warn('UNHANDLED: a forceDark line is built at run time; add it to DYNAMIC in tools/voice.js: ' + m[0].slice(0, 90)); }
 common.push('I am the house.');
+// v9.8: lines the House says through R.aside (spoken after the room's own line): what it says when a spare door is opened (SECRET_SAY),
+// and the Ledger Room's three bargains (the third string of each cord). They were missed before, so they fell back to the phone voice.
+{ const m = /const SECRET_SAY = (\{[^\n]*\});/.exec(src); if (m) common.push(...Object.values(Function('return ' + m[1])())); }
+for (const m of src.matchAll(/\['[A-Z][A-Z ]+', '\w+', ('(?:[^'\\]|\\.)*')\]/g)) common.push(Function('return ' + m[1])());
 common.forEach(t => ['day', 'night', 'dawn'].forEach(p => said(t, p).forEach(x => add('common', x))));
 perRoom.forEach(([fn, L]) => L.forEach(t => add(fn, t)));
 
