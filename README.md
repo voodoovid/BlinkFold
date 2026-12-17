@@ -19,7 +19,7 @@ Drag to look, press and hold to walk the way you are facing (let go to stop), ta
 
 - **Front Desk**: the door stands flat against the left wall (it stood out in the room).
 - **Keepsakes**: what is found behind a door that appears (somebody in the cupboard, the cat, the eye, a spare of you, coats, doors behind doors, bricks, the paper moths) is kept in the Keepsakes list, once per kind (`FINDS`, `doorFind`, saved as `keeps['door:<kind>']`), with its own pop-up card.
-- **Kitchen**: the loose board is out on the open floor (-1.7, 1.6). From the door end the flour still stops short; stand a good step beyond the board, in line with the flour, and it stops on it. The stool's shove still works.
+- **Kitchen**: the loose board is near the middle of the room (-1.0, 0.7). From the door end the flour still stops short; stand a good step beyond the board, in line with the flour, and it stops on it. The stool's shove still works.
 - **Lost Property**: the first "Hot" says the key is under the trunk.
 - **Teaching**: at the Front Desk the dot must be held on the paper bird for a second (a ring fills round the dot, `C.lock`); the centre dot is bigger with a dark rim; the House's first line says it only speaks while your eyes are closed; the last slip and a Skittle Alley line (`p`) say to try drawers, cupboards and lids for keepsakes.
 - **Wording**: the House and the captions say "close your eyes", never "rest".

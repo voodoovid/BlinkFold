@@ -22,8 +22,8 @@ window.SOLVE = (() => {
       if (pins().length) return pins().length + ' skittles left'; await Q.sleep(300); await Q.use('door');
     },
     async kitchen() {   // v9.8: from the door end the flour stops short of the board; stand a good step beyond the board, in line with the flour, and it stops on it
-      const sack = th('sack'), bd = { x: -1.7, z: 1.6 };
-      await Q.gaze('sack'); await Q.blink(); if (R().itOn) return 'flour reached the board from where you start';
+      const sack = th('sack'), bd = { x: -1.0, z: .7 };
+      for (let i = 0; i < 4; i++) { await Q.gaze('sack'); await Q.blink(); } if (R().itOn) return 'flour reached the board from where you start';
       for (let i = 0; i < 7 && !R().itOn; i++) { Q.goto(lineUp(bd, sack, 1.5)); await Q.gaze('sack'); await Q.blink(); }
       if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2); await Q.use('door');
     },

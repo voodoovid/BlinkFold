@@ -1015,12 +1015,12 @@
     const stool = thing(R, { id: 'stool', node: standing(art('stool'), 0), x: 1.9, z: 2.2, r: .25, min: .5 }); sack.bumps = [stool]; stool.bumps = [sack]; sack.pushed = .5;
     // v9.8 (Thomas: "loose board is too close to the wall and I can't get the flour close enough to be over it"): the board is out on the open floor, with
     // room to stand a good step beyond it, so the flour can be stopped on it (stand so the board is between you and the flour, a step in front of you). The stool's shove still works too.
-    boardPuzzle(R, { x: -1.7, z: 1.6, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
+    boardPuzzle(R, { x: -1.0, z: .7, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
       latched: 'Latched. A wire runs from the latch, under the floor, to the loose board.',
       sayMe: 'The board dips. Across the room, the latch lifts. Step off, and it drops.', sayIt: 'The board dips under the flour. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a stool.' });
     R.line = () => {
       const s = R.said;
-      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board, in the floor behind you. Houses are simple, really.'];
+      if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board, out in the middle of the floor. Houses are simple, really.'];
       if (R.itOn && !s.w) return ['w', 'There. The flour is holding the door for you. Polite of it.'];
       if (R.wasOn && !R.itOn && !s.o) return ['o', 'One look too many. It came on past the board. Things do not know when to stop.'];
       if (R.meOn && !s.m) return ['m', 'Yes. It opens while you stand there. You cannot be in two places. I can, but I am a house.'];
