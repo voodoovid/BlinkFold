@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.11';   // shown in the game; bump on every release
+  const VERSION = 'v9.12';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -18,7 +18,8 @@
   const light = () => phase() !== 'night';                                // daylight look and sound
   const fright = () => phase() !== 'day' && !gentle();                    // stings, creeping, wrong details
   const torn = () => phase() === 'night' || (phase() === 'dawn' && !gentle()); // the tall figure is the Tenant, not the Lodger
-  const weird = () => Math.min(3, Math.floor(G.ix / 15));   // the wallpaper gets stranger a quarter of the house at a time
+  // Thomas (v9.12): the wallpaper stays plain for the first twelve rooms, then gets a step stranger every twelve rooms (0 to 5)
+  const weird = () => G.ix < 12 ? 0 : Math.min(5, 1 + Math.floor((G.ix - 12) / 12));
   const lookKey = () => phase() + (phase() === 'dawn' && gentle() ? '-gentle' : '');
   const lookKey2 = () => lookKey() + ':' + weird() + (gentle() ? 'g' : '');   // what the textures were drawn for
   const src = { key: false, btn: false, palm: false, face: false };
