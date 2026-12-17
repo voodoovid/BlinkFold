@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.12';   // shown in the game; bump on every release
+  const VERSION = 'v9.13';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -3654,7 +3654,7 @@
     pendant(g, 0, 2.4); deco(g, art('plant'), -2.1, 0, 3.6, .5); deco(g, art('stool'), 2.1, 0, 3.3, -.3, true);
     lights(g, { spot: [.3, 2.95, 3.0, 0, 0, -2.4, 1.2, 1.15], points: [[0, 2.2, -1.5, 0xf1b765, .8, 9], [0, 2.2, -5.5, 0xf1b765, .7, 8]], amb: .64 });
     R.start = { x: 0, z: 3.0, yaw: 0 }; R.fog = [12, 34];
-    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 1, 1, 1, 0]; let want = [0, 1, 1, 1, 0];   // v8.4: the holes and the key start folded away. The floor runs clear to a locked door, with one seam in it
+    const L = 1.5, Z0 = .5, N = 5, PITS = [1, 3], KEYS = 2, f = [0, 0, 0, 0, 0]; let want = [0, 0, 0, 0, 0];   // v9.13: everything in view from the start (v8.4 hid the holes and the key in a seam, and nobody could follow it)
     const zs = (i, ff) => { let z = Z0; for (let j = 0; j < i; j++) z -= L * (1 - ff[j]); return z; };
     const P = [0, 1, 2, 3, 4].map(i => {
       const pg = new T.Group(), hA = new T.Group(), hB = new T.Group(); g.add(pg); pg.add(hA); pg.add(hB);
@@ -3667,8 +3667,14 @@
     addWall(endG, -2.5, 0, 2.5, 0, tex); endG.add(deco(endG, art('sconce'), -1.5, 1.9, .03, 0)); endG.add(deco(endG, art('sconce'), 1.5, 1.9, .03, 0));
     const key = thing(R, { id: 'key', name: 'the key', node: hanging(art('key'), 1.22), x: -.9, z: -3, hang: true, solid: false, fixed: true, lookable: false, reach: 1.8, far: 'A key, hanging over the floor between the two holes.', use() { R.keyTaken = true; takeKey(key, 'The key to the room with the dotted lines.'); } });
     const door = thing(R, { id: 'door', node: standing(art('door', 73), 0), x: 0, z: -7.55, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door, beyond both holes.',
-      use() { if (!G.hasKey) { Snd.rattle(); caption(!R.outN ? 'Locked. There is no key in this room. None that shows. There is a seam across the floor, though.' : want[KEYS] ? 'Locked. The key is folded away in the floor again.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
+      use() { if (!G.hasKey) { Snd.rattle(); caption(want[KEYS] ? 'Locked. The key is folded away in the floor. Crease the red seam and shut your eyes to let it back out.' : 'Locked. The key hangs between the two holes.', 4200); return; } Snd.creak(); G.done.dotted = 1; nextRoom(); } });
     const lines = [0, 1, 2, 3, 4, 5].map(i => crease(R, i, [-2.3, .03, 0], [2.3, .03, 0], { w: .07, grab: .5 }));
+    // v9.13: a seam (floor folded away under a line) is a dark fold band with a pale lip, so it never looks like an ordinary dotted line
+    lines.forEach(t => { const sb = new T.Group(); sb.visible = false; t.node.add(sb);
+      const a = new T.Mesh(new T.PlaneGeometry(4.96, .24), new T.MeshBasicMaterial({ color: 0x8a3418 })); a.rotation.x = -H2; a.position.y = .006; sb.add(a);
+      [-.12, .12].forEach(z => { const b = new T.Mesh(new T.PlaneGeometry(4.96, .035), new T.MeshBasicMaterial({ color: 0xf6ecd4 })); b.rotation.x = -H2; b.position.set(0, .008, z); sb.add(b); }); const rg = new T.Mesh(new T.BoxGeometry(4.96, .09, .06), new T.MeshBasicMaterial({ color: 0xa8401c })); rg.position.y = .045; sb.add(rg); t.band = sb; });   // a little ridge, so the seam reads from across the room
+    // v9.13: the floor that WILL fold is shaded while two lines are creased
+    const shade = new T.Mesh(new T.PlaneGeometry(4.96, 1), new T.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: .45, depthWrite: false, blending: T.AdditiveBlending })); shade.rotation.x = -H2; shade.position.y = .022; shade.visible = false; g.add(shade);
     const pose = () => {
       P.forEach((p, i) => { const c = Math.max(.02, 1 - f[i]), th = Math.acos(c); p.pg.position.set(0, .012, zs(i, f)); p.hA.rotation.x = th; p.hB.position.z = -L * c; p.hB.rotation.x = -th; p.hA.visible = p.hB.visible = f[i] < .985; });
       endG.position.z = zs(N, f) - 1; door.node.position.z = zs(N, f) - .55; key.node.position.z = zs(KEYS, f) - L / 2 * (1 - f[KEYS]);
@@ -3678,11 +3684,21 @@
       R.walk = [{ x0: -2.1, x1: 2.1, z0: Z0, z1: 3.6 }]; for (let i = 0; i < N; i++) if (PITS.indexOf(i) < 0 && !want[i]) R.walk.push({ x0: -2.1, x1: 2.1, z0: zs(i + 1, want), z1: zs(i, want) });
       R.walk.push({ x0: -2.1, x1: 2.1, z0: zs(N, want) - .5, z1: zs(N, want) });
       door.z = zs(N, want) - .55; key.z = zs(KEYS, want) - L / 2; key.node.visible = !want[KEYS] && !R.keyTaken; if (!R.keyTaken) key.gone = !!want[KEYS];
-      lines.forEach((t, i) => { t.z = zs(i, want); t.show(!(i > 0 && want[i - 1])); t.seam = i < N && !!want[i]; });
+      lines.forEach((t, i) => { t.z = zs(i, want); t.show(!(i > 0 && want[i - 1])); t.seam = i < N && !!want[i]; t.band.visible = t.seam;
+        t.far = t.seam ? 'A seam. Floor is folded away under it. Crease it and shut your eyes, and the House lets it back out.' : 'A dotted line. Crease two, then shut your eyes: the floor between them folds away.'; });
     };
     const segOf = z => { if (z > Z0) return -1; for (let i = 0; i < N; i++) if (!want[i] && z > zs(i + 1, want)) return i; return N; };
     pose(); logic();
-    R.crSay = t => t.on ? (t.seam ? 'The seam is creased. Shut your eyes and the House lets that pleat out.' : crOn(R).filter(q => !q.seam).length % 2 ? 'Creased. A pleat wants two lines: crease another.' : 'Creased. Shut your eyes and the House tucks away what lies between the lines.') : 'Smoothed out again.';
+    // v9.13: two creases at most. A third smooths out the oldest, so what folds is always plain to see (the shaded floor)
+    R.crSay = t => {
+      if (!t.on) return 'Smoothed out again.';
+      t.at = ++R.crK; let pre = ''; const on = crOn(R);
+      if (on.length > 2) { on.filter(q => q !== t).sort((a, b) => a.at - b.at).slice(0, on.length - 2).forEach(q => q.set(false)); pre = 'Two at a time. Your first crease has been smoothed out. '; }
+      if (t.seam) return pre + 'The seam is creased. Shut your eyes and the House lets the folded floor back out.';
+      const plain = crOn(R).filter(q => !q.seam);
+      return pre + (plain.length < 2 ? 'Creased. Now crease a second line. The floor between the two will fold away.' : 'Two lines creased. The shaded floor between them folds away when you shut your eyes. Anything on it goes too.');
+    };
+    R.crK = 0;
     R.onStep = () => {
       R.msg = ''; const on = crOn(R); if (!on.length) return;
       const nw = want.slice(), plain = [];
@@ -3696,21 +3712,22 @@
       nw.forEach((v, i) => { if (v !== want[i]) F.go(i, x => { f[i] = x; pose(); }, f[i], v); });
       const lost = nw[KEYS] && !want[KEYS] && !R.keyTaken; want = nw; if (me >= 0) G.z = zs(Math.min(me, N), want) - d; G.walk = null; logic(); R.folds = (R.folds || 0) + 1; Snd.slide(0, 3); buzz([20, 40, 20]);
       R.lost = !!want[KEYS] && !R.keyTaken;
-      R.msg = lost ? 'The floor between the lines has been tucked away, and the key with it. The seam is still there to be creased.' : PITS.every(p => want[p]) ? 'Both holes are folded shut. The floor runs all the way to the door.' : PITS.some(p => want[p]) ? 'A hole has been folded shut. Everything beyond it is nearer.' : want.some(v => v) ? 'Good floor has been tucked away, and the holes are still there. Crease the seam to let it out.' : 'The pleat has been let out again.';
+      R.msg = lost ? 'The floor between the lines has been tucked away, and the key with it. See the red seam? Crease it and shut your eyes to let it back out.' : PITS.every(p => want[p]) ? 'Both holes are folded shut. The floor runs all the way to the door.' : PITS.some(p => want[p]) ? 'A hole has been folded shut. Everything beyond it is nearer.' : want.some(v => v) ? 'Good floor has been tucked away, and the holes are still there. Crease the seam to let it out.' : 'The pleat has been let out again.';
     };
     R.onOpen = () => { if (R.msg) caption(R.msg, 5000); };
     // v9.5: the crease is a new gesture, so it is shown (a ghost fingertip and one line), until the first line has been creased
-    R.tick = () => { F.tick(); const show = G.mode === 'play' && !G.glide && B.phase === 'open' && !R.crN; coachShow(show ? (TOUCH ? 'New: run a finger along one of the dotted lines on the floor to crease it.' : 'New: click one of the dotted lines on the floor to crease it.') : ''); coachPoint(show ? 'swipe' : ''); if (!R.crN) R.crTold = true; };
+    R.tick = () => { F.tick();
+      const pl = crOn(R).filter(q => !q.seam); shade.visible = pl.length === 2 && B.phase === 'open';
+      if (shade.visible) { const z0 = pl[0].node.position.z, z1 = pl[1].node.position.z; shade.position.z = (z0 + z1) / 2; shade.scale.y = Math.max(.05, Math.abs(z0 - z1)); shade.material.opacity = .42 + .14 * Math.sin(performance.now() / 260); }
+      const show = G.mode === 'play' && !G.glide && B.phase === 'open' && !R.crN; coachShow(show ? (TOUCH ? 'New: run a finger along one of the dotted lines on the floor to crease it.' : 'New: click one of the dotted lines on the floor to crease it.') : ''); coachPoint(show ? 'swipe' : ''); if (!R.crN) R.crTold = true; };
     R.debug = () => ({ want, z: +G.z.toFixed(1), walk: R.walk.length, on: crOn(R).map(t => t.crease) });
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'Do you see the dotted lines on my floor? Run a finger along one and it is creased. Crease two, then close your eyes, and I tuck away whatever lies between them. I only fold in the dark. And only where you have creased.'];
       if (G.hasKey && !s.k) return ['k', 'The key. You did not cross the holes. You folded them shut. Remember the dotted lines. I have them everywhere.'];
-      if (R.outN && !G.hasKey && !s.u) return ['u', 'Oh. You have found where I keep things. Two holes and a key. I had them folded away so neatly.'];
       if (R.lost && R.outN && !s.l) return ['l', 'You have folded the key away with the floor. It went in at a seam. It will come out at one.'];
       if (R.oneN && !s.o) return ['o', 'One crease is only a mark. I need two, to fold between.'];
-      if (R.n >= 4 && !R.outN && !s.h) return ['h', 'I keep this floor tidy. What I do not need, I fold in. A seam is all that shows.'];
-      if (R.outN && !G.hasKey && R.n - R.outAt >= 5 && !s.h2) return ['h2', 'A hole is only floor that is not there. Put a line each side of it.'];
+      if (R.n >= 3 && !G.hasKey && !PITS.some(p => want[p]) && !s.h2) return ['h2', 'A hole is only floor that is not there. Put a line each side of it.'];
       return null;
     };
     return R;
@@ -4632,7 +4649,7 @@
     path: 'Reach the door out on the paper strip. Look at a FOLD sign and shut your eyes: everything beyond that crease folds back over this side. Paper landing on a hole mends it, and the door and the tall figure ride their squares. The door must end nearer to you than the figure, with no hole in between. Stand off the strip to fold.',
     late: 'Get the key out of the glass. Your reflection runs two turns late: each time you close your eyes, it goes to where you were standing the time before last. At the hooks it takes the key. At the hatch it posts the key through, but only if you are standing on the loose board at that moment. If you stand where you stood two turns ago while it carries the key, it hangs the key back.',
     echo: 'Open the two gates. A gate is open while your paper copy stands on its loose board. Each time you close your eyes, the copy moves to where you were standing the time before.',
-    dotted: 'Find the key and reach the door. The House folds away whatever lies between two creased lines, and only while your eyes are shut.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other each time you close your eyes, except the half you looked at last.',
+    dotted: 'Take the key and reach the door. Crease two dotted lines and shut your eyes: the shaded floor between them folds away, with anything on it. A red seam lets folded floor back out.', torn: 'Bring the two halves of the door together on the far wall. Crease two dotted lines and shut your eyes: the blank strips between them are tucked away. The halves of the tall figure step toward each other each time you close your eyes, except the half you looked at last.',
     flat: 'Take the key from beyond the wall and leave by the door.',
     pleat: 'Take the key and leave by the door. Where a sign says FOLD, the House will pleat the floor while your eyes are shut.',
     half: 'Bring the key over to your side. Look straight at a FOLD sign (or touch it), then shut your eyes: everything beyond that crease lands the same distance on your side of it. What lands in the gap falls.',
@@ -4654,7 +4671,7 @@
   // A room counts as changed when it is in CHANGED and was never finished, or was last finished in an older version than its entry here.
   const CHANGED = {
     desk: 'v9.5', skittles: 'v9.5',                                                                                                       // room 1: the walk-through
-    kitchen: 'v9.10', warm: 'v8.6', hide: 'v9.9', dotted: 'v8.6', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
+    kitchen: 'v9.10', warm: 'v8.6', hide: 'v9.9', dotted: 'v9.13', parlour: 'v8.6', dining: 'v8.6', drawers: 'v8.6',   // rooms 2-8
     paper: 'v8.9', landing: 'v8.9', linen: 'v8.9', gallery: 'v8.9', attic: 'v8.9', box: 'v8.9',                      // rooms 10-13, 17, 20
     view: 'v9.0', garden: 'v9.0', pleat: 'v9.0',                                                                        // rooms 21, 23, 24
     scales: 'v9.1',                                                                                                     // room 26
