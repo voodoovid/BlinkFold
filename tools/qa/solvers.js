@@ -21,13 +21,11 @@ window.SOLVE = (() => {
       }
       if (pins().length) return pins().length + ' skittles left'; await Q.sleep(300); await Q.use('door');
     },
-    async kitchen() {   // v8.4: from the corner the flour stops short on its own; the stool, fetched from behind it, shoves it onto the board
-      const sack = th('sack'), stool = th('stool'), C = { x: -2.6, z: 3.0 }; Q.goto(C);
-      for (let i = 0; i < 7 && !R().itOn; i++) { await Q.gaze('sack'); await Q.blink(); }
-      if (R().itOn) return 'flour reached the board without the stool'; if (S.ARG === 'nostool') return 'ok: stops short at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2);
-      Q.goto({ x: -2.5, z: -3.0 }); for (let i = 0; i < 6 && stool.z > -1.2; i++) { await Q.gaze('stool'); await Q.blink(); }   // bring the stool round behind the flour
-      Q.goto(C); for (let i = 0; i < 6 && !R().itOn; i++) { await Q.gaze('stool'); await Q.blink(); }
-      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2) + ' stool ' + stool.x.toFixed(2) + ',' + stool.z.toFixed(2); await Q.use('door');
+    async kitchen() {   // v9.8: from the door end the flour stops short of the board; stand a good step beyond the board, in line with the flour, and it stops on it
+      const sack = th('sack'), bd = { x: -1.0, z: .7 };
+      for (let i = 0; i < 4; i++) { await Q.gaze('sack'); await Q.blink(); } if (R().itOn) return 'flour reached the board from where you start';
+      for (let i = 0; i < 7 && !R().itOn; i++) { Q.goto(lineUp(bd, sack, 1.5)); await Q.gaze('sack'); await Q.blink(); }
+      if (!R().itOn) return 'sack not on board at ' + sack.x.toFixed(2) + ',' + sack.z.toFixed(2); await Q.use('door');
     },
     async parlour() {   // v8.4: it keeps the key while it faces you; send it to the glass over the mantel and take the key from behind
       const ten = R().tenant; Q.goto({ x: 0, z: -.25 }); await Q.gaze(ten); await Q.blink();

@@ -73,15 +73,24 @@ perRoom.forEach(([fn, L]) => L.forEach(t => add(fn, t)));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shuteye-voice-')), ff = a => cp.execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y'].concat(a));
 const outDir = path.join(root, 'voice'); fs.mkdirSync(outDir, { recursive: true });
-fs.readdirSync(outDir).forEach(f => fs.unlinkSync(path.join(outDir, f)));
+// --add: keep every recording there already is and render only the lines that have none (for a machine without the render cache, where a full run
+// takes hours). A room with a new line gets a new file: its old lines are cut out of its old file, the new ones are rendered. --list only names the missing lines.
+const ADD = process.argv.includes('--add'), LIST = process.argv.includes('--list');
+const old = (() => { try { const w = {}; Function('window', fs.readFileSync(path.join(outDir, 'lines.js'), 'utf8'))(w); return w.ShutEyeVoice; } catch (e) { return { files: {}, lines: {} }; } })();
+const have = t => ADD && old.lines[t] && old.files[old.lines[t][0]] && fs.existsSync(path.join(root, old.files[old.lines[t][0]]));
+if (LIST) { Object.keys(groups).forEach(g => groups[g].forEach(t => { if (!old.lines[t]) console.log(g + ': ' + t); })); process.exit(0); }
+if (!ADD) fs.readdirSync(outDir).forEach(f => fs.unlinkSync(path.join(outDir, f)));
 const index = { files: {}, lines: {} }; let n = 0, total = 0;
 const clean = t => t.replace(/’/g, "'"), all = [].concat(...Object.values(groups)), rawOf = t => path.join(tmp, 'raw' + all.indexOf(t) + '.wav');
-{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.map(t => [clean(t), rawOf(t)]))); cp.execFileSync(PY, [path.join(__dirname, 'chatterbox_batch.py'), REF, CACHE, jobs], { stdio: 'inherit' }); }
+{ const jobs = path.join(tmp, 'jobs.json'); fs.writeFileSync(jobs, JSON.stringify(all.filter(t => !have(t)).map(t => [clean(t), rawOf(t)]))); cp.execFileSync(PY, [path.join(__dirname, 'chatterbox_batch.py'), REF, CACHE, jobs], { stdio: 'inherit' }); }
 for (const g of Object.keys(groups)) {
   const parts = []; let at = 0;
+  if (ADD && old.files[g] && groups[g].every(t => have(t) && old.lines[t][0] === g) && Object.values(old.lines).filter(l => l[0] === g).length === groups[g].length) {   // nothing new here: keep the file
+    index.files[g] = old.files[g]; groups[g].forEach(t => { index.lines[t] = old.lines[t]; n++; }); total += fs.statSync(path.join(root, old.files[g])).size; continue; }
   groups[g].forEach(text => {
     const raw = rawOf(text), wav = path.join(tmp, 'p' + (n++) + '.wav');
-    ff(['-i', raw, '-af', CHAIN, '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', wav]);
+    if (have(text)) { const o = old.lines[text]; ff(['-i', path.join(root, old.files[o[0]]), '-ss', String(o[1]), '-t', String(o[2]), '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', wav]); }   // already recorded and levelled: cut it out as it is
+    else ff(['-i', raw, '-af', CHAIN, '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', wav]);
     const dur = (fs.statSync(wav).size - 44) / 2 / RATE; index.lines[text] = [g, +at.toFixed(3), +dur.toFixed(3)]; at += dur + GAP; parts.push(wav);
   });
   const list = path.join(tmp, 'list.txt'), sil = path.join(tmp, 'sil.wav'), out = path.join(tmp, 'all.mp3');
@@ -89,7 +98,7 @@ for (const g of Object.keys(groups)) {
   fs.writeFileSync(list, parts.map(p => "file '" + p + "'\nfile '" + sil + "'").join('\n') + '\n');
   ff(['-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', '-q:a', '6', '-ar', String(RATE), '-ac', '1', out]);
   const buf = fs.readFileSync(out), name = g + '.' + crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8) + '.mp3';
-  fs.writeFileSync(path.join(outDir, name), buf); index.files[g] = 'voice/' + name; total += buf.length;
+  fs.writeFileSync(path.join(outDir, name), buf); index.files[g] = 'voice/' + name; if (ADD && old.files[g] && old.files[g] !== 'voice/' + name) fs.unlinkSync(path.join(root, old.files[g])); total += buf.length;
   console.log(g.padEnd(14), String(groups[g].length).padStart(3), 'lines', at.toFixed(0).padStart(4) + ' s', (buf.length / 1024).toFixed(0).padStart(5) + ' KB');
 }
 fs.writeFileSync(path.join(outDir, 'lines.js'), '/* Written by tools/voice.js. Do not edit by hand. */\nwindow.ShutEyeVoice = ' + JSON.stringify(index) + ';\n');
