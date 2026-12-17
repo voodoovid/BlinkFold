@@ -110,22 +110,29 @@ window.Art = (function () {
   function wall(seed, base, stripe) {
     const S = 512, c = cv(S, S), g = c.getContext('2d'), r = rng(seed || 3);
     g.fillStyle = base || '#cbbd99'; g.fillRect(0, 0, S, S);
-    for (let x = 0; x < S; x += 64) { g.fillStyle = stripe || 'rgba(162,71,42,.20)'; g.fillRect(x + 6, 0, 20, S); g.fillStyle = 'rgba(29,23,18,.10)'; g.fillRect(x + 4, 0, 1.5, S); g.fillRect(x + 27, 0, 1.5, S); }
+    // v9.12: deepest in the house the stripes have started to wander (the wave repeats every 128 px, so the paper still tiles)
+    const wav = y => WEIRD >= 5 ? Math.sin(y / S * 4 * 6.2832) * 5 : 0;
+    for (let x = 0; x < S; x += 64) {
+      if (WEIRD < 5) { g.fillStyle = stripe || 'rgba(162,71,42,.20)'; g.fillRect(x + 6, 0, 20, S); g.fillStyle = 'rgba(29,23,18,.10)'; g.fillRect(x + 4, 0, 1.5, S); g.fillRect(x + 27, 0, 1.5, S); continue; }
+      for (let y = 0; y < S; y += 2) { const d = wav(y); g.fillStyle = stripe || 'rgba(162,71,42,.20)'; g.fillRect(x + 6 + d, y, 20, 2); g.fillStyle = 'rgba(29,23,18,.10)'; g.fillRect(x + 4 + d, y, 1.5, 2); g.fillRect(x + 27 + d, y, 1.5, 2); }
+    }
     // motif: a small shut eye, stamped in rust
     g.strokeStyle = 'rgba(122,48,26,.55)'; g.lineWidth = 2; g.lineCap = 'round';
     for (let y = 30, row = 0; y < 330; y += 58, row++) for (let x = 48 + (row % 2) * 32; x < S; x += 64) {
       const hsh = (row * 3 + Math.floor(x / 64)) * 7 + (seed || 3) * 5;
       // later in the house the lashes are redrawn as small seated cats, in the manner of a tomb wall
-      if (WEIRD >= 2 && hsh % (WEIRD >= 3 ? 3 : 8) === 1) { g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 9, y + 1, x - 2, y - 2); g.lineTo(x + 1, y - 8); g.lineTo(x + 3, y - 4); g.lineTo(x + 6, y - 8); g.lineTo(x + 7, y - 2); g.quadraticCurveTo(x + 8, y + 2, x + 4, y + 3); g.lineTo(x + 4, y + 11); g.lineTo(x - 6, y + 11); g.stroke(); g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 13, y + 10, x - 11, y + 3); g.stroke(); g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + 4, y - 2, 1.2, 0, 7); g.fill(); continue; }
-      const wide = EYES && WEIRD >= 1 && hsh % (WEIRD >= 3 ? 4 : WEIRD === 2 ? 6 : 13) === 2;
-      if (wide || (OPEN && (row * 3 + Math.floor(x / 64)) % 7 === 2)) { // at dawn a few of them have opened; further into the house more do, and they look about
-        const look = wide && WEIRD >= 2 ? ((hsh >> 1) % 3 - 1) * 4 : 0;
+      if (WEIRD >= 3 && hsh % (WEIRD >= 4 ? 3 : 8) === 1) { g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 9, y + 1, x - 2, y - 2); g.lineTo(x + 1, y - 8); g.lineTo(x + 3, y - 4); g.lineTo(x + 6, y - 8); g.lineTo(x + 7, y - 2); g.quadraticCurveTo(x + 8, y + 2, x + 4, y + 3); g.lineTo(x + 4, y + 11); g.lineTo(x - 6, y + 11); g.stroke(); g.beginPath(); g.moveTo(x - 6, y + 11); g.quadraticCurveTo(x - 13, y + 10, x - 11, y + 3); g.stroke(); g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + 4, y - 2, 1.2, 0, 7); g.fill(); continue; }
+      const wide = EYES && WEIRD >= 2 && hsh % (WEIRD >= 4 ? 4 : WEIRD === 3 ? 6 : 13) === 2;
+      if (wide || (OPEN && WEIRD >= 1 && (row * 3 + Math.floor(x / 64)) % 7 === 2)) { // at dawn a few of them have opened; further into the house more do, and they look about
+        const look = wide && WEIRD >= 3 ? ((hsh >> 1) % 3 - 1) * 4 : 0;
         g.beginPath(); g.moveTo(x - 11, y + 3); g.quadraticCurveTo(x, y - 7, x + 11, y + 3); g.quadraticCurveTo(x, y + 12, x - 11, y + 3); g.stroke();
-        g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + look, y + 3, 3.2, 0, 7); g.fill(); continue;
+        g.fillStyle = 'rgba(122,48,26,.75)'; g.beginPath(); g.arc(x + look, y + 3, 3.2, 0, 7); g.fill();
+        if (wide && (WEIRD >= 5 || (WEIRD === 4 && hsh % 3 === 0))) { g.beginPath(); g.moveTo(x + look, y + 9); g.quadraticCurveTo(x + look + 1, y + 16, x + look, y + 22); g.stroke(); g.beginPath(); g.arc(x + look, y + 23, 1.8, 0, 7); g.fill(); } // v9.12: they have started to weep ink
+        continue;
       }
       // Thomas (v8.8): some of the shut eyes have four lashes and are, if you look twice, a cat: the lid is its back, the lashes its legs,
       // one end of the lid lifts into a head with two ears and the other curls up into a tail
-      if (hsh % 9 === 5) {
+      if (WEIRD >= 1 && hsh % (WEIRD >= 2 ? 9 : 17) === 5) {   // v9.12: not in the first twelve rooms
         g.beginPath(); g.moveTo(x - 10, y + 1); g.quadraticCurveTo(x, y + 8, x + 9, y + 1); g.stroke();
         g.beginPath(); g.moveTo(x + 9, y + 1); g.lineTo(x + 10, y - 5); g.lineTo(x + 12, y - 2); g.lineTo(x + 14.5, y - 5); g.lineTo(x + 14, y + 1); g.quadraticCurveTo(x + 13, y + 4, x + 9, y + 3); g.stroke();
         g.beginPath(); g.moveTo(x - 10, y + 1); g.quadraticCurveTo(x - 15, y - 1, x - 13, y - 7); g.stroke();
