@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.13';   // shown in the game; bump on every release
+  const VERSION = 'v9.14';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -777,7 +777,8 @@
     R.walk = [{ x0: -2.7, x1: 2.7, z0: -3.3, z1: 3.1 }]; R.start = { x: 0, z: 2.8, yaw: 0 }; R.fog = [8, 26];
 
     const SPOTS = [[0, .1], [-.25, -.33], [.25, -.33], [-.5, -.76], [0, -.76], [.5, -.76]];
-    const pins = SPOTS.map((q, i) => thing(R, { id: 'pin' + i, node: standing(art('skittle'), 0), x: q[0], z: q[1], r: .1, lookable: false, fixed: true }));
+    // v9.14: the skittles never block you (Thomas: a tester kept getting stuck on them). The ball never stopped for them either.
+    const pins = SPOTS.map((q, i) => thing(R, { id: 'pin' + i, node: standing(art('skittle'), 0), x: q[0], z: q[1], r: .1, lookable: false, fixed: true, solid: false }));
     const ball = thing(R, { id: 'ball', name: 'the ball', node: standing(art('ball'), 0), x: -2.3, z: -2.9, r: .2, step: 2.4, min: 1.0, reach: 1.4, far: 'A wooden ball. It is not to be touched.',
       use() { Snd.tick(); caption('The House will not let you touch it. It comes when you look at it.', 4000); } });
     const door = thing(R, { id: 'door', node: standing(art('door', 2), 0), x: 0, z: -3.75, r: .4, reach: 1.8, solid: false, lookable: false, far: 'The door at the far end.',
