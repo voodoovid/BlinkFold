@@ -4,7 +4,7 @@
   const T = THREE, A = window.Art, $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now() / 1000;
-  const VERSION = 'v9.14';   // shown in the game; bump on every release
+  const VERSION = 'v9.15';   // shown in the game; bump on every release
   const TOUCH = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 
   // ------------------------------------------------------------------ state
@@ -254,13 +254,15 @@
     }
     function chosen() { const v = list(); return v.find(x => x.name === G.opts.sysVoice) || v[0] || null; }
     if (SS) { try { SS.getVoices(); SS.addEventListener && SS.addEventListener('voiceschanged', () => { if (window.__syncVoice) window.__syncVoice(); }); } catch (e) { } }
-    // v8.0: a line is never cut off by the eyes opening, a room loading or the next line. One line speaks at a time; the newest line waits
-    // for it (an older waiting line is dropped, and a line that has waited 12 s is stale and dropped too). Only stop() cuts: a new build, the voice switch.
-    let pend = null, gen = 0, poll = null, keep = null;
+    // v8.0: a line is never cut off by the eyes opening, a room loading or the next line. One line speaks at a time.
+    // v9.15 (Thomas: "some text was not being spoken"): lines that arrive while one is speaking wait in a queue, in order, and every one is spoken
+    // (it used to keep only the newest, so a quick second blink threw a line away while its words were still shown). Only stop() cuts: a new build, the voice switch.
+    let pend = [], gen = 0, poll = null, keep = null;
     const est = t => 1.4 + t.length * .085;   // seconds a line takes at the House's slow rate: the fallback when the device never says it has finished
     function finished(g) {
       if (g !== gen) return; gen++; cur = null; clearInterval(poll); poll = null; Snd.duck(false); if (B.phase === 'shut') Snd.done();
-      const p = pend; pend = null; if (p && performance.now() - p.t < 12000 && G.opts.sound) play(p.text);
+      while (pend.length && performance.now() - pend[0].t > 45000) pend.shift();   // only something left waiting very long (a paused game) is dropped
+      const p = pend.shift(); if (p && G.opts.sound) play(p.text);
     }
     function busy() { return !!cur || Rec.busy; }
     function speak(text, vol) {
@@ -290,19 +292,19 @@
     return {
       get system() { return !tts && !waiting && !!SS; },
       get claude() { return !!tts || waiting; },
-      get busy() { return busy(); }, get waiting() { return pend ? pend.text : null; },
+      get busy() { return busy(); }, get waiting() { return pend.length ? pend[pend.length - 1].text : null; },
       list, chosen,
       unlock() { if (unlocked || !this.system) return; unlocked = true; speak(' ', 0); }, // iOS only lets a page speak after a tap has started it once
       sample(rec) { if (!G.opts.sound) return; this.stop(); const t = tr('I am the house.'); if (rec) { Rec.play(t, () => { }); return; } if (this.system) speak(t); },
       say(text) {
         text = tr(text);
         if (!G.opts.sound) { sub.textContent = text; sub.classList.add('on'); return; }
-        if (busy()) { pend = { text, t: performance.now() }; return; }   // wait for the line being spoken; only the newest waits
+        if (busy()) { if (!pend.some(p => p.text === text)) pend.push({ text, t: performance.now() }); if (pend.length > 4) pend.shift(); return; }   // wait in turn for the line being spoken
         play(text);
       },
       release() { sub.classList.remove('on'); },   // eyes open: the dark's subtitle goes (the words are shown again in the room), the voice carries on
       stop() {
-        sub.classList.remove('on'); pend = null; gen++; cur = null; clearInterval(poll); poll = null; Snd.duck(false); Rec.stop();
+        sub.classList.remove('on'); pend = []; gen++; cur = null; clearInterval(poll); poll = null; Snd.duck(false); Rec.stop();
         try { if (tts) { const p = tts.stop(); p && p.catch && p.catch(() => { }); } } catch (e) { }
         try { SS && SS.cancel(); } catch (e) { }
       }
@@ -641,7 +643,8 @@
   function hintPaced(ask) {
     if (!room || room.id === 'hall') return ask();
     const t = now(); room.hintT0 = room.hintT0 || room.t0 || t;
-    const held = t - room.hintT0 < HINT_FIRST || (room.hintLast && t - room.hintLast < HINT_GAP);
+    const early = G.ix < 3, first = early ? 20 : HINT_FIRST, gap = early ? 20 : HINT_GAP;   // v9.15: the first three rooms teach, so their hints come sooner
+    const held = t - room.hintT0 < first || (room.hintLast && t - room.hintLast < gap);
     const real = room.said;
     if (held) room.said = new Proxy(real, { get: (o, k) => isHintKey(k) ? true : o[k] });
     let l; try { l = ask(); } finally { room.said = real; }
@@ -722,7 +725,7 @@
       () => 'It came closer! Whatever you looked at last comes closer when you close your eyes. Now fetch the key that hangs behind the desk: dot on the key, then ' + EYE + '.',
       () => 'The key is coming. Walk up to the desk, put the dot on the key and close your eyes again, until it is in reach.',
       () => TOUCH ? 'In reach. Tap the key to take it.' : 'In reach. Click the key to take it.',
-      () => 'You have the key, and the door on your left stands open. Walk through it. In every room, tap drawers, cupboards and lids: some hide keepsakes.'
+      () => (TOUCH ? 'You have the key, and the door on your left stands open. Tap the door to go through it.' : 'You have the key, and the door on your left stands open. Click the door to go through it.') + ' In every room, tap drawers, cupboards and lids: some hide keepsakes.'
     ];
     // looking and walking are asked for first, even though the room opens facing the key
     const stepNow = () => G.hasKey ? 7 : near() ? 6 : key.moved ? 5 : R.fetched ? 4 : C.look < .8 && C.step < 1 ? 0 : C.walk < 1.1 && C.step < 2 ? 1 : (C.lock >= 1 && (G.gaze === lod || G.gaze === key || G.last)) ? 3 : 2;
@@ -806,7 +809,13 @@
       if (B.phase === 'open') { faceMe(ball); pins.forEach(p => { if (!p.gone) faceMe(p); }); }
       if (R.open && !door.portal && G.mode === 'play' && B.phase === 'open') openLook(door);
       // the one thing the room says in writing: what is wanted, until the ball has been fetched once
-      if (G.mode === 'play' && !G.glide && !R.rolls) coachShow('Knock all six skittles down to unlatch the door. The ball cannot be touched. Fetch it.'); else coachShow('');
+      // v9.15: written hints that follow along (Thomas: more early hints), and a plain word when the door opens
+      const TAP = TOUCH ? 'Tap it' : 'Click it';
+      if (G.mode !== 'play' || G.glide) coachShow('');
+      else if (R.open) coachShow('The door at the far end is open. ' + TAP + ' to go through.');
+      else if (!R.rolls) coachShow('Knock all six skittles down to unlatch the door. The ball cannot be touched. Put the dot on the ball and close your eyes to fetch it.');
+      else if (!R.hitsN) coachShow('The ball rolls straight at you. Stand so the skittles are between you and the ball, then fetch it again.');
+      else coachShow(NUM[left()] + ' still standing. Walk round so the rest are between you and the ball, and fetch it again.');
     };
     R.line = () => {
       const s = R.said;
@@ -817,7 +826,7 @@
       if (R.n >= 2 && !s.p) return ['p', 'One more thing. Try the drawers and cupboards in my rooms. Lids, too. Some of them have kept a little something for you.'];   // v9.8: Thomas asked that players are told to try cabinets and drawers
       if (R.down >= 3 && left() && R.rolls >= 3 && !s.s) return ['s', 'A split. The last caretaker stopped there too. Walk round it, and call the ball from the other side.'];
       if (R.fidgets >= 2 && !s.c) return ['c', 'The cat keeps score. It does not share it.'];
-      if (R.n >= 5 && !R.hitsN && !s.h) return ['h', 'Put the skittles between yourself and the ball. Then look at the ball, and close your eyes.'];
+      if (R.n >= 3 && !R.hitsN && !s.h) return ['h', 'Put the skittles between yourself and the ball. Then look at the ball, and close your eyes.'];
       return null;
     };
     return R;
@@ -1020,6 +1029,19 @@
     boardPuzzle(R, { x: -1.0, z: .7, dx: 1.7, dz: -4, num: 2, heavy: [sack], light: [stool],
       latched: 'Latched. A wire runs from the latch, under the floor, to the loose board.',
       sayMe: 'The board dips. Across the room, the latch lifts. Step off, and it drops.', sayIt: 'The board dips under the flour. Across the room, the latch lifts.', sayOff: 'The latch drops.', tooLight: 'Too light. The board does not notice a stool.' });
+    // v9.15: written hints that follow along (Thomas: more early hints in the first rooms), and a plain word when the door is open
+    const boardTick = R.tick;
+    R.tick = () => {
+      boardTick();
+      const TAP = TOUCH ? 'Tap it' : 'Click it';
+      if (G.mode !== 'play' || G.glide) coachShow('');
+      else if (R.itOn) coachShow('The flour is holding the board down, so the far door is open. ' + TAP + ' to go through.');
+      else if (R.meOn && R.weighted) coachShow('The door is open while you stand here. Step off and it shuts. Something heavy has to hold the board instead.');
+      else if (!R.n) coachShow('The far door opens while something heavy holds down the loose board in the middle of the floor.');
+      else if (!sack.moved) coachShow('The flour sack in the far corner is heavy. Put the dot on it and close your eyes to fetch it.');
+      else if (!R.wasOn) coachShow('The flour stops a step short of you. Stand a long step past the board, so the board is between you and the flour, and fetch it again.');
+      else coachShow('The flour went past the board. Stand closer to the board on the far side, and fetch it back.');
+    };
     R.line = () => {
       const s = R.said;
       if (!s.a) return ['a', 'The kitchen. The far door is on a latch, and the latch is on a loose board, out in the middle of the floor. Houses are simple, really.'];
@@ -1028,9 +1050,9 @@
       if (R.meOn && !s.m) return ['m', 'Yes. It opens while you stand there. You cannot be in two places. I can, but I am a house.'];
       if (stool.shoved && !R.wasOn && !s.b) return ['b', 'The stool gave the flour a shove. Furniture has no manners. It does not go round.'];
       if (sack.moved && !R.wasOn && !s.k) return ['k', 'The flour came. It comes straight at you, and stops a good step short. It is shy of people.'];
-      if (R.n >= 3 && !sack.moved && !s.h) return ['h', 'Forty pounds of flour would hold a board down nicely. If only it would come when looked at.'];
+      if (R.n >= 2 && !sack.moved && !s.h) return ['h', 'Forty pounds of flour would hold a board down nicely. If only it would come when looked at.'];
       if (R.fidgets >= 2 && !s.f) return ['f', 'The cat is not mine. It moves when it likes. I find that rude.'];
-      if (R.n >= 10 && !R.wasOn && !s.h2) return ['h2', 'The flour will not come nearer to you than that. It is shy of people. The stool is not shy of anything, and it does not go round.'];
+      if (R.n >= 6 && !R.wasOn && !s.h2) return ['h2', 'The flour will not come nearer to you than that. It is shy of people. The stool is not shy of anything, and it does not go round.'];
       return null;
     };
     return R;
@@ -4274,7 +4296,7 @@
     const a = art('portal', PHASES[Math.min(G.ix + 1, ROOMS.length - 1)]); m.material.map = a.tex; if (m.customDepthMaterial) m.customDepthMaterial.map = a.tex; m.material.needsUpdate = true; d.portal = true; if (!d.pglow) d.pglow = glow(d.node, 0, 1.1, .05, 2.2); }
   function portalTick() {
     const d = exitDoor(); if (!d || G.glide || G.mode !== 'play' || B.phase !== 'open') return;
-    if (G.hasKey && !d.portal) { openLook(d); Snd.creak(); if (!G.portalTold) { G.portalTold = true; caption('The door stands open. Walk through it.', 3200); } }
+    if (G.hasKey && !d.portal) { openLook(d); Snd.creak(); if (!G.portalTold) { G.portalTold = true; caption('The door stands open. Tap it to go through.', 4200); } }
     const dist = Math.hypot(G.x - d.x, G.z - d.z); if (d.near == null) d.near = dist < 1.3;
     if (dist < 1.05 && !d.near) { d.near = true; d.use(); } else if (dist > 1.5) d.near = false;
   }
